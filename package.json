@@ -1,0 +1,93 @@
+{
+  "name": "@andremmfaria/alexactl",
+  "version": "0.1.0",
+  "description": "Unofficial command-line control for an Amazon Alexa account (devices, groups, routines, settings).",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andremmfaria/alexactl.git"
+  },
+  "homepage": "https://github.com/andremmfaria/alexactl#readme",
+  "bugs": {
+    "url": "https://github.com/andremmfaria/alexactl/issues"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "bin": {
+    "alexactl": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "docs/*.md"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scritps": {
+    "build": "tsc -p tsconfig.build.json",
+    "postbuild": "node -e \"require('node:fs').chmodSync('dist/index.js', 0o755)\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "alexa-cookie2": "^5.0.6",
+    "alexa-remote2": "^8.1.1",
+    "commander": "^15.1.0",
+    "cosmiconfig": "^10.0.1",
+    "pino": "^10.4.0",
+    "pino-pretty": "^13.2.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@jest/globals": "^30.5.2",
+    "@swc/core": "^1.16.22",
+    "@swc/jest": "^0.2.39",
+    "@tsconfig/node26": "^26.0.2",
+    "@types/node": "^22.19.0",
+    "eslint": "^10.16.0",
+    "jest": "^30.5.2",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "jest": {
+    "extensionsToTreatAsEsm": [
+      ".ts"
+    ],
+    "transform": {
+      "^.+\\.ts$": [
+        "@swc/jest"
+      ]
+    },
+    "moduleNameMapper": {
+      "^(\\.{1,2}/.*)\\.js$": "$1"
+    },
+    "testMatch": [
+      "**/__tests__/**/*.test.ts"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/dist/"
+    ]
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": false,
+    "trailingComma": "all",
+    "semi": true
+  },
+  "lint-staged": {
+    "*.{ts,js,json,md}": "prettier --write",
+    "*.ts": "eslint --fix"
+  }
+}
