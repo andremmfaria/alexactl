@@ -248,3 +248,149 @@ export interface NotificationDraft {
 // A request the adapter would send; printed before --yes so the operator can inspect it.
 export interface PlannedRequest {
   method: string;
+  path: string;
+  data?: string;
+  experimental?: boolean;
+  note?: string;
+}
+
+export type WriteOutcome<T> =
+  { applied: true; result: T } | { applied: false; reason: SkipReason; preview: PlannedRequest[] };
+
+// Raw API response for calls whose reply shape is not yet confirmed (experimental commands).
+export type RawResult = unknown;
+
+// ---- transport port ----
+
+export interface TransportRequest {
+  method: "GET" | "POST" | "PUT" | "DELETE";
+  // Path on the Alexa API host, for example "/nexus/v1/graphql".
+  path: string;
+  body?: string;
+  headers?: Record<string, string>;
+  timeoutMs?: number;
+}
+
+// Authenticated raw HTTP to Amazon, reusing the session of the library adapter. Adapters for one
+// endpoint family (GraphQL, behaviors) depend on this port only, so they test offline with a fake.
+// An implementation must NOT replay a non-GET request on its own: a duplicated write on a real
+// account is worse than a failed one.
+export interface Transport {
+  request(req: TransportRequest): Promise<unknown>;
+}
+
+// ---- capability ports ----
+
+export interface DeviceCapability {
+  listDevices(): Promise<Device[]>;
+  renameDevice(id: DeviceId, name: string): Promise<WriteOutcome<void>>;
+  setVolume(id: DeviceId, level: number): Promise<WriteOutcome<void>>;
+  setDoNotDisturb(id: DeviceId, on: boolean): Promise<WriteOutcome<void>>;
+  speak(id: DeviceId, text: string, mode: "speak" | "announce"): Promise<WriteOutcome<void>>;
+  forgetEndpoint(id: EndpointId): Promise<WriteOutcome<void>>;
+}
+
+export interface SmartHomeCapability {
+  listGroups(): Promise<Group[]>;
+  createGroup(name: string, members: EndpointId[]): Promise<WriteOutcome<RawResult>>;
+  setGroupMembers(id: GroupId, change: GroupMemberChange): Promise<WriteOutcome<RawResult>>;
+  deleteGroup(id: GroupId): Promise<WriteOutcome<void>>;
+}
+
+export interface RoutineCapability {
+  listRoutines(): Promise<Routine[]>;
+  getRoutine(id: RoutineId): Promise<Routine>;
+  triggerRoutine(id: RoutineId, deviceId: DeviceId): Promise<WriteOutcome<void>>;
+  saveRoutine(routine: RoutineDraft): Promise<WriteOutcome<RawResult>>;
+  deleteRoutine(id: RoutineId): Promise<WriteOutcome<RawResult>>;
+}
+
+export interface NotificationCapability {
+  listAlarmsAndTimers(): Promise<Notification[]>;
+  createNotification(draft: NotificationDraft): Promise<WriteOutcome<RawResult>>;
+  deleteNotification(id: NotificationId): Promise<WriteOutcome<void>>;
+}
+
+export interface AlexaGateway
+  extends DeviceCapability, SmartHomeCapability, RoutineCapability, NotificationCapability {}
+
+// Optional capability of an adapter chain: pure description of what a write would send.
+export type Planner = (op: OperationName, args: unknown[]) => PlannedRequest[];
+
+// ---- operation registry ----
+
+export interface OperationMeta {
+  kind: OpKind;
+  verify?: VerifyKind;
+  experimental?: boolean;
+  // Record the target before a non-destructive write that can degrade it (member change, edit).
+  // Destructive operations are always snapshotted.
+  snapshot?: boolean;
+}
+
+// `satisfies Record<keyof AlexaGateway, ...>` makes the compiler fail when a gateway method is
+// added without classifying it, so a new operation cannot silently skip the write guard.
+export const OPERATIONS = {
+  listDevices: { kind: OpKind.Read },
+  renameDevice: { kind: OpKind.Write },
+  setVolume: { kind: OpKind.Write },
+  setDoNotDisturb: { kind: OpKind.Write },
+  speak: { kind: OpKind.Write },
+  forgetEndpoint: {
+    kind: OpKind.Destructive,
+    verify: VerifyKind.DeviceAbsent,
+    experimental: true,
+  },
+  listGroups: { kind: OpKind.Read },
+  createGroup: { kind: OpKind.Write, verify: VerifyKind.GroupMembership, experimental: true },
+  setGroupMembers: {
+    kind: OpKind.Write,
+    verify: VerifyKind.GroupMembership,
+    snapshot: true,
+    experimental: true,
+  },
+  deleteGroup: {
+    kind: OpKind.Destructive,
+    verify: VerifyKind.GroupAbsent,
+    experimental: true,
+  },
+  listRoutines: { kind: OpKind.Read },
+  getRoutine: { kind: OpKind.Read },
+  triggerRoutine: { kind: OpKind.Write },
+  saveRoutine: {
+    kind: OpKind.Write,
+    verify: VerifyKind.RoutineSaved,
+    snapshot: true,
+    experimental: true,
+  },
+  deleteRoutine: {
+    kind: OpKind.Destructive,
+    verify: VerifyKind.RoutineAbsent,
+    experimental: true,
+  },
+  listAlarmsAndTimers: { kind: OpKind.Read },
+  createNotification: { kind: OpKind.Write },
+  deleteNotification: { kind: OpKind.Destructive, verify: VerifyKind.NotificationAbsent },
+} as const satisfies Record<keyof AlexaGateway, OperationMeta>;
+
+export type OperationName = keyof typeof OPERATIONS;
+
+export interface WriteFlags {
+  yes?: boolean | undefined;
+  dryRun?: boolean | undefined;
+  // A destructive operation also needs the exact target id typed here, in addition to --yes.
+  confirm?: string | undefined;
+}
+
+// Commands that reach Amazon through request shapes taken from other projects' source and never run
+// against a live account. They print an EXPERIMENTAL warning on stderr and `doctor` lists them. A
+// test keeps this list, the command help text and OPERATIONS[*].experimental in step.
+export const EXPERIMENTAL_COMMANDS = [
+  "delete-smarthome-device",
+  "groups create",
+  "groups set-members",
+  "groups delete",
+  "routines import",
+  "routines edit",
+  "routines delete",
+] as const;
