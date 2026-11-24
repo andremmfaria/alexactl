@@ -88,3 +88,65 @@ async function readConfigFile(file: string): Promise<Record<string, unknown>> {
     }
     return config as Record<string, unknown>;
   } catch (err) {
+    if (err instanceof ConfigError) throw err;
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw new ConfigError(
+      `Failed to read config file ${file}: ${err instanceof Error ? err.message : String(err)}`,
+      err,
+    );
+  }
+}
+
+export interface LoadConfigOptions {
+  // Highest precedence, normally CLI flags. Undefined values are ignored.
+  overrides?: Record<string, unknown>;
+  configFile?: string;
+  env?: NodeJS.ProcessEnv;
+}
+
+// Precedence, lowest to highest: built-in defaults, region bundle, config file, environment
+// (ALEXACTL_*), CLI flags.
+export async function loadConfig(options: LoadConfigOptions = {}): Promise<Config> {
+  const env = options.env ?? process.env;
+  const fileConfig = await readConfigFile(options.configFile ?? configPath(env));
+  const envConfig = readEnvConfig(env);
+  const overrides = stripUndefined(options.overrides ?? {});
+
+  const region = String(
+    overrides["region"] ?? envConfig["region"] ?? fileConfig["region"] ?? DEFAULT_REGION,
+  );
+  const bundle = REGIONS[region];
+  if (!bundle) {
+    throw new ConfigError(
+      `Unknown Amazon region "${region}". Known regions: ${Object.keys(REGIONS).join(", ")}`,
+    );
+  }
+
+  const merged = {
+    region,
+    ...bundle,
+    proxyPort: DEFAULT_PROXY_PORT,
+    proxyOwnIp: null,
+    passEntryName: DEFAULT_PASS_ENTRY,
+    deviceAppName: "alexactl",
+    minRequestIntervalMs: DEFAULT_MIN_REQUEST_INTERVAL_MS,
+    userAgent: DEFAULT_LOGIN_USER_AGENT,
+    apiUserAgentPostfix: DEFAULT_API_USER_AGENT_POSTFIX,
+    logLevel: DEFAULT_LOG_LEVEL,
+    retryAttempts: DEFAULT_RETRY_ATTEMPTS,
+    retryBaseMs: DEFAULT_RETRY_BASE_MS,
+    verifyDelayMs: DEFAULT_VERIFY_DELAY_MS,
+    ...fileConfig,
+    ...envConfig,
+    ...overrides,
+  };
+
+  const parsed = configSchema.safeParse(merged);
+  if (!parsed.success) {
+    const keys = parsed.error.issues
+      .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
+      .join("; ");
+    throw new ConfigError(`Invalid configuration: ${keys}`, parsed.error);
+  }
+  return parsed.data;
+}
