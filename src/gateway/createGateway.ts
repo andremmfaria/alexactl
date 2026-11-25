@@ -7,7 +7,7 @@ import { withDryRunGuard } from "./decorators/dryRunGuard.js";
 import { withSnapshot } from "./decorators/snapshot.js";
 import { withVerifyAfterDelete } from "./decorators/verifyAfterWrite.js";
 import { withRetry } from "./decorators/retry.js";
-import { createRateLimiter, withRateLimit, type RateLimiter } from "./decorators/rateLimt.js";
+import { createRateLimiter, withRateLimit, type RateLimiter } from "./decorators/rateLimit.js";
 
 export interface GatewayDeps {
   adapter: AlexaGateway;
