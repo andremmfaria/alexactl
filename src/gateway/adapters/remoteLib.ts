@@ -198,3 +198,221 @@ export class RemoteLibAdapter implements AlexaGateway {
       if (!former) return;
       if (options.persistSession === false) {
         logger.info("session refresh not persisted (dry run)");
+        return;
+      }
+      adapter.trackSessionSave(
+        store.save(session.region ? { ...former, region: session.region } : former),
+        logger,
+      );
+    });
+
+    return adapter;
+  }
+
+  private call<T = unknown>(method: string, ...args: unknown[]): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const fn = (this.remote as unknown as Record<string, unknown>)[method];
+      if (typeof fn !== "function") {
+        reject(new AlexaError(`alexa-remote2 has no method ${method}`));
+        return;
+      }
+      Reflect.apply(fn, this.remote, [
+        ...args,
+        (err: unknown, result: T) =>
+          err ? reject(classifyLibError(err, result, method)) : resolve(result),
+      ]);
+    });
+  }
+
+  // Some alexa-remote2 helpers (createNotificationObject) are synchronous builders.
+  private callSync<T = unknown>(method: string, ...args: unknown[]): T {
+    const fn = (this.remote as unknown as Record<string, unknown>)[method];
+    return Reflect.apply(fn as (...a: unknown[]) => T, this.remote, args);
+  }
+
+  // Escape hatch for endpoints alexa-remote2 does not expose as a named method.
+  private raw(path: string, flags: Record<string, unknown> = {}): Promise<RawResult> {
+    return new Promise((resolve, reject) => {
+      this.remote.httpsGet(
+        path,
+        (err, result) => (err ? reject(classifyLibError(err, result, path)) : resolve(result)),
+        flags,
+      );
+    });
+  }
+
+  // ---- DeviceCapability ----
+
+  async listDevices(): Promise<Device[]> {
+    // getSmarthomeDevicesV2 returns the flat endpoints list; the deprecated getSmarthomeDevices
+    // returns a nested object that is not an array, which used to leave the inventory empty.
+    const [devices, endpoints] = await Promise.all([
+      this.call<unknown>("getDevices"),
+      this.call<unknown>("getSmarthomeDevicesV2"),
+    ]);
+    return [
+      ...parseEchoDevices(devices, "getDevices"),
+      ...parseEndpoints(endpoints, "getSmarthomeDevicesV2"),
+    ];
+  }
+
+  async renameDevice(id: string, name: string): Promise<WriteOutcome<void>> {
+    await this.call("renameDevice", id, name);
+    return done;
+  }
+
+  async setVolume(id: string, level: number): Promise<WriteOutcome<void>> {
+    await this.call("sendSequenceCommand", id, "volume", level);
+    return done;
+  }
+
+  async setDoNotDisturb(id: string, on: boolean): Promise<WriteOutcome<void>> {
+    await this.call("sendSequenceCommand", id, "deviceDoNotDisturb", Boolean(on));
+    return done;
+  }
+
+  async speak(id: string, text: string, mode: "speak" | "announce"): Promise<WriteOutcome<void>> {
+    await this.call(
+      "sendSequenceCommand",
+      id,
+      mode === "announce" ? "announcement" : "speak",
+      text,
+    );
+    return done;
+  }
+
+  // EXPERIMENTAL: GraphQL forgetEndpoint with the endpoint id. The phoenix DELETE the library
+  // offers is not used, not even as a fallback (it can answer success without effect).
+  forgetEndpoint(id: string): Promise<WriteOutcome<void>> {
+    return this.graphql.forgetEndpoint(id);
+  }
+
+  // ---- SmartHomeCapability ----
+
+  // Read route (ADR: GraphQL first, legacy REST only as a read fallback). The legacy phoenix
+  // route is being retired, so it is used only when the GraphQL read is refused or malformed,
+  // and every group it returns is tagged source "phoenix-legacy".
+  async listGroups(): Promise<Group[]> {
+    try {
+      const raw = await this.raw("/nexus/v1/graphql", {
+        method: "POST",
+        data: JSON.stringify({ query: LIST_DEVICE_GROUPS_QUERY }),
+        timeout: 30000,
+      });
+      return parseGraphqlGroups(raw, "listDeviceGroups");
+    } catch (err) {
+      if (!(
+        err instanceof ResponseShapeError ||
+        err instanceof EndpointRetiredError ||
+        err instanceof AmbiguousForbiddenError
+      )) {
+        throw err;
+      }
+      return parseLegacyGroups(
+        await this.call<unknown>("getSmarthomeGroups"),
+        "getSmarthomeGroups",
+      );
+    }
+  }
+
+  // EXPERIMENTAL: GraphQL createDeviceGroup, member ids are endpoint ids sent as a real array.
+  createGroup(name: string, members: string[]): Promise<WriteOutcome<RawResult>> {
+    return this.graphql.createGroup(name, members);
+  }
+
+  // EXPERIMENTAL: GraphQL updateDeviceGroup. ADD and REMOVE one id per call, REPLACE only when asked.
+  setGroupMembers(id: string, change: GroupMemberChange): Promise<WriteOutcome<RawResult>> {
+    return this.graphql.setGroupMembers(id, change);
+  }
+
+  // EXPERIMENTAL: GraphQL deleteDeviceGroup. The phoenix DELETE is not used, not even as a fallback.
+  deleteGroup(id: string): Promise<WriteOutcome<void>> {
+    return this.graphql.deleteGroup(id);
+  }
+
+  // ---- RoutineCapability ----
+
+  async listRoutines(): Promise<Routine[]> {
+    return parseRoutines(
+      await this.call<unknown>("getAutomationRoutines"),
+      "getAutomationRoutines",
+    );
+  }
+
+  async getRoutine(id: string): Promise<Routine> {
+    const routine = (await this.listRoutines()).find((r) => r.id === id);
+    if (!routine) throw new UsageError(`No routine found matching "${id}".`);
+    return routine;
+  }
+
+  async triggerRoutine(id: string, deviceId: string): Promise<WriteOutcome<void>> {
+    const routine = await this.getRoutine(id);
+    await this.call("executeAutomationRoutine", deviceId, routine.raw);
+    return done;
+  }
+
+  // EXPERIMENTAL: create (no id) or full replace (id) on the non-v2 behaviors paths.
+  saveRoutine(draft: RoutineDraft): Promise<WriteOutcome<RawResult>> {
+    return this.behaviors.saveRoutine(draft);
+  }
+
+  // EXPERIMENTAL: DELETE on the non-v2 behaviors path.
+  deleteRoutine(id: string): Promise<WriteOutcome<RawResult>> {
+    return this.behaviors.deleteRoutine(id);
+  }
+
+  // ---- NotificationCapability ----
+
+  async listAlarmsAndTimers(): Promise<Notification[]> {
+    const notifications = await this.call<unknown>("getNotifications");
+    return toRawList(notifications, "getNotifications")
+      .filter((n) => ["Alarm", "Timer", "Reminder"].includes(n["type"] as string))
+      .map((n) => ({
+        id: n["id"] as string,
+        type: n["type"] as string,
+        deviceSerialNumber: n["deviceSerialNumber"] as string | undefined,
+        status: n["status"] as string | undefined,
+        label: ((n["reminderLabel"] || n["timerLabel"]) as string | undefined) ?? null,
+        raw: n,
+      }));
+  }
+
+  async createNotification(draft: NotificationDraft): Promise<WriteOutcome<RawResult>> {
+    const notification = this.callSync(
+      "createNotificationObject",
+      draft.deviceSerialOrName,
+      draft.type,
+      draft.label,
+      draft.value,
+    );
+    if (!notification) {
+      throw new UsageError(`Unknown device or serial number: ${draft.deviceSerialOrName}`);
+    }
+    const result = await this.call("setNotification", notification);
+    return { applied: true, result };
+  }
+
+  async deleteNotification(id: string): Promise<WriteOutcome<void>> {
+    const all = await this.call<unknown>("getNotifications");
+    const found = toRawList(all, "getNotifications").find((n) => n["id"] === id);
+    if (!found) throw new UsageError(`No alarm/timer/reminder found with id "${id}".`);
+    await this.call("deleteNotification", found);
+    return done;
+  }
+
+  // Pure description of the raw requests a write would send (printed before --yes).
+  plan = (op: OperationName, args: unknown[]): PlannedRequest[] => {
+    switch (op) {
+      case "forgetEndpoint":
+      case "createGroup":
+      case "setGroupMembers":
+      case "deleteGroup":
+        return this.graphql.plan(op, args);
+      case "saveRoutine":
+      case "deleteRoutine":
+        return this.behaviors.plan(op, args);
+      default:
+        return [];
+    }
+  };
+}
