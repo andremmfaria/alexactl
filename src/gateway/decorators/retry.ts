@@ -10,7 +10,7 @@ import {
   UsageError,
 } from "../../utils/errors.js";
 
-interface RetryOptions {
+export interface RetryOptions {
   attempts: number;
   baseMs: number;
   sleep?: (ms: number) => Promise<void>;
