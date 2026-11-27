@@ -1,0 +1,62 @@
+import { expect, test } from "@jest/globals";
+import { UsageError } from "../../utils/errors.js";
+import type { Device } from "../../utils/types.js";
+import { isEndpointId, resolveForgetTarget } from "../deviceTarget.js";
+
+const smart = (id: string, applianceId: string, dmsBacked = false): Device => ({
+  kind: "smarthome",
+  id,
+  name: "Lamp",
+  type: "LIGHT",
+  reachability: "unknown",
+  room: null,
+  smarthome: {
+    endpointId: id,
+    applianceId,
+    manufacturerName: undefined,
+    connectedVia: undefined,
+    enablement: "ENABLED",
+    modelName: undefined,
+    dmsBacked,
+  },
+});
+const echo: Device = {
+  kind: "echo",
+  id: "G000",
+  name: "Echo",
+  type: "ECHO",
+  reachability: "online",
+  room: null,
+};
+const lamp = smart("amzn1.alexa.endpoint.1", "SKILL_x#lamp");
+const devices = [echo, lamp, smart("amzn1.alexa.endpoint.2", "AAA_y", true)];
+
+test("an endpoint id resolves to its smart home device", () => {
+  expect(resolveForgetTarget(devices, "amzn1.alexa.endpoint.1")).toBe(lamp);
+  expect(isEndpointId("amzn1.alexa.endpoint.1")).toBe(true);
+  expect(isEndpointId("SKILL_x#lamp")).toBe(false);
+});
+
+test("an applianceId is refused with a pointer to the endpoint id", () => {
+  const err = (() => {
+    try {
+      return resolveForgetTarget(devices, "SKILL_x#lamp");
+    } catch (e) {
+      return e;
+    }
+  })();
+  expect(err).toBeInstanceOf(UsageError);
+  expect((err as Error).message).toMatch(/applianceId.*amzn1\.alexa\.endpoint\.1/);
+});
+
+test("Echo devices, Amazon registered endpoints and unknown ids are refused", () => {
+  expect(() => resolveForgetTarget(devices, "G000")).toThrow(/Echo device/);
+  expect(() => resolveForgetTarget(devices, "amzn1.alexa.endpoint.2")).toThrow(
+    /registered by Amazon/,
+  );
+  expect(() => resolveForgetTarget(devices, "nope")).toThrow(/nothing deleted/);
+});
+
+test("a device whose id is not an endpoint id is refused", () => {
+  expect(() => resolveForgetTarget([smart("a1", "SKILL_z")], "a1")).toThrow(/not an endpoint id/);
+});
