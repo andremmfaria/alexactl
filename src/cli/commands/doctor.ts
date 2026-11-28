@@ -1,0 +1,242 @@
+import type { Config } from "../../utils/config.js";
+import {
+  AmbiguousForbiddenError,
+  AuthExpiredError,
+  EndpointRetiredError,
+  ResponseShapeError,
+  errorMessage,
+} from "../../utils/errors.js";
+import type { SessionStore } from "../../session/sessionStore.js";
+import {
+  EXPERIMENTAL_COMMANDS,
+  GroupSource,
+  OPERATIONS,
+  type AlexaGateway,
+  type OperationMeta,
+  type OperationName,
+} from "../../utils/types.js";
+import type { Renderer } from "../render.js";
+
+export const CheckStatus = {
+  Ok: "ok",
+  Warn: "warn",
+  Fail: "fail",
+  Skipped: "skipped",
+  // Online probes: the response no longer matches the zod wire schema.
+  Drift: "drift",
+  // Online probes: the session was rejected.
+  Auth: "auth",
+  // Online probes: Amazon refused the request (retired endpoint or ambiguous 403).
+  Rejected: "rejected",
+  Error: "error",
+} as const;
+export type CheckStatus = (typeof CheckStatus)[keyof typeof CheckStatus];
+
+export interface Check {
+  name: string;
+  status: CheckStatus;
+  detail: string;
+}
+
+export interface DoctorReport {
+  online: boolean;
+  checks: Check[];
+  ok: boolean;
+}
+
+export function experimentalOperations(): OperationName[] {
+  return (Object.keys(OPERATIONS) as OperationName[]).filter(
+    (op) => (OPERATIONS[op] as OperationMeta).experimental === true,
+  );
+}
+
+const PASSING = new Set<CheckStatus>([CheckStatus.Ok, CheckStatus.Warn, CheckStatus.Skipped]);
+
+// Mirrors "engines.node" in package.json.
+export const MIN_NODE: readonly [number, number] = [22, 18];
+
+export function nodeVersionOk(version: string, min: readonly [number, number] = MIN_NODE): boolean {
+  const [major = 0, minor = 0] = version.replace(/^v/, "").split(".").map(Number);
+  return major > min[0] || (major === min[0] && minor >= min[1]);
+}
+
+export interface DoctorContext {
+  // Present when the config loaded; otherwise `configError` explains why not.
+  config: Config | undefined;
+  configError?: string | undefined;
+  store: SessionStore | undefined;
+  render: Renderer;
+  // Present only with --online. Doctor calls read operations on it and nothing else.
+  gateway?: AlexaGateway | undefined;
+  // Set when --online was requested but connecting failed.
+  connectError?: unknown;
+  online: boolean;
+  nodeVersion?: string;
+  now?: () => Date;
+}
+
+function probeStatus(err: unknown): { status: CheckStatus; detail: string } {
+  const detail = errorMessage(err);
+  if (err instanceof ResponseShapeError) return { status: CheckStatus.Drift, detail };
+  if (err instanceof AuthExpiredError) return { status: CheckStatus.Auth, detail };
+  if (err instanceof AmbiguousForbiddenError || err instanceof EndpointRetiredError) {
+    return { status: CheckStatus.Rejected, detail };
+  }
+  return { status: CheckStatus.Error, detail };
+}
+
+async function probe(
+  name: string,
+  run: () => Promise<{ status?: CheckStatus; detail: string }>,
+): Promise<Check> {
+  try {
+    const result = await run();
+    return { name, status: result.status ?? CheckStatus.Ok, detail: result.detail };
+  } catch (err) {
+    return { name, ...probeStatus(err) };
+  }
+}
+
+async function sessionChecks(ctx: DoctorContext): Promise<Check[]> {
+  const { config, store } = ctx;
+  if (!store || !config) {
+    return [{ name: "session", status: CheckStatus.Skipped, detail: "needs a valid config" }];
+  }
+  let session;
+  try {
+    session = await store.load();
+  } catch (err) {
+    // Includes "pass is not installed" and an unreadable entry; both mean no usable session.
+    return [{ name: "pass / session", status: CheckStatus.Fail, detail: errorMessage(err) }];
+  }
+  const checks: Check[] = [
+    { name: "pass available", status: CheckStatus.Ok, detail: "pass answered" },
+  ];
+  if (!session) {
+    checks.push({
+      name: "session present",
+      status: CheckStatus.Fail,
+      detail: `no session in pass entry "${config.passEntryName}"; run "alexactl login"`,
+    });
+    return checks;
+  }
+  checks.push({ name: "session present", status: CheckStatus.Ok, detail: config.passEntryName });
+
+  const captured = session.capturedAt ? Date.parse(session.capturedAt) : NaN;
+  if (Number.isNaN(captured)) {
+    checks.push({
+      name: "session age",
+      status: CheckStatus.Warn,
+      detail: "capture time unknown",
+    });
+  } else {
+    const days = Math.floor(((ctx.now?.() ?? new Date()).getTime() - captured) / 86_400_000);
+    checks.push({
+      name: "session age",
+      status: CheckStatus.Ok,
+      detail: `captured ${session.capturedAt} (${days} day(s) ago); age alone does not mean it expired`,
+    });
+  }
+
+  if (!session.region) {
+    checks.push({
+      name: "session region",
+      status: CheckStatus.Warn,
+      detail: `no region recorded; assuming ${config.region}. Run "alexactl login" to record it`,
+    });
+  } else if (session.region !== config.region) {
+    checks.push({
+      name: "session region",
+      status: CheckStatus.Fail,
+      detail: `session is for ${session.region} but the active region is ${config.region}`,
+    });
+  } else {
+    checks.push({ name: "session region", status: CheckStatus.Ok, detail: session.region });
+  }
+  return checks;
+}
+
+async function onlineChecks(ctx: DoctorContext): Promise<Check[]> {
+  if (!ctx.online) {
+    return ["inventory", "groups", "routines"].map((name) => ({
+      name: `online: ${name}`,
+      status: CheckStatus.Skipped,
+      detail: "pass --online to run read-only probes against Amazon",
+    }));
+  }
+  if (!ctx.gateway) {
+    const failure = ctx.connectError
+      ? probeStatus(ctx.connectError)
+      : { status: CheckStatus.Skipped, detail: "needs a valid config and session" };
+    return [{ name: "online: connect", ...failure }];
+  }
+  const gateway = ctx.gateway;
+  return [
+    await probe("online: inventory (getDevices + getSmarthomeDevicesV2)", async () => {
+      const devices = await gateway.listDevices();
+      const smart = devices.filter((d) => d.kind === "smarthome");
+      const unknown = smart.filter((d) => d.reachability === "unknown").length;
+      return {
+        detail: `${devices.length - smart.length} echo, ${smart.length} smart home (${unknown} with unknown reachability)`,
+      };
+    }),
+    await probe("online: groups (listDeviceGroups)", async () => {
+      const groups = await gateway.listGroups();
+      if (groups.some((g) => g.source === GroupSource.PhoenixLegacy)) {
+        return {
+          status: CheckStatus.Warn,
+          detail: `${groups.length} group(s), but the GraphQL read failed and the legacy phoenix route answered`,
+        };
+      }
+      return { detail: `${groups.length} group(s)` };
+    }),
+    await probe("online: routines (getAutomationRoutines)", async () => ({
+      detail: `${(await gateway.listRoutines()).length} routine(s)`,
+    })),
+  ];
+}
+
+// Read-only diagnostics. Offline checks use local state only; the online probes run only when the
+// caller passed --online, call read operations only, and validate the responses against the zod
+// wire schemas (a mismatch is reported as "drift").
+export async function runDoctor(ctx: DoctorContext): Promise<DoctorReport> {
+  const checks: Check[] = [];
+  checks.push(
+    ctx.config
+      ? { name: "config", status: CheckStatus.Ok, detail: `region ${ctx.config.region}` }
+      : { name: "config", status: CheckStatus.Fail, detail: ctx.configError ?? "invalid" },
+  );
+  if (ctx.config) {
+    checks.push({
+      name: "user agent",
+      status: CheckStatus.Ok,
+      detail: `API postfix "${ctx.config.apiUserAgentPostfix}", login "${ctx.config.userAgent}"`,
+    });
+  }
+  const node = ctx.nodeVersion ?? process.versions.node;
+  checks.push({
+    name: "node version",
+    status: nodeVersionOk(node) ? CheckStatus.Ok : CheckStatus.Fail,
+    detail: `${node} (requires >=${MIN_NODE.join(".")})`,
+  });
+  checks.push({
+    name: "experimental commands",
+    status: CheckStatus.Warn,
+    detail:
+      `${EXPERIMENTAL_COMMANDS.join(", ")} (operations: ${experimentalOperations().join(", ")}) ` +
+      "use request shapes never run against a live account",
+  });
+  checks.push(...(await sessionChecks(ctx)));
+  checks.push(...(await onlineChecks(ctx)));
+
+  const report: DoctorReport = {
+    online: ctx.online,
+    checks,
+    ok: checks.every((c) => PASSING.has(c.status)),
+  };
+  ctx.render.print(report, (data, line) => {
+    for (const c of data.checks) line(`[${c.status}] ${c.name}: ${c.detail}`);
+    line(data.ok ? "No problems found." : "Problems found.");
+  });
+  return report;
+}
