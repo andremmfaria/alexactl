@@ -12,7 +12,6 @@ export interface LoginContext {
 // Starts the alexa-cookie2 proxy, prints the exact URL to open, and waits for the human to sign in
 // in their own browser. This module never sees an email, password or OTP.
 export async function login({ config, store, render }: LoginContext, deps: LoginProxyDeps = {}) {
-  console.log("login ctx", Object.keys(config));
   const addresses = listLanAddresses();
   const primary = config.proxyOwnIp || addresses[0]?.address || "127.0.0.1";
   const url = `http://${primary}:${config.proxyPort}/`;
