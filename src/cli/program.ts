@@ -198,3 +198,226 @@ export function buildProgram(deps: ProgramDeps): Command {
   login
     .command("check")
     .description("Report whether a session is stored, without reading its contents")
+    .action(async () => {
+      const { config } = await setup();
+      const render = renderer();
+      const result = await loginCmd.loginCheck({ store: deps.createSessionStore(config), render });
+      if (!result.present && !render.json) deps.setExitCode(1);
+    });
+
+  // doctor (no gateway unless --online: it must work with a missing or broken session)
+  program
+    .command("doctor")
+    .description("Check config, session and runtime; --online adds read-only probes of Amazon")
+    .option("--online", "also run read-only probes against Amazon (off by default)")
+    .action(async (options: { online?: boolean }) => {
+      const online = Boolean(options.online);
+      let config: Config | undefined;
+      let configError: string | undefined;
+      try {
+        config = await deps.loadConfig({ region: global().region });
+      } catch (err) {
+        configError = errorMessage(err);
+      }
+      const verbose = global().verbose ?? 0;
+      const level: LogLevel =
+        verbose >= 2 ? "debug" : verbose === 1 ? "info" : (config?.logLevel ?? "warn");
+      let gateway: AlexaGateway | undefined;
+      let connectError: unknown;
+      if (online && config) {
+        try {
+          gateway = await deps.createGateway(config, {}, deps.createLogger(level), {
+            persistSession: true,
+          });
+        } catch (err) {
+          connectError = err;
+        }
+      }
+      const report = await doctor.runDoctor({
+        config,
+        configError,
+        store: config ? deps.createSessionStore(config) : undefined,
+        render: renderer(),
+        gateway,
+        connectError,
+        online,
+      });
+      if (online) await deps.flushSession().catch(() => undefined);
+      if (!report.ok) deps.setExitCode(1);
+    });
+
+  // inventory
+  const inv = program
+    .command("inventory")
+    .description("List Echo devices, smart home devices, and groups");
+  gatewayAction(inv, (ctx) => inventory.listInventory(ctx));
+  gatewayAction(
+    inv
+      .command("stale")
+      .description("Report duplicate and possibly stale smart home devices (read-only)"),
+    (ctx) => inventory.staleReport(ctx),
+  );
+  gatewayAction(
+    addWriteFlags(
+      program.command("rename-device <deviceId> <newName>").description("Rename an Echo device"),
+    ),
+    (ctx, [deviceId, newName]) => inventory.renameDevice(ctx, deviceId, newName),
+  );
+  gatewayAction(
+    addDeleteFlags(
+      program
+        .command("delete-smarthome-device <deviceId>")
+        .description(
+          "Forget a smart home device by endpoint id, as shown by inventory (destructive, EXPERIMENTAL)",
+        ),
+    ),
+    (ctx, [deviceId]) => inventory.deleteSmarthomeDevice(ctx, deviceId),
+  );
+
+  // groups
+  const grp = program.command("groups").description("Manage smart home groups");
+  gatewayAction(grp.command("list"), (ctx) => groups.listGroups(ctx));
+  gatewayAction(
+    addWriteFlags(
+      grp
+        .command("create <name> <deviceIds>")
+        .description(
+          "Create a group (EXPERIMENTAL). deviceIds are comma-separated endpoint ids from inventory",
+        ),
+    ),
+    (ctx, [name, deviceIds]) => groups.createGroup(ctx, name, csv(deviceIds)),
+  );
+  gatewayAction(
+    addWriteFlags(
+      grp
+        .command("set-members <groupId> <deviceIds>")
+        .description(
+          "Add (default) or remove group members, one id per call (EXPERIMENTAL). deviceIds are comma-separated endpoint ids",
+        )
+        .addOption(
+          new Option("--operation <op>", "add, remove or replace (replace only when asked)")
+            .choices(["add", "remove", "replace"])
+            .default("add"),
+        )
+        .option(
+          "--allow-removal",
+          "let replace drop current members (Echo members included); otherwise refused",
+        ),
+    ),
+    (ctx, [groupId, deviceIds], flags) =>
+      groups.setGroupMembers(ctx, groupId, csv(deviceIds), {
+        operation: String(flags["operation"]).toUpperCase() as GroupMemberOperation,
+        allowRemoval: Boolean(flags["allowRemoval"]),
+      }),
+  );
+  gatewayAction(
+    addDeleteFlags(
+      grp.command("delete <groupId>").description("Delete a group (destructive, EXPERIMENTAL)"),
+    ),
+    (ctx, [groupId]) => groups.deleteGroup(ctx, groupId),
+  );
+
+  // routines
+  const rtn = program.command("routines").description("Manage Alexa automation routines");
+  gatewayAction(rtn.command("list"), (ctx) => routines.listRoutines(ctx));
+  gatewayAction(
+    addWriteFlags(
+      rtn
+        .command("export <filePath>")
+        .description("Export all routines to an alexactl routines JSON file"),
+    ),
+    (ctx, [filePath], flags) => routines.exportRoutines(ctx, filePath, flags),
+  );
+  gatewayAction(
+    addWriteFlags(
+      rtn
+        .command("import <filePath>")
+        .description(
+          "Create a routine (DISABLED) from an alexactl routines export file (EXPERIMENTAL)",
+        )
+        .option("--routine <nameOrId>", "which routine of the file to import")
+        .option("--allow-sensitive", "allow actions on locks, doors or security")
+        .option("--allow-duplicate", "allow a name that already exists"),
+    ),
+    (ctx, [filePath], flags) => routines.importRoutine(ctx, filePath, routineOptions(flags)),
+  );
+  gatewayAction(
+    addWriteFlags(
+      rtn
+        .command("edit <routineId> <filePath>")
+        .description("Replace a routine from an alexactl routines export file (EXPERIMENTAL)")
+        .option("--routine <nameOrId>", "which routine of the file to use")
+        .option("--allow-sensitive", "allow actions on locks, doors or security"),
+    ),
+    (ctx, [routineId, filePath], flags) =>
+      routines.editRoutine(ctx, routineId, filePath, routineOptions(flags)),
+  );
+  gatewayAction(
+    addDeleteFlags(
+      rtn.command("delete <routineId>").description("Delete a routine (destructive, EXPERIMENTAL)"),
+    ),
+    (ctx, [routineId]) => routines.deleteRoutine(ctx, routineId),
+  );
+  gatewayAction(
+    addWriteFlags(
+      rtn
+        .command("trigger <routineIdOrName> <deviceSerialOrName>")
+        .description("Trigger a routine as if spoken to the given device"),
+    ),
+    (ctx, [routine, device]) => routines.triggerRoutine(ctx, routine, device),
+  );
+
+  // settings
+  const set = program
+    .command("settings")
+    .description("Device settings: volume, DND, speak/announce, alarms, timers");
+  gatewayAction(
+    addWriteFlags(
+      set.command("volume <deviceSerialOrName> <level>").description("Set device volume (0-100)"),
+    ),
+    (ctx, [device, level]) => settings.setVolume(ctx, device, Number(level)),
+  );
+  gatewayAction(
+    addWriteFlags(
+      set.command("dnd <deviceSerialOrName> <onOrOff>").description("Set Do Not Disturb (on|off)"),
+    ),
+    (ctx, [device, onOrOff]) => settings.setDoNotDisturb(ctx, device, onOrOff === "on"),
+  );
+  gatewayAction(
+    addWriteFlags(
+      set.command("speak <deviceSerialOrName> <text>").description("Make the device speak text"),
+    ),
+    (ctx, [device, text]) => settings.speak(ctx, device, text),
+  );
+  gatewayAction(
+    addWriteFlags(
+      set
+        .command("announce <deviceSerialOrName> <text>")
+        .description("Send a household announcement from this device"),
+    ),
+    (ctx, [device, text]) => settings.announce(ctx, device, text),
+  );
+  const alarms = set
+    .command("alarms-timers")
+    .description("List/create/delete alarms, timers, and reminders");
+  gatewayAction(alarms.command("list"), (ctx) => settings.listAlarmsAndTimers(ctx));
+  gatewayAction(
+    addWriteFlags(
+      alarms
+        .command("create <deviceSerialOrName> <type> <label> <epochMillis>")
+        .description("Create an Alarm, Timer, or Reminder. type is Alarm|Timer|Reminder"),
+    ),
+    (ctx, [device, type, label, epochMillis]) =>
+      settings.createAlarmOrTimer(ctx, device, type, label, Number(epochMillis)),
+  );
+  gatewayAction(
+    addDeleteFlags(
+      alarms
+        .command("delete <notificationId>")
+        .description("Delete an Alarm, Timer, or Reminder (destructive)"),
+    ),
+    (ctx, [notificationId]) => settings.deleteAlarmOrTimer(ctx, notificationId),
+  );
+
+  return program;
+}
