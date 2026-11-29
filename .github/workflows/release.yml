@@ -3,6 +3,8 @@ name: Release
 # Tag follows the version in package.json at the tip of each branch.
 # main: tag is "<version>". Any other branch: "<branch>-<version>" with "/" in the branch name replaced by "-".
 # An existing tag is never moved. Publishing to GitHub Packages happens on main only.
+# On main the tag waits for the CI matrix, so a tag never points at a red commit; other branches
+# skip CI here and are tagged straight away.
 
 on:
   push:
@@ -16,6 +18,11 @@ concurrency:
 jobs:
   tag:
     name: Tag the pushed commit
+    needs: ci
+    # ci is skipped on every branch but main, and a skipped need would skip this job under the
+    # implicit success(), so state the condition: run unless cancelled, and only if ci passed or
+    # was skipped (never when it failed).
+    if: ${{ !cancelled() && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -64,7 +71,7 @@ jobs:
           git push origin "refs/tags/${TAG}"
           echo "Created tag ${TAG} at ${SHA}"
 
-  # Runs the full CI matrix again so a version is never published while its gates are red.
+  # Runs the full CI matrix again so a version is never tagged or published while its gates are red.
   # The windows and macos cells are non-blocking (continue-on-error), so they do not hold this back.
   ci:
     name: CI
