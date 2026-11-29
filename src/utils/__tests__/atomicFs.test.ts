@@ -115,3 +115,60 @@ posixOnly("the written file has mode 0600", async () => {
   await writeFileAtomic(file, "x");
   expect(statSync(file).mode & 0o777).toBe(0o600);
 });
+
+test("an open failure does not unlink a temp path this call did not create", async () => {
+  const file = path.join(dir, "a.txt");
+  const unlinked: string[] = [];
+  const deps: AtomicFsDeps = {
+    fs: {
+      ...fs,
+      open: async () => {
+        throw Object.assign(new Error("exists"), { code: "EEXIST" });
+      },
+      unlink: async (p) => void unlinked.push(String(p)),
+    },
+  };
+  await expect(writeFileAtomic(file, "x", deps)).rejects.toThrow("exists");
+  expect(unlinked).toEqual([]);
+});
+
+test("a failure after the temp file was created unlinks it", async () => {
+  const file = path.join(dir, "a.txt");
+  const unlinked: string[] = [];
+  const deps: AtomicFsDeps = {
+    fs: {
+      ...fs,
+      rename: async () => {
+        throw new Error("nope");
+      },
+      unlink: async (p) => {
+        unlinked.push(String(p));
+        await fs.unlink(p);
+      },
+    },
+  };
+  await expect(writeFileAtomic(file, "x", deps)).rejects.toThrow("nope");
+  expect(unlinked).toHaveLength(1);
+  expect(unlinked[0]).toMatch(/a\.txt\.\d+\.[0-9a-f]{12}\.tmp$/);
+});
+
+test("the parent directory is synced after the rename on posix, never on win32", async () => {
+  const file = path.join(dir, "a.txt");
+  const synced: string[] = [];
+  const syncDir = async (d: string) => void synced.push(d);
+  await writeFileAtomic(file, "x", { platform: "linux", syncDir });
+  expect(synced).toEqual([dir]);
+  await writeFileAtomic(file, "y", { platform: "win32", syncDir });
+  expect(synced).toEqual([dir]);
+});
+
+test("a failing directory sync does not fail the write", async () => {
+  const file = path.join(dir, "a.txt");
+  await writeFileAtomic(file, "x", {
+    platform: "linux",
+    syncDir: async () => {
+      throw new Error("EINVAL");
+    },
+  });
+  expect(await fs.readFile(file, "utf8")).toBe("x");
+});

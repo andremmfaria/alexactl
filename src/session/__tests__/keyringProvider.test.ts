@@ -156,6 +156,14 @@ test("keyringAccountFor derives a suffix only when a config dir is given", () =>
   expect(keyringAccountFor("")).toBe("session-key");
 });
 
+test("keyringAccountFor ignores trailing separators and dot segments", () => {
+  const plain = keyringAccountFor("/tmp/cfg");
+  expect(keyringAccountFor("/tmp/cfg/")).toBe(plain);
+  expect(keyringAccountFor("/tmp//cfg")).toBe(plain);
+  expect(keyringAccountFor("/tmp/./cfg")).toBe(plain);
+  expect(keyringAccountFor("/tmp/other")).not.toBe(plain);
+});
+
 test("a construction throw maps to KeyringError", async () => {
   const f = fakeKeyring();
   f.behaviour.constructError = new Error("no secret service");

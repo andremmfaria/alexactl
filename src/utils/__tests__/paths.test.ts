@@ -6,9 +6,12 @@ import { resolvePaths } from "../paths.js";
 
 const HOME = "/home/user";
 
-// The formula configDir() used before paths.ts existed.
+// The formula configDir() used before paths.ts existed. The one deliberate difference: an
+// override is now normalised (trailing separators stripped), so the keyring account hashed from it
+// cannot change with a harmless spelling. Every file path derived from it is unchanged.
 function oldConfigDir(env: NodeJS.ProcessEnv, home: string): string {
-  return env["ALEXACTL_CONFIG_DIR"] || path.join(home, ".config", "alexactl");
+  const override = env["ALEXACTL_CONFIG_DIR"];
+  return override ? path.resolve(override) : path.join(home, ".config", "alexactl");
 }
 
 const posixInputs: Array<[string, NodeJS.ProcessEnv]> = [
@@ -124,4 +127,22 @@ test("defaults come from the running process", () => {
     home: os.homedir(),
   });
   expect(paths).toEqual(expected);
+});
+
+test("a trailing separator or dot segment in ALEXACTL_CONFIG_DIR is normalised away", () => {
+  const spell = (v: string) =>
+    resolvePaths({ platform: "linux", env: { ALEXACTL_CONFIG_DIR: v }, home: HOME });
+  expect(spell("/x/y/").configDir).toBe("/x/y");
+  expect(spell("/x/y//").configDir).toBe("/x/y");
+  expect(spell("/x/./y").configDir).toBe("/x/y");
+  expect(spell("/x/y/").sessionFile).toBe(spell("/x/y").sessionFile);
+});
+
+test("win32: a trailing backslash in ALEXACTL_CONFIG_DIR is normalised away", () => {
+  const paths = resolvePaths({
+    platform: "win32",
+    env: { ALEXACTL_CONFIG_DIR: "E:\\cfg\\" },
+    home: "C:\\Users\\me",
+  });
+  expect(paths.configDir).toBe("E:\\cfg");
 });

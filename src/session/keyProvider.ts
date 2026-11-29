@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
+import path from "node:path";
 import { ConfigError, KeyringError, errorMessage } from "../utils/errors.js";
 import type { Probe } from "./secretStore.js";
 
@@ -117,10 +118,14 @@ export const KEYRING_SERVICE = "alexactl";
 export const KEYRING_ACCOUNT = "session-key";
 export const KEYRING_PROBE_TIMEOUT_MS = 5000;
 
-// Profiles that set ALEXACTL_CONFIG_DIR get their own key so they never share one.
+// Profiles that set ALEXACTL_CONFIG_DIR get their own key so they never share one. The directory
+// is normalised first (resolve, no trailing separator), so a spelling change such as a trailing
+// slash cannot silently select a different key. Callers pass paths.configDir, which is already
+// normalised the same way.
 export function keyringAccountFor(configDir: string | undefined): string {
   if (!configDir) return KEYRING_ACCOUNT;
-  const suffix = createHash("sha256").update(configDir).digest("hex").slice(0, 8);
+  const normalised = path.resolve(configDir);
+  const suffix = createHash("sha256").update(normalised).digest("hex").slice(0, 8);
   return `${KEYRING_ACCOUNT}:${suffix}`;
 }
 

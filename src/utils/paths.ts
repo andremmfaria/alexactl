@@ -33,7 +33,9 @@ export function resolvePaths(input: Partial<PathInput> = {}): Paths {
       if (!p.isAbsolute(override)) {
         throw new ConfigError(`ALEXACTL_CONFIG_DIR must be an absolute path, got "${override}".`);
       }
-      return override;
+      // Resolved and stripped of trailing separators so "/x/y" and "/x/y/" are one directory;
+      // the keyring account is derived from this same value.
+      return p.resolve(override);
     }
     if (platform === "win32") {
       const local = env["LOCALAPPDATA"];
