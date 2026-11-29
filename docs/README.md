@@ -27,6 +27,17 @@ These were written before the code and stay as the record of why things are shap
 | [decisions/fix-review-maintainability.md](decisions/fix-review-maintainability.md) | Maintainability review: the seam, fixtures, and the doctor canary. |
 | [research/alexa-api-fixes.md](research/alexa-api-fixes.md) | Research notes on the Alexa endpoints and fixes. Single-source claims, none run from this repo. |
 | [research/patterns-and-libs.md](research/patterns-and-libs.md) | Research notes on patterns and libraries. |
+| [research/cross-platform.md](research/cross-platform.md) | Research notes on native Windows and macOS support. |
+
+## Plans
+
+Plans describe work that is not built yet. Check [todo.md](todo.md) for status.
+
+| File | What it is |
+|---|---|
+| [plans/cross-platform.md](plans/cross-platform.md) | Plan for native Windows and macOS support, in phases 0 to 5. |
+| [plans/cross-platform-review-design.md](plans/cross-platform-review-design.md) | Design and security review of the cross-platform plan. |
+| [plans/cross-platform-review-exec.md](plans/cross-platform-review-exec.md) | Executability, testing and CI review of the cross-platform plan. |
 
 ## Status in one paragraph
 

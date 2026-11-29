@@ -8,7 +8,7 @@ alexactl is published to GitHub Packages as `@andremmfaria/alexactl`. You can in
 - **`pass` and `gpg`** on your PATH, with `pass` initialised with a GPG key. Session storage shells out to the `pass` CLI (`pass show` and `pass insert`), and there is no other store today.
 - Network access to Amazon from the machine that runs alexactl. Login also needs a browser on the same network, and the login proxy listens on port 3350 by default.
 
-Because session storage needs the `pass` CLI, native Windows is unsupported for now. Windows users run alexactl inside WSL2 (install a Linux distribution, then follow the Linux steps there). Native cross-platform support is planned and will be tracked in [todo.md](todo.md).
+Because session storage needs the `pass` CLI, native Windows is unsupported for now. Windows users run alexactl inside WSL2 (install a Linux distribution, then follow the Linux steps there). Native cross-platform support is planned in [plans/cross-platform.md](plans/cross-platform.md) and tracked in [todo.md](todo.md).
 
 Install the prerequisites with your package manager:
 
