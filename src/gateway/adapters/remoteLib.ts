@@ -39,10 +39,15 @@ import { parseRoutines } from "../wire/routines.js";
 import { parseEndpoints } from "../wire/smartHomeEndpoints.js";
 
 // Structural view of the alexa-remote2 instance. It is a callback-style CJS library with
-// methods looked up by name, so only the three members used directly are typed.
+// methods looked up by name, so only the members used directly are typed.
 export interface RemoteLike {
   init(config: Record<string, unknown>, callback: (err?: unknown) => void): void;
-  on(event: string, listener: (cookie: string, csrf: string, former?: Session) => void): unknown;
+  // The library emits ("cookie", cookie, csrf, macDms); the arguments are not a session and are
+  // ignored. The refreshed registration data lives in cookieData.
+  on(event: string, listener: (...args: unknown[]) => void): unknown;
+  // Registration data alexa-remote2 keeps current (the same object as formerRegistrationData,
+  // mutated in place): localCookie, refreshToken, loginCookie, csrf, macDms, tokenDate, ...
+  cookieData?: Session;
   httpsGet(
     path: string,
     callback: (err: unknown, result: unknown) => void,
@@ -97,6 +102,18 @@ export interface ConnectOptions {
   // False during a dry run: a cookie refresh is then not written back to the session store, so a
   // dry run leaves the pass entry untouched.
   persistSession?: boolean;
+}
+
+const nonEmpty = (value: unknown): value is string => typeof value === "string" && value !== "";
+
+// A refreshed session is only worth persisting when it can still renew itself later.
+function isCompleteSession(data: Session | undefined): data is Session {
+  return (
+    !!data &&
+    nonEmpty(data.localCookie) &&
+    nonEmpty(data.refreshToken) &&
+    nonEmpty(data["loginCookie"])
+  );
 }
 
 export class RemoteLibAdapter implements AlexaGateway {
@@ -169,9 +186,18 @@ export class RemoteLibAdapter implements AlexaGateway {
     }
 
     const remote = new Ctor();
+    // The library mutates formerRegistrationData (this session object) in place, so the values
+    // to compare a refresh against are copied first.
+    const before: { localCookie?: string; tokenDate?: unknown } = {
+      localCookie: session.localCookie,
+      tokenDate: session["tokenDate"],
+    };
     const initConfig = {
       cookie: session.localCookie || session.cookie,
       formerRegistrationData: session,
+      // With the stored macDms the library skips the cookie refresh while the tokens are under 24h
+      // old; without it every start would refresh and rewrite the session.
+      ...(session["macDms"] ? { macDms: session["macDms"] } : {}),
       acceptLanguage: config.acceptLanguage,
       amazonPage: config.amazonPage,
       baseAmazonPage: config.baseAmazonPage,
@@ -183,28 +209,60 @@ export class RemoteLibAdapter implements AlexaGateway {
       logger: () => undefined,
     };
 
+    // alexa-remote2 renews the cookie internally and emits ("cookie", cookie, csrf, macDms); those
+    // arguments are not a session. The refreshed data is read from remote.cookieData and saved only
+    // when complete (it must keep refreshToken and loginCookie, or the next run needs an
+    // interactive login). The library emits several times per refresh, so saves are coalesced into
+    // one that reads cookieData at the end of the tick. Saves are tracked (not fire and forget) so
+    // failures are surfaced and the process waits for them; a dry run writes nothing. The recorded
+    // region is carried over.
+    const adapter = new RemoteLibAdapter(remote);
+    let scheduled = false;
+    const persist = (): void => {
+      if (scheduled) return;
+      scheduled = true;
+      adapter.trackSessionSave(
+        new Promise<void>((resolve) => setImmediate(resolve)).then(async () => {
+          scheduled = false;
+          const data = remote.cookieData;
+          // Nothing was renewed (the library skipped the refresh): leave the entry alone.
+          if (
+            data?.localCookie === before.localCookie &&
+            data?.["tokenDate"] === before.tokenDate
+          ) {
+            return;
+          }
+          if (options.persistSession === false) {
+            logger.info("session refresh not persisted (dry run)");
+            return;
+          }
+          if (!isCompleteSession(data)) {
+            logger.warn("refreshed session is incomplete; not persisted");
+            return;
+          }
+          before.localCookie = data.localCookie;
+          before.tokenDate = data["tokenDate"];
+          await store.save({
+            ...session,
+            ...data,
+            ...(session.region ? { region: session.region } : {}),
+          });
+        }),
+        logger,
+      );
+    };
+    // The listener goes on before init: the startup refresh emits while init runs, and the
+    // listener used to be attached after it, so that refresh was never seen. persist() also runs
+    // once after init in case the library mutated cookieData without emitting.
+    remote.on("cookie", persist);
+
     await new Promise<void>((resolve, reject) => {
       remote.init(initConfig, (err) => {
         if (!err) return resolve();
         reject(classifyInitError(err));
       });
     });
-
-    // alexa-remote2 renews the cookie internally; persist it so the next process need not log in.
-    // Saves are tracked (not fire and forget) so failures are surfaced and the process waits for
-    // them; during a dry run nothing is written. The recorded region is carried over.
-    const adapter = new RemoteLibAdapter(remote);
-    remote.on("cookie", (_cookie, _csrf, former) => {
-      if (!former) return;
-      if (options.persistSession === false) {
-        logger.info("session refresh not persisted (dry run)");
-        return;
-      }
-      adapter.trackSessionSave(
-        store.save(session.region ? { ...former, region: session.region } : former),
-        logger,
-      );
-    });
+    persist();
 
     return adapter;
   }

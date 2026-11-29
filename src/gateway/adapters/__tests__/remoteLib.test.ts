@@ -406,6 +406,18 @@ test("connect: the Agent User-Agent postfix and login UA reach alexa-remote2 ini
   expect(seen["apiUserAgentPostfix"]).toBe("Agent/other");
 });
 
+// What alexa-remote2 8.1.1 emits as the third "cookie" argument: macDms, NOT a session.
+const macDmsArg = { adp_token: "adp", device_private_key: "key" };
+// A complete refreshed registration, as found in remote.cookieData.
+const fresh = {
+  localCookie: "new-cookie",
+  refreshToken: "new",
+  loginCookie: "login-cookie",
+  csrf: "new-csrf",
+  macDms: macDmsArg,
+  tokenDate: 2,
+};
+
 test("connect: init error is AuthExpiredError and a cookie refresh is persisted", async () => {
   const saved: string[] = [];
   const store = createSessionStore(
@@ -419,18 +431,20 @@ test("connect: init error is AuthExpiredError and a cookie refresh is persisted"
   const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
   const logger = createLogger({ level: "silent" });
 
-  let listener: ((c: string, s: string, former?: object) => void) | undefined;
+  let listener: ((...a: unknown[]) => void) | undefined;
   class Ok {
+    cookieData: object | undefined;
     init(_c: unknown, cb: (e?: unknown) => void) {
+      this.cookieData = fresh;
       cb();
     }
     on(_e: string, l: typeof listener) {
       listener = l;
     }
   }
-  await RemoteLibAdapter.connect(config, store, logger, Ok as never);
-  listener!("c", "s", { refreshToken: "new" });
-  await new Promise((r) => setImmediate(r));
+  const adapter = await RemoteLibAdapter.connect(config, store, logger, Ok as never);
+  listener!("c", "s", macDmsArg);
+  expect(await adapter.flushSessionSaves()).toEqual([]);
   expect(saved).toHaveLength(1);
   expect(JSON.parse(saved[0]!).refreshToken).toBe("new");
 
@@ -448,12 +462,19 @@ test("connect: init error is AuthExpiredError and a cookie refresh is persisted"
 });
 
 function spyRemote() {
-  const state: { listener?: (c: string, s: string, former?: object) => void } = {};
+  const state: {
+    listener?: (...a: unknown[]) => void;
+    initConfig?: Record<string, unknown>;
+    cookieData?: object;
+  } = { cookieData: fresh };
   class Spy {
-    init(_c: unknown, cb: (e?: unknown) => void) {
+    cookieData: object | undefined;
+    init(c: Record<string, unknown>, cb: (e?: unknown) => void) {
+      state.initConfig = c;
+      this.cookieData = state.cookieData;
       cb();
     }
-    on(_e: string, l: (c: string, s: string, former?: object) => void) {
+    on(_e: string, l: (...a: unknown[]) => void) {
       state.listener = l;
     }
   }
@@ -498,9 +519,115 @@ test("connect accepts a matching region and carries it into refreshed sessions",
     createLogger({ level: "silent" }),
     Spy as never,
   );
-  state.listener!("c", "s", { refreshToken: "new" });
+  state.listener!("c", "s", macDmsArg);
   expect(await adapter.flushSessionSaves()).toEqual([]);
   expect(JSON.parse(saved[0]!)).toMatchObject({ refreshToken: "new", region: "amazon.co.uk" });
+});
+
+test("a cookie refresh saves cookieData (not the emitted macDms) once per burst of emits", async () => {
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  const saved: string[] = [];
+  const { Spy, state } = spyRemote();
+  const adapter = await RemoteLibAdapter.connect(
+    config,
+    storeFor(
+      { localCookie: "old", refreshToken: "old-rt", region: "amazon.co.uk" },
+      async (_e, c) => void saved.push(c),
+    ),
+    createLogger({ level: "silent" }),
+    Spy as never,
+  );
+  state.listener!("c", "csrf", macDmsArg);
+  state.listener!("c", "csrf", macDmsArg);
+  state.listener!("c", "csrf", macDmsArg);
+  expect(await adapter.flushSessionSaves()).toEqual([]);
+  expect(saved).toHaveLength(1);
+  const session = JSON.parse(saved[0]!) as Record<string, unknown>;
+  expect(session).toMatchObject({
+    localCookie: "new-cookie",
+    refreshToken: "new",
+    loginCookie: "login-cookie",
+    region: "amazon.co.uk",
+  });
+  expect(session).not.toEqual(expect.objectContaining(macDmsArg));
+  expect(session["adp_token"]).toBeUndefined();
+});
+
+test("a cookie emitted while init runs is persisted (listener is attached before init)", async () => {
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  const saved: string[] = [];
+  let listener: ((...a: unknown[]) => void) | undefined;
+  class Emitting {
+    cookieData: object | undefined;
+    on(_e: string, l: (...a: unknown[]) => void) {
+      listener = l;
+    }
+    init(_c: unknown, cb: (e?: unknown) => void) {
+      this.cookieData = fresh;
+      listener?.("c", "csrf", macDmsArg);
+      cb();
+    }
+  }
+  const adapter = await RemoteLibAdapter.connect(
+    config,
+    storeFor({ cookie: "c" }, async (_e, c) => void saved.push(c)),
+    createLogger({ level: "silent" }),
+    Emitting as never,
+  );
+  expect(await adapter.flushSessionSaves()).toEqual([]);
+  expect(saved).toHaveLength(1);
+});
+
+test("an incomplete cookieData is never persisted", async () => {
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  for (const partial of [
+    undefined,
+    { localCookie: "x", refreshToken: "y" },
+    { localCookie: "x", loginCookie: "z" },
+    { refreshToken: "y", loginCookie: "z" },
+  ]) {
+    const saved: string[] = [];
+    const { Spy, state } = spyRemote();
+    state.cookieData = partial;
+    const adapter = await RemoteLibAdapter.connect(
+      config,
+      storeFor({ cookie: "c" }, async (_e, c) => void saved.push(c)),
+      createLogger({ level: "silent" }),
+      Spy as never,
+    );
+    state.listener!("c", "s", macDmsArg);
+    expect(await adapter.flushSessionSaves()).toEqual([]);
+    expect(saved).toEqual([]);
+  }
+});
+
+test("connect passes the stored macDms to init so the library can skip a fresh refresh", async () => {
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  const { Spy, state } = spyRemote();
+  await RemoteLibAdapter.connect(
+    config,
+    storeFor({ cookie: "c", macDms: macDmsArg }),
+    createLogger({ level: "silent" }),
+    Spy as never,
+  );
+  expect(state.initConfig?.["macDms"]).toEqual(macDmsArg);
+});
+
+test("a refresh the library skipped (cookieData unchanged) is not written back", async () => {
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  const saved: string[] = [];
+  const stored = { ...fresh, region: "amazon.co.uk" };
+  const { Spy, state } = spyRemote();
+  state.cookieData = { ...stored };
+  const adapter = await RemoteLibAdapter.connect(
+    config,
+    storeFor(stored, async (_e, c) => void saved.push(c)),
+    createLogger({ level: "silent" }),
+    Spy as never,
+  );
+  state.listener!("c", "s", macDmsArg);
+  expect(await adapter.flushSessionSaves()).toEqual([]);
+  expect(saved).toEqual([]);
 });
 
 test("a dry run (persistSession false) never rewrites the session entry", async () => {
@@ -514,7 +641,7 @@ test("a dry run (persistSession false) never rewrites the session entry", async 
     Spy as never,
     { persistSession: false },
   );
-  state.listener!("c", "s", { refreshToken: "new" });
+  state.listener!("c", "s", macDmsArg);
   expect(await adapter.flushSessionSaves()).toEqual([]);
   expect(saved).toEqual([]);
 });
@@ -530,6 +657,6 @@ test("a failed session save is reported by flushSessionSaves", async () => {
     createLogger({ level: "silent" }),
     Spy as never,
   );
-  state.listener!("c", "s", { refreshToken: "new" });
+  state.listener!("c", "s", macDmsArg);
   expect(await adapter.flushSessionSaves()).toEqual(["pass exited 1"]);
 });

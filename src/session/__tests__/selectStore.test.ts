@@ -280,12 +280,13 @@ test("a selection error is memoised and rejects every consumer", async () => {
 });
 
 function spyRemote() {
-  const state: { listener?: (c: string, s: string, former?: object) => void } = {};
+  const state: { listener?: (...a: unknown[]) => void } = {};
   class Spy {
+    cookieData = { localCookie: "c2", refreshToken: "new", loginCookie: "lc" };
     init(_c: unknown, cb: (e?: unknown) => void) {
       cb();
     }
-    on(_e: string, l: (c: string, s: string, former?: object) => void) {
+    on(_e: string, l: (...a: unknown[]) => void) {
       state.listener = l;
     }
   }
@@ -311,7 +312,7 @@ test("a dry run never reaches getOrCreateKey, a persisted refresh does", async (
       Spy as never,
       { persistSession },
     );
-    state.listener!("c2", "s", { refreshToken: "new" });
+    state.listener!("c2", "s", { adp_token: "a", device_private_key: "k" });
     expect(await adapter.flushSessionSaves()).toEqual([]);
     return keys.calls;
   };
