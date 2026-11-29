@@ -1,5 +1,7 @@
+import { createHash, randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
-import { ConfigError } from "../utils/errors.js";
+import { AlexaError, ConfigError, errorMessage } from "../utils/errors.js";
+import { ErrorCode } from "../utils/types.js";
 import type { Probe } from "./secretStore.js";
 
 export const SESSION_KEY_BYTES = 32;
@@ -95,4 +97,180 @@ export function keyFileProvider(env: NodeJS.ProcessEnv = process.env): KeyProvid
       return parseKey(text, source);
     },
   };
+}
+
+// The OS keyring failed (locked, unreachable, access denied). Distinct from "no entry", which is
+// a null key. Never carries key material.
+export class KeyringError extends AlexaError {
+  constructor(message: string, cause?: unknown) {
+    super(message, {
+      code: ErrorCode.Config,
+      cause,
+      hint:
+        "The OS keyring could not be used. Unlock it, or run alexactl session keygen --out <file> " +
+        "and set ALEXACTL_SESSION_KEY_FILE.",
+    });
+  }
+}
+
+// Minimal surface of @napi-rs/keyring that this module uses, so tests inject a fake and the real
+// native module is only ever loaded through a lazy dynamic import.
+export interface KeyringEntry {
+  getSecret(): Promise<ArrayLike<number> | null>;
+  setSecret(secret: Uint8Array): Promise<void>;
+  deleteCredential(): Promise<boolean>;
+}
+export interface KeyringModule {
+  AsyncEntry: new (
+    service: string,
+    username: string,
+    options?: { linux?: { store?: "secret-service" | "keyutils" } },
+  ) => KeyringEntry;
+}
+
+export const KEYRING_SERVICE = "alexactl";
+export const KEYRING_ACCOUNT = "session-key";
+export const KEYRING_PROBE_TIMEOUT_MS = 5000;
+
+// Profiles that set ALEXACTL_CONFIG_DIR get their own key so they never share one.
+export function keyringAccountFor(configDir: string | undefined): string {
+  if (!configDir) return KEYRING_ACCOUNT;
+  const suffix = createHash("sha256").update(configDir).digest("hex").slice(0, 8);
+  return `${KEYRING_ACCOUNT}:${suffix}`;
+}
+
+export interface KeyringProviderOptions {
+  load?: () => Promise<KeyringModule>;
+  platform?: NodeJS.Platform;
+  account?: string;
+  // Probe only; real getSecret and setSecret calls are never timed out (a human may be unlocking).
+  probeTimeoutMs?: number;
+}
+
+async function defaultLoad(): Promise<KeyringModule> {
+  return (await import("@napi-rs/keyring")) as KeyringModule;
+}
+
+export function keyringProvider(opts: KeyringProviderOptions = {}): KeyProvider {
+  const load = opts.load ?? defaultLoad;
+  const platform = opts.platform ?? process.platform;
+  const account = opts.account ?? KEYRING_ACCOUNT;
+  const probeTimeoutMs = opts.probeTimeoutMs ?? KEYRING_PROBE_TIMEOUT_MS;
+
+  // Both loading and construction can throw, so they share one try with the first call.
+  async function withEntry<T>(
+    entryAccount: string,
+    fn: (entry: KeyringEntry) => Promise<T>,
+  ): Promise<T> {
+    try {
+      const mod = await load();
+      // Pinned on every platform: the option bag is ignored off Linux, and on Linux it stops a
+      // silent fallback to kernel keyutils, which does not survive a reboot.
+      const entry = new mod.AsyncEntry(KEYRING_SERVICE, entryAccount, {
+        linux: { store: "secret-service" },
+      });
+      return await fn(entry);
+    } catch (err) {
+      throw new KeyringError(`The OS keyring is not usable: ${errorMessage(err)}`, err);
+    }
+  }
+
+  async function readKey(): Promise<Buffer | null> {
+    const raw = await withEntry(account, (entry) => entry.getSecret());
+    if (raw === null) return null;
+    const key = Buffer.from(Array.from(raw));
+    if (key.length !== SESSION_KEY_BYTES) {
+      key.fill(0);
+      throw new ConfigError(
+        `The session key stored in the OS keyring is not ${SESSION_KEY_BYTES} bytes long.`,
+      );
+    }
+    return key;
+  }
+
+  let creating: Promise<Buffer> | null = null;
+  async function createIfAbsent(): Promise<Buffer> {
+    const existing = await readKey();
+    if (existing !== null) return existing;
+    const fresh = randomBytes(SESSION_KEY_BYTES);
+    try {
+      await withEntry(account, (entry) => entry.setSecret(fresh));
+    } finally {
+      fresh.fill(0);
+    }
+    // Use what the store hands back, not what was generated, so two racing processes agree.
+    const readBack = await readKey();
+    if (readBack === null) {
+      throw new KeyringError("The OS keyring accepted the session key but did not return it.");
+    }
+    return readBack;
+  }
+
+  async function runProbe(): Promise<Probe> {
+    const probeAccount = `session-key-probe-${randomBytes(6).toString("hex")}`;
+    try {
+      await withEntry(probeAccount, async (entry) => {
+        try {
+          const secret = randomBytes(SESSION_KEY_BYTES);
+          await entry.setSecret(secret);
+          const back = await entry.getSecret();
+          if (back === null) throw new Error("the probe entry could not be read back");
+        } finally {
+          await entry.deleteCredential().catch(() => undefined);
+        }
+      });
+      return { available: true, detail: `OS keyring reachable (service ${KEYRING_SERVICE})` };
+    } catch (err) {
+      return { available: false, detail: `keyring unavailable (${errorMessage(err)})` };
+    }
+  }
+
+  return {
+    id: "keyring",
+    async probe() {
+      try {
+        await load();
+      } catch {
+        return {
+          available: false,
+          detail: `keyring native module not available on ${platform}-${process.arch}`,
+        };
+      }
+      let timer: NodeJS.Timeout | undefined;
+      const timeout = new Promise<Probe>((resolve) => {
+        timer = setTimeout(
+          () =>
+            resolve({
+              available: false,
+              detail:
+                `keyring did not answer within ${Math.round(probeTimeoutMs / 1000)} seconds ` +
+                "(locked, or waiting for an unlock prompt)",
+            }),
+          probeTimeoutMs,
+        );
+        timer.unref();
+      });
+      try {
+        return await Promise.race([runProbe(), timeout]);
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    getKey: readKey,
+    getOrCreateKey() {
+      creating ??= createIfAbsent().finally(() => {
+        creating = null;
+      });
+      return creating.then((k) => Buffer.from(k));
+    },
+  };
+}
+
+// env, then key file, then keyring.
+export function chooseKeyProvider(env: NodeJS.ProcessEnv = process.env): KeyProvider {
+  return (
+    envKeyProvider(env) ??
+    keyFileProvider(env) ??
+    keyringProvider({ account: keyringAccountFor(env["ALEXACTL_CONFIG_DIR"]) })
+  );
 }
