@@ -1,8 +1,7 @@
-import os from "node:os";
-import path from "node:path";
 import { cosmiconfig } from "cosmiconfig";
 import { z } from "zod";
 import { ConfigError } from "./errors.js";
+import { resolvePaths } from "./paths.js";
 import {
   DEFAULT_API_USER_AGENT_POSTFIX,
   DEFAULT_LOGIN_USER_AGENT,
@@ -46,11 +45,11 @@ export type Config = z.infer<typeof configSchema>;
 export type ConfigInput = Partial<Config>;
 
 export function configDir(env: NodeJS.ProcessEnv = process.env): string {
-  return env["ALEXACTL_CONFIG_DIR"] || path.join(os.homedir(), ".config", "alexactl");
+  return resolvePaths({ env }).configDir;
 }
 
 export function configPath(env: NodeJS.ProcessEnv = process.env): string {
-  return path.join(configDir(env), "config.json");
+  return resolvePaths({ env }).configFile;
 }
 
 const ENV_MAP: Record<string, { key: keyof Config; number?: boolean }> = {

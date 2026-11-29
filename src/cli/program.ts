@@ -1,11 +1,11 @@
-import path from "node:path";
 import { Command, Option } from "commander";
 import { createGateway } from "../gateway/createGateway.js";
 import { RemoteLibAdapter } from "../gateway/adapters/remoteLib.js";
 import { createSessionStore, type SessionStore } from "../session/sessionStore.js";
-import { configDir, loadConfig, type Config } from "../utils/config.js";
+import { loadConfig, type Config } from "../utils/config.js";
 import { AlexaError, errorMessage } from "../utils/errors.js";
 import { createLogger, type Logger } from "../utils/logging.js";
+import { resolvePaths } from "../utils/paths.js";
 import {
   EXPERIMENTAL_COMMANDS,
   VERSION,
@@ -56,13 +56,14 @@ export function defaultDeps(): ProgramDeps {
         options,
       );
       adapter = connected;
+      const paths = resolvePaths();
       return createGateway(config, {
         adapter: connected,
         plan: connected.plan,
         logger,
         flags,
-        snapshotDir: path.join(configDir(), "snapshots"),
-        auditFile: path.join(configDir(), "audit.jsonl"),
+        snapshotDir: paths.snapshotsDir,
+        auditFile: paths.auditFile,
         onAuditError: (message) => void process.stderr.write(`alexactl: ${message}\n`),
         // stderr keeps --json output on stdout parseable.
         onSnapshot: (file) => void process.stderr.write(`alexactl: snapshot written to ${file}\n`),
