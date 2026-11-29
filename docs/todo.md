@@ -27,9 +27,11 @@ State as of commit 9745cc2 on branch `ts-rewrite`, plus the documentation commit
 - [x] Packaging: name `@andremmfaria/alexactl`, version 0.1.0 (package.json and `VERSION` agree), `files` allowlist, `publishConfig` for GitHub Packages, repository, homepage and bugs fields, and `prepublishOnly` running typecheck, lint, test and build. `npm pack --dry-run` checked. Not published.
 - [x] CI and release workflows written (`.github/workflows/ci.yml`, `release.yml`): all gates on Node 22 and 24, a tag per branch that follows the version in package.json and never moves, and publish plus a GitHub Release on `main` only. See releasing.md. They have not run on GitHub yet.
 - [x] Documentation: worked examples in usage.md, README install and quick start, releasing.md.
+- [x] The deb and rpm depend on `pass`, ship `/etc/alexactl/config.json` (`secretBackend: pass`) and `doctor` lists the config files loaded; a system config layer exists below the user file.
 
 ## Remaining, in order
 
+- [ ] Manual check: install the deb on a real host, run `gpg` and `pass init`, `alexactl login`, then `doctor` (the CI smoke test only proves the pass backend is selected, with an uninitialised store). The rpm is only smoke tested on Fedora in a container.
 - [ ] First live login on a secondary account: nothing past the offline suite is proven until a real session exists, and this also tests the `Agent/alexactl` login User-Agent.
 - [ ] Run `alexactl doctor --online` and record the responses as fixtures, replacing every UNVERIFIED hand-written one: green tests currently say nothing about what Amazon sends.
 - [ ] Live test in the safe order from the safety review (docs/safety.md): read-only calls, then rename, then group create, update and delete on a throwaway, then `forgetEndpoint` on a throwaway device, routines last: each step needs the previous one clean, and the experimental commands cannot lose their label until they pass.

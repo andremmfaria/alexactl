@@ -135,7 +135,9 @@ Path, by OS:
 
 `ALEXACTL_CONFIG_DIR` overrides all of them and must be an absolute path; a relative value is a `ConfigError` (`ALEXACTL_CONFIG_DIR must be an absolute path, got "<value>".`). `XDG_CONFIG_HOME` is not read. The config file is `config.json` in that directory, and the same directory holds `snapshots/`, `audit.jsonl` and `session.enc`. A missing file is fine. Unknown keys fail on purpose (typo protection). The file must contain a JSON object.
 
-Precedence, lowest to highest: built-in defaults, region bundle, config file, environment, command-line flags.
+Precedence, lowest to highest: built-in defaults, region bundle, system config file, user config file, environment, command-line flags.
+
+The system config file is `/etc/alexactl/config.json` on Linux and is not read on macOS or Windows. The deb and rpm install it with `{"secretBackend": "pass"}`. It follows the same rules as the user file: a missing file is fine, unknown keys and bad values fail, and the error names the file. `ALEXACTL_SYSTEM_CONFIG` replaces its path (an empty value counts as unset).
 
 | Key | Default | Environment | Notes |
 |---|---|---|---|
@@ -143,7 +145,7 @@ Precedence, lowest to highest: built-in defaults, region bundle, config file, en
 | `amazonPage`, `baseAmazonPage`, `alexaServiceHost`, `acceptLanguage`, `amazonPageProxyLanguage` | from the region bundle | none | Set together by the region. `amazon.ie` uses the `alexa.amazon.co.uk` service host. Override only if you know why. |
 | `proxyPort` | 3350 | `ALEXACTL_PROXY_PORT` | Login proxy port, 1 to 65535. |
 | `proxyOwnIp` | `null` | `ALEXACTL_PROXY_OWN_IP` | Address the login proxy uses and prints. Unset means `127.0.0.1`. Must be an IPv4 literal. A non loopback value needs `--lan` and must belong to this host. With `--lan` and no value, the first non loopback, non link local IPv4 address. The browser must type exactly this host and port. |
-| `secretBackend` | `auto` | `ALEXACTL_SECRET_BACKEND` | `auto`, `file` or `pass`. `auto` uses an existing `session.enc`, then an existing `pass` entry (Linux and macOS), then `pass` if `ALEXACTL_PASS_ENTRY_NAME` is set and `pass` answers, else the file store. `file` and `pass` never fall back. |
+| `secretBackend` | `auto` | `ALEXACTL_SECRET_BACKEND` | `auto`, `file` or `pass`. `auto` uses an existing `session.enc`, then an existing `pass` entry (Linux and macOS), then `pass` if `ALEXACTL_PASS_ENTRY_NAME` is set and `pass` answers, else the file store. `file` and `pass` never fall back. The deb and rpm set `pass` in the system config file. |
 | `passEntryName` | `alexactl/session` | `ALEXACTL_PASS_ENTRY_NAME` | The `pass` entry for the legacy store. Setting it explicitly through `ALEXACTL_PASS_ENTRY_NAME` (a value in `config.json` does not count) also makes `auto` choose `pass` for a first login when the `pass` command answers, even if the entry does not exist yet. |
 | `deviceAppName` | `alexactl` | none | Name the login registers for the device. |
 | `minRequestIntervalMs` | 600 | `ALEXACTL_MIN_REQUEST_INTERVAL_MS` | Minimum gap between Amazon calls. Floor 100, so a typo cannot disable throttling. |
@@ -158,6 +160,7 @@ Environment variables with no config key:
 
 | Variable | Meaning |
 |---|---|
+| `ALEXACTL_SYSTEM_CONFIG` | Path of the system config file, instead of `/etc/alexactl/config.json`. Mainly for tests. |
 | `ALEXACTL_CONFIG_DIR` | Absolute path that replaces the default config directory. A relative path is a `ConfigError`. |
 | `ALEXACTL_SESSION_KEY` | The session key itself, base64 of 32 bytes. Wins over the key file and the keyring. Visible to other processes of your user, so prefer the file variable. |
 | `ALEXACTL_SESSION_KEY_FILE` | Path of a file holding the same base64 key, made with `session keygen`. Used when `ALEXACTL_SESSION_KEY` is not set, and before the keyring. |

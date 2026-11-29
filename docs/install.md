@@ -53,7 +53,7 @@ sudo dpkg -i alexactl_0.2.1_amd64.deb
 
 For Fedora, RHEL and derivatives use the rpm and install it with the package manager so that dependencies resolve: `sudo dnf install ./alexactl-0.2.1-1.x86_64.rpm` (or `sudo rpm -i` if Node is already present). On Debian and Ubuntu `sudo apt install ./alexactl_0.2.1_amd64.deb` also resolves dependencies, where `dpkg -i` only reports a missing one. Without the GitHub CLI, call the API with a token: `curl -L -H "Authorization: Bearer $TOKEN" -H "Accept: application/octet-stream" https://api.github.com/repos/andremmfaria/alexactl/releases/assets/<asset id>` (list ids with `gh release view <tag> --json assets`).
 
-The packages depend on `nodejs (>= 22.18)` and recommend `pass` and `gnupg` (only for the legacy store). The distribution's own nodejs is often older than that. Debian 12 ships Node 18 and Ubuntu 22.04 ships Node 12, so the dependency cannot be satisfied from their repositories. On those, install Node 22 or newer from NodeSource or with nvm first. A Node from nvm or a tarball is not known to dpkg, so install with `sudo dpkg -i --ignore-depends=nodejs <file>` (deb) or `sudo rpm -i --nodeps <file>` (rpm), and make sure `node` is on the PATH that runs `/usr/bin/alexactl`. Fedora's `nodejs` package is new enough, which is how CI tests the rpm.
+The packages depend on `nodejs (>= 22.18)` and `pass`, and recommend `gnupg`. The distribution's own nodejs is often older than that. Debian 12 ships Node 18 and Ubuntu 22.04 ships Node 12, so the dependency cannot be satisfied from their repositories. On those, install Node 22 or newer from NodeSource or with nvm first. A Node from nvm or a tarball is not known to dpkg, so install with `sudo dpkg -i --ignore-depends=nodejs <file>` (deb) or `sudo rpm -i --nodeps <file>` (rpm), and make sure `node` is on the PATH that runs `/usr/bin/alexactl`. Fedora's `nodejs` package is new enough, which is how CI tests the rpm.
 
 Files installed:
 
@@ -62,6 +62,11 @@ Files installed:
 | `/usr/bin/alexactl` | Shell wrapper that runs `node /usr/lib/alexactl/dist/index.js` |
 | `/usr/lib/alexactl/` | `dist/`, production `node_modules/` (including the native keyring module for the package's architecture) and `package.json` |
 | `/usr/share/doc/alexactl/` | `LICENSE`, `README.md` and the `docs/*.md` pages |
+| `/etc/alexactl/config.json` | System default config, `{"secretBackend": "pass"}`. A conffile (deb) and `%config(noreplace)` (rpm): your edits are kept on upgrade |
+
+> **Notice: the deb and rpm default to the `pass` backend.** Unlike an npm or source install, the packages depend on `pass` and `gnupg` and ship `/etc/alexactl/config.json` containing `{"secretBackend": "pass"}`, so the session is kept in a GPG encrypted `pass` entry (`alexactl/session`) and not in `session.enc`. Before `alexactl login` you must have a GPG key and an initialised store. On a headless host: `gpg --quick-generate-key "you@example.com" default default never` (use a passphrase when the key will guard a real account), find the id with `gpg --list-secret-keys --keyid-format long`, run `pass init <key id or email>`, and check that `pass ls` prints `Password Store`. The steps are the same as in "Legacy: pass and GPG" below.
+>
+> The system file is the lowest layer: defaults, then `/etc/alexactl/config.json`, then `~/.config/alexactl/config.json`, then `ALEXACTL_*` variables, then flags. To switch to the encrypted file store for one user, put `{"secretBackend": "file"}` (or `"auto"`) in `~/.config/alexactl/config.json`, or set `ALEXACTL_SECRET_BACKEND=file`; for the whole machine, edit the system file. See "Where the session is stored" for the key sources the file store needs. `alexactl doctor` shows which config files were loaded (the `config files` line) and the backend in use. The `ALEXACTL_SYSTEM_CONFIG` variable points at a different system file.
 
 Upgrade by installing the newer file the same way. Uninstall with `sudo apt remove alexactl` or `sudo dpkg -r alexactl` (deb) and `sudo dnf remove alexactl` or `sudo rpm -e alexactl` (rpm). Your config directory, `session.enc` and keyring entry are left alone, see Uninstall below.
 
@@ -143,7 +148,8 @@ alexactl doctor
 
 | Line | Meaning |
 |---|---|
-| `config` | The config file and environment loaded. Detail is the active region. `fail` shows why it did not load, for example an unknown key. |
+| `config files` | The system and user config files and whether each is present or absent. Paths only, never contents. |
+| `config` | The config files and environment loaded. Detail is the active region. `fail` shows why it did not load, for example an unknown key. |
 | `user agent` | The User-Agent values used for API calls and login. Informational. |
 | `platform` | Operating system, architecture and Node version, for example `linux x64, node 22.22.1`. |
 | `config dir` | The directory in use. On Windows it is a `warn` if the directory is not under your home directory, with a note that file permissions are not enforced there. |

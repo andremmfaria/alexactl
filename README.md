@@ -20,7 +20,7 @@ alexactl inventory
 
 The package is on GitHub Packages and needs an `.npmrc` scope line and Node 22.18 or newer. It runs natively on Windows 11, macOS and Linux, and no longer needs `pass` or GPG. See [docs/install.md](docs/install.md).
 
-Each GitHub Release also carries unsigned `.deb` and `.rpm` packages for amd64 and arm64, see [docs/install.md](docs/install.md).
+Each GitHub Release also carries unsigned `.deb` and `.rpm` packages for amd64 and arm64, see [docs/install.md](docs/install.md). Note: the packages depend on `pass` and default to the `pass` backend through `/etc/alexactl/config.json`, so set up GPG and `pass init` before login.
 
 ## Risk
 
