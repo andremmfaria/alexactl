@@ -1,4 +1,15 @@
-import { expect, test } from "@jest/globals";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, expect, jest, test } from "@jest/globals";
+import { createHash } from "node:crypto";
+import { FileSecretStore } from "../../../session/fileSecretStore.js";
+import type { KeyProvider } from "../../../session/keyProvider.js";
+import { createLazySessionStore } from "../../../session/lazySessionStore.js";
+import { selectSessionStore } from "../../../session/selectStore.js";
+import { createSessionStoreFrom } from "../../../session/sessionStore.js";
+import { resolvePaths, type Paths } from "../../../utils/paths.js";
+import { ConfigError } from "../../../utils/errors.js";
 import { createFakeGateway } from "../../../testing/fakeGateway.js";
 import { createSessionStore } from "../../../session/sessionStore.js";
 import { loadConfig } from "../../../utils/config.js";
@@ -53,7 +64,7 @@ test("a healthy offline run passes, reports age and skips the online probes", as
   expect(report.ok).toBe(true);
   expect(report.online).toBe(false);
   expect(status(report, "config")).toBe("ok");
-  expect(status(report, "pass available")).toBe("ok");
+  expect(status(report, "session present")).toBe("ok");
   expect(report.checks.find((c) => c.name === "session age")!.detail).toMatch(/28 day/);
   expect(status(report, "session region")).toBe("ok");
   expect(report.checks.filter((c) => c.name.startsWith("online")).map((c) => c.status)).toEqual([
@@ -91,7 +102,7 @@ test("a missing session, a region mismatch and a bad node version fail", async (
   );
 });
 
-test("a session without a region only warns, and a broken pass fails", async () => {
+test("a session without a region only warns, and a broken store fails", async () => {
   const noRegion = await runDoctor(
     await ctx({ store: store(JSON.stringify({ capturedAt: "x" })) }),
   );
@@ -100,7 +111,7 @@ test("a session without a region only warns, and a broken pass fails", async () 
   const noPass = await runDoctor(
     await ctx({ store: store(new Error("Failed to run pass: ENOENT")) }),
   );
-  expect(status(noPass, "pass / session")).toBe("fail");
+  expect(status(noPass, "session present")).toBe("fail");
 });
 
 test("an invalid config is reported without crashing", async () => {
@@ -171,4 +182,213 @@ test("--online with a failed connection reports it instead of throwing", async (
   const report = await runDoctor(await ctx({ online: true, connectError: new AuthExpiredError() }));
   expect(status(report, "online: connect")).toBe("auth");
   expect(report.ok).toBe(false);
+});
+// Secret backend and key source checks.
+
+const SENTINEL_KEY = Buffer.alloc(32, 0x5a);
+const SENTINEL_KEY_B64 = SENTINEL_KEY.toString("base64");
+const SENTINEL_SESSION = "SENTINEL-SESSION-COOKIE";
+const kidOf = (key: Buffer) =>
+  createHash("sha256").update(key).digest().subarray(0, 8).toString("hex");
+
+let dir: string;
+let paths: Paths;
+beforeEach(() => {
+  dir = mkdtempSync(path.join(os.tmpdir(), "alexactl-doctor-"));
+  paths = resolvePaths({ env: { ALEXACTL_CONFIG_DIR: dir }, platform: "linux", home: "/h" });
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }));
+
+const fixedKeys = (key: Buffer): KeyProvider => ({
+  id: "env",
+  probe: async () => ({ available: true, detail: "fake" }),
+  getKey: async () => Buffer.from(key),
+  getOrCreateKey: async () => Buffer.from(key),
+});
+
+async function seedFile(key: Buffer): Promise<void> {
+  const secret = new FileSecretStore(paths.sessionFile, fixedKeys(key));
+  await createSessionStoreFrom(secret, { compact: true }).save({
+    cookie: SENTINEL_SESSION,
+    region: "amazon.co.uk",
+  });
+}
+
+async function fileCtx(env: NodeJS.ProcessEnv, over: Partial<DoctorContext> = {}) {
+  const cfg = await config();
+  const lazy = createLazySessionStore(() =>
+    selectSessionStore(cfg, paths, {
+      env,
+      platform: "linux",
+      passResponds: async () => false,
+      makePass: () => ({
+        id: "pass",
+        location: "alexactl/session",
+        probe: async () => ({ available: false, detail: "none" }),
+        get: async () => null,
+        set: async () => undefined,
+      }),
+    }),
+  );
+  return ctx({
+    store: lazy,
+    env,
+    paths,
+    platform: "linux",
+    keyringHasKey: async () => false,
+    ...over,
+  });
+}
+
+const detail = (r: Awaited<ReturnType<typeof runDoctor>>, name: string) =>
+  r.checks.find((c) => c.name === name)?.detail;
+
+test("file backend with an env key reports backend, key source, platform and config dir", async () => {
+  await seedFile(SENTINEL_KEY);
+  const stderr = jest.spyOn(process.stderr, "write");
+  const report = await runDoctor(await fileCtx({ ALEXACTL_SESSION_KEY: SENTINEL_KEY_B64 }));
+  const written = stderr.mock.calls.map((c) => String(c[0])).join("");
+  stderr.mockRestore();
+  expect(report.ok).toBe(true);
+  expect(detail(report, "secret backend")).toBe(`file, ${paths.sessionFile}`);
+  expect(detail(report, "key source")).toBe("env (ALEXACTL_SESSION_KEY)");
+  expect(status(report, "key source")).toBe("ok");
+  expect(detail(report, "session present")).toBe(paths.sessionFile);
+  expect(detail(report, "config dir")).toBe(dir);
+  expect(detail(report, "platform")).toMatch(/^linux \w+, node /);
+  const names = report.checks.map((c) => c.name);
+  expect(names).not.toContain("pass available");
+  expect(names).not.toContain("pass / session");
+  const everything = JSON.stringify(report) + written;
+  expect(everything).not.toContain(SENTINEL_KEY_B64);
+  expect(everything).not.toContain(SENTINEL_SESSION);
+  expect(everything).not.toContain(kidOf(SENTINEL_KEY));
+});
+
+test("a wrong key fails session present without leaking key, key id or session text", async () => {
+  await seedFile(SENTINEL_KEY);
+  const other = Buffer.alloc(32, 0x33);
+  const report = await runDoctor(await fileCtx({ ALEXACTL_SESSION_KEY: other.toString("base64") }));
+  expect(status(report, "session present")).toBe("fail");
+  expect(report.ok).toBe(false);
+  const everything = JSON.stringify(report);
+  for (const secret of [
+    other.toString("base64"),
+    SENTINEL_KEY_B64,
+    SENTINEL_SESSION,
+    kidOf(SENTINEL_KEY),
+    kidOf(other),
+  ]) {
+    expect(everything).not.toContain(secret);
+  }
+});
+
+test("an env key shadowing a keyring key warns", async () => {
+  await seedFile(SENTINEL_KEY);
+  const report = await runDoctor(
+    await fileCtx({ ALEXACTL_SESSION_KEY: SENTINEL_KEY_B64 }, { keyringHasKey: async () => true }),
+  );
+  expect(status(report, "key source")).toBe("warn");
+  expect(detail(report, "key source")).toMatch(/env overrides keyring/);
+  expect(report.ok).toBe(true);
+});
+
+test("a key file inside the config dir and readable by others warns twice", async () => {
+  await seedFile(SENTINEL_KEY);
+  const keyFile = path.join(dir, "key.txt");
+  writeFileSync(keyFile, SENTINEL_KEY_B64);
+  const report = await runDoctor(
+    await fileCtx({ ALEXACTL_SESSION_KEY_FILE: keyFile }, { keyFileMode: () => 0o644 }),
+  );
+  expect(status(report, "key source")).toBe("warn");
+  expect(detail(report, "key source")).toMatch(/inside the config dir/);
+  expect(detail(report, "key source")).toMatch(/readable by group or others/);
+  expect(JSON.stringify(report)).not.toContain(SENTINEL_KEY_B64);
+  expect(report.ok).toBe(true);
+});
+
+test("a failed key source fails with the option list", async () => {
+  const lazy = createLazySessionStore(async () => ({
+    store: createSessionStoreFrom(new FileSecretStore(paths.sessionFile, fixedKeys(SENTINEL_KEY))),
+    info: {
+      backend: "file",
+      location: paths.sessionFile,
+      reason: "r",
+      keySource: "keyring",
+      legacy: false,
+      notes: [],
+    },
+  }));
+  const report = await runDoctor(
+    await ctx({
+      store: lazy,
+      env: {},
+      paths,
+      makeKeys: () => ({
+        ...fixedKeys(SENTINEL_KEY),
+        id: "keyring",
+        probe: async () => ({
+          available: false,
+          detail: "keyring unavailable (secret service not reachable)",
+        }),
+      }),
+    }),
+  );
+  expect(status(report, "key source")).toBe("fail");
+  expect(detail(report, "key source")).toMatch(/session keygen --out <file>.*Secret Service/);
+  expect(report.ok).toBe(false);
+});
+
+test("legacy pass is reported as ok with the migrate hint and no key source check", async () => {
+  const lazy = createLazySessionStore(async () => ({
+    store: store(JSON.stringify({ cookie: "x", capturedAt: "t", region: "amazon.co.uk" })),
+    info: {
+      backend: "pass",
+      location: "alexactl/session",
+      reason: "r",
+      legacy: true,
+      notes: [],
+    },
+  }));
+  const report = await runDoctor(await ctx({ store: lazy }));
+  expect(status(report, "secret backend")).toBe("ok");
+  expect(detail(report, "secret backend")).toBe(
+    'pass, entry alexactl/session (legacy, existing entry kept; run "alexactl session migrate" to use the encrypted file store)',
+  );
+  expect(detail(report, "session present")).toBe("pass entry alexactl/session");
+  expect(report.checks.some((c) => c.name === "key source")).toBe(false);
+  expect(report.ok).toBe(true);
+});
+
+test("a selection error becomes a failed secret backend check and never throws", async () => {
+  const lazy = createLazySessionStore(async () => {
+    throw new ConfigError("No place to keep the session is available. Pick one: ...");
+  });
+  const report = await runDoctor(await ctx({ store: lazy }));
+  expect(report.checks.find((c) => c.name === "secret backend")).toMatchObject({
+    status: "fail",
+    detail: expect.stringMatching(/No place to keep the session/) as unknown as string,
+  });
+  expect(report.ok).toBe(false);
+  expect(report.checks.some((c) => c.name === "session present")).toBe(false);
+});
+
+test("on win32 doctor notes that permissions are not enforced and warns outside the home dir", async () => {
+  const inside = resolvePaths({ platform: "win32", env: {}, home: "C:\\Users\\u" });
+  const ok = await runDoctor(
+    await ctx({ platform: "win32", paths: inside, home: "C:\\Users\\u", arch: "x64" }),
+  );
+  expect(status(ok, "config dir")).toBe("ok");
+  expect(detail(ok, "config dir")).toMatch(/not enforced on Windows/);
+  expect(detail(ok, "platform")).toMatch(/^win32 x64/);
+  const outsidePaths = resolvePaths({
+    platform: "win32",
+    env: { ALEXACTL_CONFIG_DIR: "D:\\tools\\alexactl" },
+    home: "C:\\Users\\u",
+  });
+  const warn = await runDoctor(
+    await ctx({ platform: "win32", paths: outsidePaths, home: "C:\\Users\\u" }),
+  );
+  expect(status(warn, "config dir")).toBe("warn");
+  expect(detail(warn, "config dir")).toMatch(/outside your home directory/);
 });

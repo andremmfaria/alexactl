@@ -1,3 +1,16 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  KEYRING_SERVICE,
+  chooseKeyProvider,
+  keyringAccountFor,
+  keyringProvider,
+  type KeyProvider,
+} from "../../session/keyProvider.js";
+import { isLazySessionStore } from "../../session/lazySessionStore.js";
+import { probeWithTimeout, type StoreSelectionInfo } from "../../session/selectStore.js";
+import { resolvePaths, type Paths } from "../../utils/paths.js";
 import type { Config } from "../../utils/config.js";
 import {
   AmbiguousForbiddenError,
@@ -73,7 +86,19 @@ export interface DoctorContext {
   online: boolean;
   nodeVersion?: string;
   now?: () => Date;
+  // Everything below defaults to the real process and exists so tests can inject.
+  env?: NodeJS.ProcessEnv;
+  paths?: Paths;
+  platform?: NodeJS.Platform;
+  arch?: string;
+  home?: string;
+  makeKeys?: () => KeyProvider;
+  // True when the OS keyring already holds a session key (used to flag env shadowing it).
+  keyringHasKey?: () => Promise<boolean>;
+  keyFileMode?: (file: string) => number;
 }
+
+const KEY_PROBE_TIMEOUT_MS = 5000;
 
 function probeStatus(err: unknown): { status: CheckStatus; detail: string } {
   const detail = errorMessage(err);
@@ -97,30 +122,171 @@ async function probe(
   }
 }
 
+const KEY_SOURCE_HELP =
+  "run alexactl session keygen --out <file> and set ALEXACTL_SESSION_KEY_FILE, or install a Secret Service";
+
+function pathFlavor(platform: NodeJS.Platform): path.PlatformPath {
+  return platform === "win32" ? path.win32 : path.posix;
+}
+
+function isInside(p: path.PlatformPath, parent: string, child: string): boolean {
+  const rel = p.relative(parent, child);
+  return rel !== "" && rel !== ".." && !rel.startsWith(`..${p.sep}`) && !p.isAbsolute(rel);
+}
+
+function resolvePathsSafe(ctx: DoctorContext): { paths?: Paths; error?: string } {
+  try {
+    return { paths: ctx.paths ?? resolvePaths({ env: ctx.env, platform: ctx.platform }) };
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+}
+
+function environmentChecks(ctx: DoctorContext): Check[] {
+  const platform = ctx.platform ?? process.platform;
+  const node = ctx.nodeVersion ?? process.versions.node;
+  const checks: Check[] = [
+    {
+      name: "platform",
+      status: CheckStatus.Ok,
+      detail: `${platform} ${ctx.arch ?? process.arch}, node ${node}`,
+    },
+  ];
+  const { paths, error } = resolvePathsSafe(ctx);
+  if (!paths) {
+    checks.push({ name: "config dir", status: CheckStatus.Fail, detail: error ?? "invalid" });
+    return checks;
+  }
+  if (platform === "win32") {
+    const home = ctx.home ?? os.homedir();
+    const outside = !isInside(path.win32, home, paths.configDir);
+    checks.push({
+      name: "config dir",
+      status: outside ? CheckStatus.Warn : CheckStatus.Ok,
+      detail:
+        `${paths.configDir} (file permissions are not enforced on Windows; the session file is encrypted)` +
+        (outside
+          ? "; the directory is outside your home directory, so its default permissions may be wider"
+          : ""),
+    });
+  } else {
+    checks.push({ name: "config dir", status: CheckStatus.Ok, detail: paths.configDir });
+  }
+  return checks;
+}
+
+// File backend only. Never prints key material: names the source, a path, or a warning.
+async function keySourceCheck(
+  ctx: DoctorContext,
+  info: StoreSelectionInfo,
+  paths: Paths,
+): Promise<Check> {
+  const env = ctx.env ?? process.env;
+  const platform = ctx.platform ?? process.platform;
+  const keys = (ctx.makeKeys ?? (() => chooseKeyProvider(env, paths.configDir)))();
+  const probe = await probeWithTimeout(() => keys.probe(), KEY_PROBE_TIMEOUT_MS, "key source");
+  if (!probe.available) {
+    return {
+      name: "key source",
+      status: CheckStatus.Fail,
+      detail: `${probe.detail}; ${KEY_SOURCE_HELP}`,
+    };
+  }
+  const p = pathFlavor(platform);
+  const warnings: string[] = [];
+  let label: string;
+  if (info.keySource === "env") {
+    label = "env (ALEXACTL_SESSION_KEY)";
+    const hasKeyringKey =
+      ctx.keyringHasKey ??
+      (async () => {
+        const key = await keyringProvider({
+          account: keyringAccountFor(env["ALEXACTL_CONFIG_DIR"] ? paths.configDir : undefined),
+        }).getKey();
+        key?.fill(0);
+        return key !== null;
+      });
+    const shadows = await probeWithTimeout(
+      async () => ({ available: await hasKeyringKey(), detail: "" }),
+      KEY_PROBE_TIMEOUT_MS,
+      "keyring",
+    );
+    if (shadows.available) warnings.push("env overrides keyring");
+  } else if (info.keySource === "keyfile") {
+    const file = p.resolve(env["ALEXACTL_SESSION_KEY_FILE"] ?? "");
+    label = `key file (${file})`;
+    if (isInside(p, paths.configDir, file)) {
+      warnings.push(
+        "the key file is inside the config dir, so key and ciphertext travel together (plaintext equivalent)",
+      );
+    }
+    if (platform !== "win32") {
+      try {
+        const mode = (ctx.keyFileMode ?? ((f) => fs.statSync(f).mode))(file);
+        if ((mode & 0o077) !== 0) {
+          warnings.push("the key file is readable by group or others; run chmod 600 on it");
+        }
+      } catch {
+        // The probe already vouched for the file; a stat race is not worth a failure.
+      }
+    }
+  } else {
+    label = `keyring (service ${KEYRING_SERVICE})`;
+  }
+  return {
+    name: "key source",
+    status: warnings.length > 0 ? CheckStatus.Warn : CheckStatus.Ok,
+    detail: [label, ...warnings].join("; "),
+  };
+}
+
 async function sessionChecks(ctx: DoctorContext): Promise<Check[]> {
   const { config, store } = ctx;
   if (!store || !config) {
     return [{ name: "session", status: CheckStatus.Skipped, detail: "needs a valid config" }];
   }
+  const checks: Check[] = [];
+  let where = "the session store";
+  if (isLazySessionStore(store)) {
+    let info: StoreSelectionInfo;
+    try {
+      info = await store.describe();
+    } catch (err) {
+      // A selection error (no usable backend) is a failed check, never a crash.
+      return [{ name: "secret backend", status: CheckStatus.Fail, detail: errorMessage(err) }];
+    }
+    where = info.backend === "pass" ? `pass entry ${info.location}` : info.location;
+    checks.push({
+      name: "secret backend",
+      // Legacy pass is a deliberate, working choice, not a defect, and there is no info status.
+      status: CheckStatus.Ok,
+      detail:
+        info.backend === "pass"
+          ? `pass, entry ${info.location} (legacy, existing entry kept; run "alexactl session migrate" to use the encrypted file store)`
+          : `file, ${info.location}`,
+    });
+    if (info.backend === "file") {
+      const { paths } = resolvePathsSafe(ctx);
+      if (paths) checks.push(await keySourceCheck(ctx, info, paths));
+    }
+  }
   let session;
   try {
     session = await store.load();
   } catch (err) {
-    // Includes "pass is not installed" and an unreadable entry; both mean no usable session.
-    return [{ name: "pass / session", status: CheckStatus.Fail, detail: errorMessage(err) }];
+    // Includes a missing pass binary, an unreadable entry and an undecryptable session.enc.
+    checks.push({ name: "session present", status: CheckStatus.Fail, detail: errorMessage(err) });
+    return checks;
   }
-  const checks: Check[] = [
-    { name: "pass available", status: CheckStatus.Ok, detail: "pass answered" },
-  ];
   if (!session) {
     checks.push({
       name: "session present",
       status: CheckStatus.Fail,
-      detail: `no session in pass entry "${config.passEntryName}"; run "alexactl login"`,
+      detail: `no session in ${where}; run "alexactl login"`,
     });
     return checks;
   }
-  checks.push({ name: "session present", status: CheckStatus.Ok, detail: config.passEntryName });
+  checks.push({ name: "session present", status: CheckStatus.Ok, detail: where });
 
   const captured = session.capturedAt ? Date.parse(session.capturedAt) : NaN;
   if (Number.isNaN(captured)) {
@@ -213,6 +379,7 @@ export async function runDoctor(ctx: DoctorContext): Promise<DoctorReport> {
       detail: `API postfix "${ctx.config.apiUserAgentPostfix}", login "${ctx.config.userAgent}"`,
     });
   }
+  checks.push(...environmentChecks(ctx));
   const node = ctx.nodeVersion ?? process.versions.node;
   checks.push({
     name: "node version",
