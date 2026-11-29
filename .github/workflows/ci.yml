@@ -17,9 +17,6 @@ jobs:
   gates:
     name: Gates (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
-    # Only the ubuntu cells block. The windows and macos cells are measurements
-    # until they have been green twice in a row; read their logs, not the icon.
-    continue-on-error: ${{ matrix.os != 'ubuntu-latest' }}
     defaults:
       run:
         shell: bash
