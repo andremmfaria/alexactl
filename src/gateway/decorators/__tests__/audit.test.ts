@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createFakeGateway } from "../../../testing/fakeGateway.js";
+import { expectPrivateMode } from "../../../testing/fsAssert.js";
 import { AlexaError, UsageError, VerificationFailedError } from "../../../utils/errors.js";
 import { withAuditLog } from "../audit.js";
 
@@ -38,8 +39,8 @@ test("an applied write is appended with ids only, file 0600 and directory 0700",
     members: ["e1"],
     outcome: "applied",
   });
-  expect(fs.statSync(file).mode & 0o777).toBe(0o600);
-  expect(fs.statSync(path.dirname(file)).mode & 0o777).toBe(0o700);
+  expectPrivateMode(file, "file");
+  expectPrivateMode(path.dirname(file), "dir");
   expect(fs.readFileSync(file, "utf8")).not.toContain("private words");
 });
 

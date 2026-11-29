@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createFakeGateway } from "../../../testing/fakeGateway.js";
+import { expectPrivateMode } from "../../../testing/fsAssert.js";
 import { UsageError } from "../../../utils/errors.js";
 import {
   lockRoutineFixture,
@@ -55,7 +56,7 @@ test("exportRoutines writes the alexactl format only with --yes, importable, mod
   expect(doc).toMatchObject({ format: "alexactl-routines-export", version: 2, importable: true });
   expect(doc.routines[0]).toMatchObject({ convertible: true, routine: { name: "Say hi" } });
   expect(doc.routines[1]).toMatchObject({ convertible: false });
-  expect(fs.statSync(file).mode & 0o777).toBe(0o600);
+  expectPrivateMode(file, "file");
   fs.unlinkSync(file);
 });
 

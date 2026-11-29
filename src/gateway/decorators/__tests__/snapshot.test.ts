@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createFakeGateway } from "../../../testing/fakeGateway.js";
+import { expectPrivateMode } from "../../../testing/fsAssert.js";
 import { UsageError } from "../../../utils/errors.js";
 import type { Device } from "../../../utils/types.js";
 import { withDryRunGuard } from "../dryRunGuard.js";
@@ -41,8 +42,8 @@ test("forgetEndpoint snapshots the device and the groups it belongs to before de
 
   expect(fake.calls.map(([op]) => op)).toEqual(["listDevices", "listGroups", "forgetEndpoint"]);
   expect(seen).toHaveLength(1);
-  expect(fs.statSync(seen[0]!).mode & 0o777).toBe(0o600);
-  expect(fs.statSync(dir).mode & 0o777).toBe(0o700);
+  expectPrivateMode(seen[0]!, "file");
+  expectPrivateMode(dir, "dir");
   const doc = JSON.parse(fs.readFileSync(seen[0]!, "utf8"));
   expect(doc).toMatchObject({
     format: "alexactl-snapshot",
@@ -141,6 +142,28 @@ test("no snapshot, no delete: an unwritable snapshot dir aborts the delete", asy
   const gateway = withSnapshot(fake, { dir: path.join(blocker, "snapshots") });
   await expect(gateway.deleteGroup("g1")).rejects.toThrow(/nothing deleted/);
   expect(fake.calls.map(([op]) => op)).toEqual(["listGroups"]);
+});
+
+test("snapshot file names stay one safe path segment inside the snapshot dir for hostile labels", async () => {
+  const labels = ["CON", "a:b", "x*?<>|", "..\\..\\x", "a/../../b", "y".repeat(200)];
+  const dir = tmp();
+  const seen: string[] = [];
+  const fake = createFakeGateway({
+    listGroups: () => labels.map((id) => ({ id, name: "n", memberIds: [], source: "graphql" })),
+  });
+  const gateway = withSnapshot(fake, { dir, onSnapshot: (f) => void seen.push(f) });
+  for (const label of labels) await gateway.deleteGroup(label);
+
+  expect(seen).toHaveLength(labels.length);
+  expect(new Set(seen).size).toBe(labels.length);
+  for (const file of seen) {
+    expect(path.dirname(file)).toBe(dir);
+    expect(path.basename(file)).toMatch(
+      /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-deleteGroup-[A-Za-z0-9._-]{1,80}\.json$/,
+    );
+    expect(fs.existsSync(file)).toBe(true);
+  }
+  expect(fs.readdirSync(dir)).toHaveLength(labels.length);
 });
 
 test("reads and non-destructive writes never snapshot", async () => {
