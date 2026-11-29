@@ -16,7 +16,7 @@ export interface LoginContext {
   lan?: boolean;
 }
 
-export interface LoginDeps extends Omit<LoginProxyDeps, "listenBind"> {
+export interface LoginDeps extends LoginProxyDeps {
   interfaces?: NetworkInterfaces;
   // Warnings go to stderr so --json output on stdout stays parseable.
   warn?: (text: string) => void;
@@ -53,10 +53,7 @@ export async function login({ config, store, render, lan }: LoginContext, deps: 
   }
   render.line("alexactl will wait here until sign-in completes (or you Ctrl+C).");
 
-  const result = await startLoginProxy(
-    { ...config, proxyOwnIp: address.proxyOwnIp },
-    { ...proxyDeps, listenBind: address.listenBind },
-  );
+  const result = await startLoginProxy(config, address, proxyDeps);
   const saved = await store.save({ ...result, region: config.region });
 
   render.print({ applied: true, url, capturedAt: saved.capturedAt }, (data, line) =>

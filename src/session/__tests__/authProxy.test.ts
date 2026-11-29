@@ -1,11 +1,18 @@
 import type os from "node:os";
 import { expect, test } from "@jest/globals";
 import type { AlexaCookie } from "alexa-cookie2";
-import { resolveLoginAddress, startLoginProxy, type NetworkInterfaces } from "../authProxy.js";
+import {
+  resolveLoginAddress,
+  startLoginProxy,
+  type LoginAddress,
+  type NetworkInterfaces,
+} from "../authProxy.js";
 import { loadConfig } from "../../utils/config.js";
 
 const config = (overrides: Record<string, unknown> = {}) =>
   loadConfig({ env: {}, configFile: "/nonexistent/config.json", overrides });
+
+const LOOP: LoginAddress = { proxyOwnIp: "127.0.0.1", listenBind: "127.0.0.1", lan: false };
 
 const nic = (address: string, internal = false, family = "IPv4") =>
   ({ address, internal, family }) as os.NetworkInterfaceInfo;
@@ -25,7 +32,7 @@ test("proxy is forced proxyOnly and resolves once a csrf result arrives", async 
     },
     stopProxyServer: () => void stopped++,
   };
-  const result = await startLoginProxy(await config(), { alexaCookie: lib });
+  const result = await startLoginProxy(await config(), LOOP, { alexaCookie: lib });
   expect(result.csrf).toBe("x");
   expect(seen["proxyOnly"]).toBe(true);
   expect(seen).not.toHaveProperty("email");
@@ -38,7 +45,9 @@ test("a CAPTCHA failure rejects and is never retried or bypassed", async () => {
     generateAlexaCookie: (_o, cb) => cb(new Error("CAPTCHA required")),
     stopProxyServer: () => undefined,
   };
-  await expect(startLoginProxy(await config(), { alexaCookie: lib })).rejects.toThrow(/CAPTCHA/);
+  await expect(startLoginProxy(await config(), LOOP, { alexaCookie: lib })).rejects.toThrow(
+    /CAPTCHA/,
+  );
 });
 
 test("default passes loopback as both the bind address and proxyOwnIp", async () => {
@@ -50,7 +59,7 @@ test("default passes loopback as both the bind address and proxyOwnIp", async ()
     },
     stopProxyServer: () => undefined,
   };
-  await startLoginProxy(await config(), { alexaCookie: lib });
+  await startLoginProxy(await config(), LOOP, { alexaCookie: lib });
   expect(seen["proxyListenBind"]).toBe("127.0.0.1");
   expect(seen["proxyOwnIp"]).toBe("127.0.0.1");
 });
@@ -64,25 +73,52 @@ test("proxyOwnIp and listenBind pass through unchanged", async () => {
     },
     stopProxyServer: () => undefined,
   };
-  await startLoginProxy(await config({ proxyOwnIp: "192.168.1.5" }), {
-    alexaCookie: lib,
-    listenBind: "192.168.1.5",
-  });
+  await startLoginProxy(
+    await config(),
+    { proxyOwnIp: "192.168.1.5", listenBind: "192.168.1.5", lan: true },
+    { alexaCookie: lib },
+  );
   expect(seen["proxyListenBind"]).toBe("192.168.1.5");
   expect(seen["proxyOwnIp"]).toBe("192.168.1.5");
 });
 
-test("startLoginProxy refuses to bind 0.0.0.0 or a non IPv4 address", async () => {
+test("startLoginProxy refuses unsafe or inconsistent addresses even with --lan", async () => {
+  let started = 0;
+  const lib: AlexaCookie = {
+    generateAlexaCookie: () => void started++,
+    stopProxyServer: () => undefined,
+  };
+  const bad: LoginAddress[] = [
+    { proxyOwnIp: "0.0.0.0", listenBind: "0.0.0.0", lan: true },
+    { proxyOwnIp: "255.255.255.255", listenBind: "255.255.255.255", lan: true },
+    { proxyOwnIp: "224.0.0.1", listenBind: "224.0.0.1", lan: true },
+    { proxyOwnIp: "239.255.255.250", listenBind: "239.255.255.250", lan: true },
+    { proxyOwnIp: "::", listenBind: "::", lan: true },
+    { proxyOwnIp: "localhost", listenBind: "localhost", lan: false },
+    { proxyOwnIp: "127.0.0.1", listenBind: "127.0.0.2", lan: false },
+    { proxyOwnIp: "192.168.1.5", listenBind: "127.0.0.1", lan: true },
+    { proxyOwnIp: "127.0.0.1", listenBind: "0.0.0.0", lan: false },
+  ];
+  for (const address of bad) {
+    await expect(startLoginProxy(await config(), address, { alexaCookie: lib })).rejects.toThrow(
+      /login proxy/,
+    );
+  }
+  expect(started).toBe(0);
+});
+
+test("startLoginProxy refuses a non loopback address without lan", async () => {
   const lib: AlexaCookie = {
     generateAlexaCookie: () => undefined,
     stopProxyServer: () => undefined,
   };
   await expect(
-    startLoginProxy(await config(), { alexaCookie: lib, listenBind: "0.0.0.0" }),
-  ).rejects.toThrow(/cannot bind/);
-  await expect(
-    startLoginProxy(await config(), { alexaCookie: lib, listenBind: "::" }),
-  ).rejects.toThrow(/cannot bind/);
+    startLoginProxy(
+      await config(),
+      { proxyOwnIp: "192.168.1.5", listenBind: "192.168.1.5", lan: false },
+      { alexaCookie: lib },
+    ),
+  ).rejects.toThrow(/without --lan/);
 });
 
 test("a null server from a listen error rejects naming the port and the cause", async () => {
@@ -94,9 +130,26 @@ test("a null server from a listen error rejects naming the port and the cause", 
     },
     stopProxyServer: () => undefined,
   };
-  const failure = startLoginProxy(await config({ proxyPort: 3351 }), { alexaCookie: lib });
-  await expect(failure).rejects.toThrow(/127\.0\.0\.1:3351 \(Error: listen EADDRINUSE/);
+  const failure = startLoginProxy(await config({ proxyPort: 3351 }), LOOP, { alexaCookie: lib });
+  await expect(failure).rejects.toThrow(/127\.0\.0\.1:3351 \(EADDRINUSE\)/);
   await expect(failure).rejects.toThrow(/port 3351/);
+});
+
+test("a request line that merely contains the listen phrase is ignored", async () => {
+  const lib: AlexaCookie = {
+    generateAlexaCookie(opts, cb) {
+      const logger = opts["logger"] as (line: string) => void;
+      logger('Alexa-Cookie: Router: /x?Proxy-Server Error: SENTINEL-COOKIE / GET / {"cookie":"s"}');
+      logger("Alexa-Cookie: Proxy-Server Error: Error: listen EADDRINUSE with SENTINEL-TEXT");
+      cb(new Error("Proxy Server could not be initialized. Check Logs."));
+    },
+    stopProxyServer: () => undefined,
+  };
+  const err = await startLoginProxy(await config(), LOOP, { alexaCookie: lib }).catch(
+    (e: unknown) => e,
+  );
+  expect((err as Error).message).toMatch(/\(EADDRINUSE\)/);
+  expect((err as Error).message).not.toContain("SENTINEL");
 });
 
 test("default resolves to loopback and prints no LAN address", () => {

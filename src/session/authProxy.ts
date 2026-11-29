@@ -51,6 +51,8 @@ export function listLanAddresses(
     .map(({ iface, address }) => ({ iface, address }));
 }
 
+// resolveLoginAddress is the only producer in the code base and startLoginProxy takes nothing
+// but this object (no separate bind string), then re-validates it.
 export interface LoginAddress {
   // Both are the same string: alexa-cookie2 matches the browser Host header against
   // `${proxyOwnIp}:${proxyPort}` by strict equality, so bind and identity must not differ.
@@ -103,9 +105,36 @@ export function resolveLoginAddress(
 export interface LoginProxyDeps {
   alexaCookie?: AlexaCookie;
   onReady?: () => void;
-  // Defaults to config.proxyOwnIp (itself defaulting to loopback). Never 0.0.0.0.
-  listenBind?: string;
 }
+
+// Last line of defence for the bind rules, independent of how the address was built.
+function assertBindable(address: LoginAddress): void {
+  const { proxyOwnIp, listenBind } = address;
+  if (listenBind !== proxyOwnIp) {
+    throw new ConfigError(
+      "login proxy listen address and proxyOwnIp must be the same string: the Host header is " +
+        "matched against proxyOwnIp by strict equality",
+    );
+  }
+  const octets = parseIpv4(listenBind);
+  if (!octets) {
+    throw new ConfigError(`login proxy cannot bind "${listenBind}"; use one IPv4 host address`);
+  }
+  const [a, b, c, d] = octets as [number, number, number, number];
+  const unspecified = a === 0;
+  const broadcast = a === 255 && b === 255 && c === 255 && d === 255;
+  const multicast = a >= 224 && a <= 239;
+  if (unspecified || broadcast || multicast) {
+    throw new ConfigError(`login proxy cannot bind "${listenBind}"; use one IPv4 host address`);
+  }
+  if (!isLoopbackIpv4(octets) && !address.lan) {
+    throw new ConfigError(
+      `login proxy cannot bind "${listenBind}" without --lan; only loopback is allowed by default`,
+    );
+  }
+}
+
+const LISTEN_CODES = ["EADDRINUSE", "EADDRNOTAVAIL", "EACCES"];
 
 async function resolveCookieLib(injected?: AlexaCookie): Promise<AlexaCookie> {
   if (injected) return injected;
@@ -116,25 +145,21 @@ async function resolveCookieLib(injected?: AlexaCookie): Promise<AlexaCookie> {
 // forced so the library cannot attempt the credential based path, only the manual browser flow.
 export async function startLoginProxy(
   config: Config,
+  address: LoginAddress,
   deps: LoginProxyDeps = {},
 ): Promise<AlexaCookieResult> {
-  const proxyOwnIp = config.proxyOwnIp || LOOPBACK_IP;
-  const listenBind = deps.listenBind ?? proxyOwnIp;
-  if (!parseIpv4(proxyOwnIp)) {
-    throw new ConfigError(`proxyOwnIp "${proxyOwnIp}" is not an IPv4 address literal`);
-  }
-  if (!parseIpv4(listenBind) || listenBind === "0.0.0.0") {
-    throw new ConfigError(`login proxy cannot bind "${listenBind}"; use one IPv4 host address`);
-  }
+  assertBindable(address);
+  const { proxyOwnIp, listenBind } = address;
   const cookieLib = await resolveCookieLib(deps.alexaCookie);
 
   return new Promise((resolve, reject) => {
     // alexa-cookie2 logs can include request URLs with tokens, so everything is dropped except
-    // its own listen error line, which names the cause (EADDRINUSE, EADDRNOTAVAIL, EACCES).
+    // its own listen error line, anchored at the start so a request URL containing the phrase
+    // cannot inject text, and reduced to a known error code.
     let listenError = "";
     const logger = (line: unknown) => {
-      const match = /Proxy-Server Error: (.*)$/.exec(String(line));
-      if (match) listenError = match[1] ?? "";
+      const match = /^Alexa-Cookie: Proxy-Server Error: (.*)$/.exec(String(line));
+      if (match) listenError = LISTEN_CODES.find((code) => match[1]?.includes(code)) ?? "";
     };
     const proxyConfig = {
       logger,
