@@ -23,6 +23,9 @@ overrides:
     depends:
       - nodejs >= 22.18
       - pass
+      # Fedora's pass script calls getopt, which minimal installs and containers lack; without it
+      # pass hangs instead of failing.
+      - util-linux
 recommends:
   - gnupg
 contents:
