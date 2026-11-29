@@ -9,22 +9,28 @@ interface Report {
 
 const byName = (report: Report, name: string) => report.checks.find((c) => c.name === name);
 
-test("a system config selecting pass is what doctor reports, and it is listed as loaded", async () => {
-  await withSandbox({ seed: false }, async (sb) => {
-    const system = path.join(sb.dir, "system-config.json");
-    fs.writeFileSync(system, JSON.stringify({ secretBackend: "pass" }));
-    const run = await sb.run(["--json", "doctor"], {
-      ALEXACTL_SYSTEM_CONFIG: system,
-      ALEXACTL_SECRET_BACKEND: undefined,
+// pass does not exist on native Windows (the backend refuses there), so this runs on Linux and macOS.
+const posixTest = process.platform === "win32" ? test.skip : test;
+
+posixTest(
+  "a system config selecting pass is what doctor reports, and it is listed as loaded",
+  async () => {
+    await withSandbox({ seed: false }, async (sb) => {
+      const system = path.join(sb.dir, "system-config.json");
+      fs.writeFileSync(system, JSON.stringify({ secretBackend: "pass" }));
+      const run = await sb.run(["--json", "doctor"], {
+        ALEXACTL_SYSTEM_CONFIG: system,
+        ALEXACTL_SECRET_BACKEND: undefined,
+      });
+      const report = parseJson<Report>(run.stdout);
+      expect(byName(report, "secret backend")?.detail).toMatch(/^pass, entry alexactl\/session/);
+      expect(byName(report, "config files")?.detail).toContain(`system ${system} (present)`);
+      expect(byName(report, "config files")?.detail).toContain("(absent)");
+      expect(run.requests).toEqual([]);
+      sb.expectClean(run);
     });
-    const report = parseJson<Report>(run.stdout);
-    expect(byName(report, "secret backend")?.detail).toMatch(/^pass, entry alexactl\/session/);
-    expect(byName(report, "config files")?.detail).toContain(`system ${system} (present)`);
-    expect(byName(report, "config files")?.detail).toContain("(absent)");
-    expect(run.requests).toEqual([]);
-    sb.expectClean(run);
-  });
-});
+  },
+);
 
 test("an env var overrides the system config", async () => {
   await withSandbox({ seed: true }, async (sb) => {
