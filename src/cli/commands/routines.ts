@@ -9,6 +9,7 @@ import {
 } from "../../gateway/wire/routineConvert.js";
 import { assertNotSensitive } from "../../domain/routineSensitivity.js";
 import { UsageError } from "../../utils/errors.js";
+import { writePrivateFile } from "../../utils/privateFs.js";
 import {
   OpKind,
   RoutineStatus,
@@ -75,7 +76,7 @@ export async function exportRoutines(ctx: CommandContext, filePath: string, flag
     routines: entries,
   };
   // 0600: routine definitions can name devices and spoken text.
-  fs.writeFileSync(filePath, JSON.stringify(document, null, 2), { mode: 0o600 });
+  writePrivateFile(filePath, JSON.stringify(document, null, 2));
   const convertible = entries.filter((e) => e.convertible).length;
   ctx.render.print({
     applied: true,

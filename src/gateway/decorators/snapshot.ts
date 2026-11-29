@@ -1,8 +1,8 @@
-import fs from "node:fs";
 import path from "node:path";
 import { resolveForgetTarget } from "../../domain/deviceTarget.js";
 import { intercept } from "../intercept.js";
 import { AlexaError, UsageError } from "../../utils/errors.js";
+import { ensurePrivateDir, writePrivateFile } from "../../utils/privateFs.js";
 import {
   OPERATIONS,
   OpKind,
@@ -105,8 +105,8 @@ export function withSnapshot(gateway: AlexaGateway, options: SnapshotOptions): A
       note: "Record of the target before the change. Not an automatic restore point: a recreated object gets a new id and references to the old one are not restored.",
     };
     try {
-      fs.mkdirSync(options.dir, { recursive: true, mode: 0o700 });
-      fs.writeFileSync(file, JSON.stringify(document, null, 2), { mode: 0o600, flag: "wx" });
+      ensurePrivateDir(options.dir);
+      writePrivateFile(file, JSON.stringify(document, null, 2), { exclusive: true });
     } catch (err) {
       throw new AlexaError(
         `Could not write the pre-change snapshot to ${file}; nothing ${meta.kind === OpKind.Destructive ? "deleted" : "changed"}.`,

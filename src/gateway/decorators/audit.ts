@@ -1,6 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
 import { intercept } from "../intercept.js";
+import { appendPrivateLine } from "../../utils/privateFs.js";
 import { VerificationFailedError, errorMessage, UsageError } from "../../utils/errors.js";
 import { OPERATIONS, OpKind, type OperationName } from "../../utils/types.js";
 import type { AlexaGateway } from "../../utils/types.js";
@@ -57,8 +56,7 @@ export function withAuditLog(gateway: AlexaGateway, options: AuditOptions): Alex
       ...(error ? { error } : {}),
     };
     try {
-      fs.mkdirSync(path.dirname(options.file), { recursive: true, mode: 0o700 });
-      fs.appendFileSync(options.file, JSON.stringify(entry) + "\n", { mode: 0o600 });
+      appendPrivateLine(options.file, JSON.stringify(entry));
     } catch (err) {
       options.onError?.(`could not append to the audit log ${options.file}: ${errorMessage(err)}`);
     }
