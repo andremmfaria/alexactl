@@ -167,3 +167,62 @@ jobs:
           sha256sum ./*.deb ./*.rpm | sed 's# \./# #' > sha256sums.txt
           cat sha256sums.txt
           gh release upload "${TAG}" --clobber ./*.deb ./*.rpm sha256sums.txt
+
+      # Unsigned Windows and macOS assets and the npm tarball for the Homebrew formula. Same guard as
+      # the upload above: only the release of the tag this commit created is touched. Until the
+      # desktop jobs are proven (they are continue-on-error in ci.yml), a missing asset is a
+      # warning here and the deb and rpm upload above stays as it was.
+      - name: Download the desktop builds made by CI
+        uses: actions/download-artifact@v8
+        with:
+          pattern: desktop-*
+          path: desktop
+          merge-multiple: true
+
+      - name: Upload the desktop assets and the extended checksums
+        id: desktop
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.tag.outputs.tag }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          echo "uploaded=false" >> "$GITHUB_OUTPUT"
+          git fetch --depth=1 origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          tag_sha="$(git rev-list -n1 "${TAG}")"
+          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
+            echo "Tag ${TAG} points at ${tag_sha}, not ${GITHUB_SHA}; leaving release ${TAG} alone."
+            exit 0
+          fi
+          mkdir all
+          cp packages/*.deb packages/*.rpm all/
+          cp desktop/* all/
+          ls -l all
+          if ! packaging/desktop/release-assets.sh all "${VERSION}"; then
+            echo "::warning::desktop assets are incomplete for ${VERSION}; not uploading them or the extended sha256sums.txt"
+            exit 0
+          fi
+          cd all
+          gh release upload "${TAG}" --clobber ./*.tar.gz ./*.pkg ./*.zip ./*-setup.exe "./alexactl-${VERSION}.tgz" sha256sums.txt
+          echo "uploaded=true" >> "$GITHUB_OUTPUT"
+
+      # Points Formula/alexactl.rb at the new tarball and commits it to main. Only when the desktop
+      # assets were uploaded for the release created at this commit.
+      - name: Update the Homebrew formula on main
+        if: steps.desktop.outputs.uploaded == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.tag.outputs.tag }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          packaging/homebrew/update-formula.sh --tag "${TAG}" --version "${VERSION}" --file "desktop/alexactl-${VERSION}.tgz"
+          if git diff --quiet -- Formula/alexactl.rb; then
+            echo "Formula already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/alexactl.rb
+          git commit -m "(chore): update the Homebrew formula for ${VERSION}"
+          git push origin HEAD:main || echo "::warning::could not push the formula update (branch protection?); run packaging/homebrew/update-formula.sh by hand"

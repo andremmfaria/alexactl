@@ -130,3 +130,228 @@ jobs:
           name: packages-${{ matrix.arch }}
           path: build/out/*
           if-no-files-found: error
+
+  # Unsigned Windows and macOS builds. continue-on-error keeps these jobs from failing the run, and
+  # so from gating the tag and publish on main, until they are proven. Remove it per job later.
+  desktop-bundle:
+    name: Bundle (${{ matrix.target }})
+    needs: gates
+    continue-on-error: true
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: darwin-arm64
+            runner: macos-latest
+          - target: darwin-x64
+            runner: macos-15-intel
+          - target: win32-x64
+            runner: windows-latest
+          - target: win32-arm64
+            runner: windows-11-arm
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      # Native modules are installed per OS and architecture, so each target builds on its own runner.
+      - name: Build the archive
+        run: packaging/desktop/bundle.sh ${{ matrix.target }}
+
+      - name: Log signatures of the bundled Node (information only)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem build/desktop/stage/*/node/node.exe | ForEach-Object { Get-AuthenticodeSignature $_.FullName | Format-List Status, StatusMessage, SignerCertificate }
+          Get-ChildItem -Recurse build/desktop/stage/*/app/node_modules/@napi-rs -Filter *.node | ForEach-Object { Get-AuthenticodeSignature $_.FullName | Format-List Path, Status }
+
+      - name: Build the Windows installer (Inno Setup)
+        if: matrix.target == 'win32-x64'
+        run: packaging/windows/build-installer.sh
+
+      - name: Build the macOS installer package
+        if: runner.os == 'macOS'
+        run: packaging/macos/build-pkg.sh ${{ matrix.target }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.target }}
+          path: build/desktop/out/*
+          if-no-files-found: error
+
+  # Clean jobs: no setup-node, and smoke.sh removes any Node from PATH, so only the bundled Node runs.
+  desktop-smoke:
+    name: Smoke (${{ matrix.target }})
+    needs: desktop-bundle
+    continue-on-error: true
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: darwin-arm64
+            runner: macos-latest
+          - target: darwin-x64
+            runner: macos-15-intel
+          - target: win32-x64
+            runner: windows-latest
+          - target: win32-arm64
+            runner: windows-11-arm
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop-${{ matrix.target }}
+          path: dist-desktop
+
+      - name: Read the version and pinned Node version
+        id: v
+        run: |
+          # package.json is read with grep and sed so that no Node is needed on the runner.
+          version="$(grep -m1 '"version"' package.json | sed 's/.*: *"\(.*\)".*/\1/')"
+          . packaging/desktop/node.env
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "node=${NODE_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test the tar.gz
+        if: runner.os == 'macOS'
+        run: |
+          mkdir unpack && tar -xzf dist-desktop/alexactl-${{ steps.v.outputs.version }}-${{ matrix.target }}.tar.gz -C unpack
+          # Through a symlink, the way the .pkg and a user's ~/bin link would call it.
+          ln -s "$PWD/unpack/alexactl-${{ steps.v.outputs.version }}-${{ matrix.target }}/bin/alexactl" "$RUNNER_TEMP/alexactl-link"
+          packaging/desktop/smoke.sh "$RUNNER_TEMP/alexactl-link" "${{ steps.v.outputs.version }}" "${{ steps.v.outputs.node }}"
+
+      - name: Smoke test the .pkg (sudo installer)
+        if: runner.os == 'macOS'
+        run: |
+          sudo installer -pkg dist-desktop/alexactl-${{ steps.v.outputs.version }}-${{ matrix.target }}.pkg -target /
+          ls -l /usr/local/bin/alexactl /usr/local/lib/alexactl
+          packaging/desktop/smoke.sh /usr/local/bin/alexactl "${{ steps.v.outputs.version }}" "${{ steps.v.outputs.node }}"
+          pkgutil --pkg-info io.github.andremmfaria.alexactl
+
+      - name: Smoke test the zip
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Expand-Archive -Path dist-desktop/alexactl-${{ steps.v.outputs.version }}-${{ matrix.target }}.zip -DestinationPath unpack
+          "$PWD\unpack\alexactl-${{ steps.v.outputs.version }}-${{ matrix.target }}\bin\alexactl.cmd" | Out-File -Encoding ascii launcher.txt
+
+      - name: Run the smoke script on the unpacked zip
+        if: runner.os == 'Windows'
+        run: packaging/desktop/smoke.sh "$(cat launcher.txt | tr -d '\r' | sed 's#\\#/#g')" "${{ steps.v.outputs.version }}" "${{ steps.v.outputs.node }}"
+
+      - name: Install the Windows installer silently
+        if: matrix.target == 'win32-x64'
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path "dist-desktop/alexactl-${{ steps.v.outputs.version }}-win32-x64-setup.exe").Path
+          $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$env:RUNNER_TEMP\install.log" -Wait -PassThru
+          Get-Content "$env:RUNNER_TEMP\install.log" -Tail 15
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\alexactl'
+          if (-not (Test-Path "$dir\bin\alexactl.cmd")) { throw "alexactl.cmd not installed in $dir" }
+          if (-not (Test-Path "$dir\unins000.exe")) { throw "uninstaller missing" }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (($userPath -split ';') -notcontains "$dir\bin") { throw "user PATH does not contain $dir\bin" }
+          "$dir\bin\alexactl.cmd" | Out-File -Encoding ascii installed.txt
+
+      - name: Smoke test the installed copy
+        if: matrix.target == 'win32-x64'
+        run: packaging/desktop/smoke.sh "$(cat installed.txt | tr -d '\r' | sed 's#\\#/#g')" "${{ steps.v.outputs.version }}" "${{ steps.v.outputs.node }}"
+
+      - name: Uninstall silently and check the files and PATH entry are gone
+        if: matrix.target == 'win32-x64'
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\alexactl'
+          $p = Start-Process -FilePath "$dir\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstaller exit code $($p.ExitCode)" }
+          # The uninstaller removes itself after it exits, so poll briefly.
+          for ($i = 0; $i -lt 30 -and (Test-Path $dir); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $dir) { Get-ChildItem -Recurse $dir | Select-Object -First 20 FullName; throw "$dir still exists" }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (($userPath -split ';') -contains "$dir\bin") { throw "user PATH still contains $dir\bin" }
+          "uninstall OK"
+
+  # Checks the Homebrew formula's install block against a local tap with a file:// copy of the npm
+  # tarball, and the private-release download strategy against a real asset of release 0.2.1.
+  homebrew:
+    name: Homebrew formula
+    needs: gates
+    continue-on-error: true
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Pack the npm tarball
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          mkdir -p build/desktop/out
+          npm pack --pack-destination build/desktop/out
+          mv build/desktop/out/andremmfaria-alexactl-*.tgz "build/desktop/out/alexactl-${version}.tgz"
+          ls -l build/desktop/out
+
+      - name: Create a local tap with the formula pointing at the tarball
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          brew tap-new --no-git local/alexactl
+          tap="$(brew --repository local/alexactl)"
+          packaging/homebrew/update-formula.sh --local --file "build/desktop/out/alexactl-${version}.tgz" \
+            --version "$version" --out "$tap/Formula/alexactl.rb"
+
+      - name: Audit the formula
+        run: brew audit --strict --formula local/alexactl/alexactl
+
+      - name: Install the formula
+        run: brew install --formula local/alexactl/alexactl
+
+      - name: brew test
+        run: brew test local/alexactl/alexactl
+
+      - name: Smoke test the brew installed command
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          SMOKE_KEEP_NODE=1 packaging/desktop/smoke.sh "$(brew --prefix)/bin/alexactl" "$version"
+
+      - name: Check the private download strategy against a real release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 0.2.1 -R "$GITHUB_REPOSITORY" -p alexactl_0.2.1_amd64.deb -D "$RUNNER_TEMP"
+          brew tap-new --no-git local/probe
+          tap="$(brew --repository local/probe)"
+          packaging/homebrew/update-formula.sh --tag 0.2.1 --repo "$GITHUB_REPOSITORY" \
+            --file "$RUNNER_TEMP/alexactl_0.2.1_amd64.deb" --out "$tap/Formula/alexactl.rb"
+          # brew fetch downloads through the strategy and checks the sha256.
+          brew fetch --formula local/probe/alexactl
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-npm-tarball
+          path: build/desktop/out/*.tgz
+          if-no-files-found: error
