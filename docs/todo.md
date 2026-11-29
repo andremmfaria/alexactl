@@ -57,5 +57,11 @@ State as of commit 9745cc2 on branch `ts-rewrite`, plus the documentation commit
   - M15 (Windows): note any antivirus block of the native keyring module.
   - M17 (Linux with pass): `session migrate` dry run, `--yes`, then `--remove-source --confirm <entry> --yes`, then `doctor`.
   - M18 (Linux): a stale `ALEXACTL_SESSION_KEY` over a keyring key makes `doctor` warn and the decrypt error names the key mismatch.
+- [ ] Wave 3 deferred and open items for the cross-platform branch:
+  - The CI gate covers ubuntu only until `continue-on-error` is removed from the macOS and Windows cells (plan commit 7, gated by the user): a red macOS or Windows cell does not block the `main` tag or publish.
+  - A relative `ALEXACTL_CONFIG_DIR` is now a `ConfigError` (exit 7), an exception to "identical paths" for existing users; an empty value still counts as unset. Every caller reaches `resolvePaths()` through `defaultDeps()`, `configDir()` or `configPath()`, and `main()` maps the error to exit 7, which a test in `src/cli/__tests__/main.test.ts` now covers. Note that this also stops `--version` and `doctor`, because the paths are resolved before commands run.
+  - Accepted leak: a keyring probe that hangs leaves its `session-key-probe-*` entry in the keyring, because the abandoned native call cannot be cancelled. The process still exits within the probe timeout. Delete such entries by hand if you see them.
+  - Unverified until the first push: the tarball smoke step (pack, global install, `alexactl --version`) and the Windows `RUNNER_TEMP` paths it uses.
+  - Manual checklist M1 to M18 on real Windows, macOS and Linux machines: see the summary in the item above and the full steps in [plans/cross-platform.md](plans/cross-platform.md).
 - [ ] Decide cosmiconfig versus a hand-rolled loader: only an explicit path is loaded, so the library mostly adds weight (ADR risk R9 calls it the weakest decision).
 - [ ] Consider `recommendedTypeChecked` ESLint: the default set misses floating and misused promises, and a dropped `await` on a write path can silently skip or apply a call.

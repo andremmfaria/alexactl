@@ -524,3 +524,12 @@ Source: D = `cross-platform-review-design.md`, E = `cross-platform-review-exec.m
 6. Best effort `icacls` hardening on Windows now (about 1 extra day and a restricted shell failure mode), or documentation only? Recommendation: documentation only.
 7. Should `session migrate` also exist in the reverse direction (file back to `pass`)? Recommendation: one way only.
 8. Is a new runtime dependency on `@napi-rs/keyring` (one maintainer, native binaries, pinned exact at 2.1.2 or newer) acceptable? Recommendation: yes, lazy imported, with `file` plus env or key file as the fallback if it ever fails.
+
+## Implementation notes
+
+Deviations and details the implementers reported, to be read together with the plan above.
+
+- Paths: an empty `ALEXACTL_CONFIG_DIR` is treated as unset (as before), and a relative value throws a `ConfigError`. The value is resolved, so trailing separators are stripped.
+- Proxy: `--lan` with a loopback `proxyOwnIp` is plain loopback. `startLoginProxy` takes only a `LoginAddress` and re-validates it, rejecting `0.0.0.0`, broadcast, multicast and non loopback addresses without `--lan`.
+- Stores: the atomic write helper lives in `src/utils/atomicFs.ts`, `KeyringError` moved to `src/utils/errors.ts`, and `chooseKeyProvider(env, configDir)` takes the resolved config directory.
+- Wave 3: the first key creation re-reads the key and compares the `kid`, the release tag job needs `ci` and accepts a skipped result so feature branches stay taggable, and `doctor` has a permissions check for session, snapshot and config paths wider than owner only.

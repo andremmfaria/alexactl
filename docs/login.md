@@ -12,6 +12,8 @@ alexactl never asks for, sees, or stores your Amazon email, password, or one-tim
 
 The proxy listens over plain HTTP on one address only (loopback by default, the single `--lan` address otherwise, never all interfaces) and has no timeout. Press Ctrl+C if you change your mind. With `--lan`, your Amazon password and passcode cross the LAN in cleartext between your browser and the proxy, so use a trusted network; this is why [safety.md](safety.md) recommends a dedicated secondary account.
 
+The proxy accepts one concrete IPv4 host address and nothing else. `0.0.0.0` (all interfaces), the broadcast address `255.255.255.255` and multicast addresses (`224.0.0.0` to `239.255.255.255`) are rejected, and so is any non loopback address unless `--lan` is given. `--lan` together with a loopback `proxyOwnIp` is plain loopback: it is not treated as a LAN listener.
+
 Two config keys change the flow: `proxyPort` (`ALEXACTL_PROXY_PORT`) and `proxyOwnIp` (`ALEXACTL_PROXY_OWN_IP`), the address printed in the URL. It must be an IPv4 literal. The default is `127.0.0.1`; a non loopback value needs `--lan` and must be an address of this machine, and with `--lan` alone the first non loopback, non link local IPv4 address is used. The session store is chosen by `secretBackend` (`ALEXACTL_SECRET_BACKEND`) and, for the legacy store, `passEntryName` (`ALEXACTL_PASS_ENTRY_NAME`). See the config table in [usage.md](usage.md).
 
 ## Which URL works
@@ -58,7 +60,7 @@ The first line is a dry run that prints what would happen and creates no key. Th
 
 ## Region
 
-The session records the Amazon region it was captured for. The region defaults to `amazon.co.uk`. Choose another with `--region amazon.com` or `--region amazon.ie`, or persist it in `config.json` in the config directory (`~/.config/alexactl` on Linux and macOS, `%LOCALAPPDATA%\alexactl` on Windows, or `$ALEXACTL_CONFIG_DIR`), then run `alexactl login` under that region.
+The session records the Amazon region it was captured for. The region defaults to `amazon.co.uk`. Choose another with `--region amazon.com` or `--region amazon.ie`, or persist it in `config.json` in the config directory (`~/.config/alexactl` on Linux and macOS, `%LOCALAPPDATA%\alexactl` on Windows, or `$ALEXACTL_CONFIG_DIR`, which must be absolute; a trailing slash is stripped), then run `alexactl login` under that region.
 
 alexactl refuses to use a session under a different region and exits 7 with a hint naming the right `--region`. A session stored before regions were recorded still works. It logs a warning and `doctor` reports a `warn` until you log in again.
 

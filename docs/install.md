@@ -84,7 +84,7 @@ Set `ALEXACTL_SESSION_KEY_FILE` in the environment of every later run (a shell p
 | macOS | `~/.config/alexactl` |
 | Windows | `%LOCALAPPDATA%\alexactl` (for example `C:\Users\you\AppData\Local\alexactl`), never the roaming profile |
 
-`XDG_CONFIG_HOME` is not read. Set `ALEXACTL_CONFIG_DIR` to an absolute path to use another directory, and everything lives there. A relative value is a `ConfigError`, and `doctor` shows it as a failed `config dir` line. It holds `config.json` (optional, a missing file is fine), `snapshots/`, `audit.jsonl` and `session.enc`. All keys are listed in [usage.md](usage.md). On Windows file permissions are not enforced by alexactl, so `snapshots/` and exports rely on your profile's default access rules. The session file itself is encrypted.
+`XDG_CONFIG_HOME` is not read. Set `ALEXACTL_CONFIG_DIR` to an absolute path to use another directory, and everything lives there. A relative value is a `ConfigError`: every command, `doctor` and `--version` included, stops with `ALEXACTL_CONFIG_DIR must be an absolute path` and exit code 7. A trailing slash is stripped, so `/x/y` and `/x/y/` are the same directory. It holds `config.json` (optional, a missing file is fine), `snapshots/`, `audit.jsonl` and `session.enc`. All keys are listed in [usage.md](usage.md). On Windows file permissions are not enforced by alexactl, so `snapshots/` and exports rely on your profile's default access rules. The session file itself is encrypted.
 
 ## Legacy: pass and GPG
 

@@ -14,6 +14,8 @@ Runs on a push to any branch. It has two jobs.
 
 ### Tag job (every branch)
 
+The tag job declares `needs: ci`, so it waits for the CI job of `release.yml`. That job only runs on `main`; on every other branch it is skipped, and the tag job's condition accepts both `success` and `skipped` (never `failure`, never a cancelled run). The result: on `main` a tag is created only after the CI matrix passed, and feature branches stay taggable straight away without running the matrix a second time (the regular `ci.yml` run on the push still tests them).
+
 The rule is: the tag follows the version in `package.json` at the tip of each branch.
 
 | Branch | Version in package.json | Tag |
