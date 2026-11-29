@@ -56,6 +56,10 @@ jobs:
       - name: Smoke test the built entry point
         run: node dist/index.js --version
 
+      # Spawns the built CLI against a mocked Amazon (no real network), on every OS.
+      - name: End to end CLI tests
+        run: npm run test:e2e
+
       - name: Smoke test the packed tarball
         run: |
           npm pack

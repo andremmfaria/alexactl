@@ -58,7 +58,9 @@ State as of commit 9745cc2 on branch `ts-rewrite`, plus the documentation commit
   - M17 (Linux with pass): `session migrate` dry run, `--yes`, then `--remove-source --confirm <entry> --yes`, then `doctor`.
   - M18 (Linux): a stale `ALEXACTL_SESSION_KEY` over a keyring key makes `doctor` warn and the decrypt error names the key mismatch.
 - [ ] Wave 3 deferred and open items for the cross-platform branch:
-  - The CI gate covers ubuntu only until `continue-on-error` is removed from the macOS and Windows cells (plan commit 7, gated by the user): a red macOS or Windows cell does not block the `main` tag or publish.
+  - Done: `continue-on-error` is removed, so all six CI cells block the `main` tag and publish (plan commit 7).
+  - The end to end fixtures in `tests/support/fixtures` are UNVERIFIED: hand-written from documented shapes, never recorded from a live account, and they stay so until recorded with `doctor --online` on a secondary account. Passing e2e tests prove the CLI wiring against those shapes, not Amazon's behaviour.
+  - Opt-in live tests (`tests/live`, `npm run test:live`) exist but have never been run against a real account; they need `ALEXACTL_LIVE=1` and a stored session, and are read only.
   - A relative `ALEXACTL_CONFIG_DIR` is now a `ConfigError` (exit 7), an exception to "identical paths" for existing users; an empty value still counts as unset. Every caller reaches `resolvePaths()` through `defaultDeps()`, `configDir()` or `configPath()`, and `main()` maps the error to exit 7, which a test in `src/cli/__tests__/main.test.ts` now covers. Note that this also stops `--version` and `doctor`, because the paths are resolved before commands run.
   - Accepted leak: a keyring probe that hangs leaves its `session-key-probe-*` entry in the keyring, because the abandoned native call cannot be cancelled. The process still exits within the probe timeout. Delete such entries by hand if you see them.
   - Unverified until the first push: the tarball smoke step (pack, global install, `alexactl --version`) and the Windows `RUNNER_TEMP` paths it uses.

@@ -17,11 +17,13 @@ The entry point is `src/index.ts`, which compiles to `dist/index.js` (the `bin` 
 | Script | What it runs |
 |---|---|
 | `npm run build` | `tsc -p tsconfig.build.json`, emits `dist/`; `postbuild` then runs chmod 755 on `dist/index.js` |
-| `npm run typecheck` | `tsc --noEmit` over `src` including tests |
+| `npm run typecheck` | `tsc --noEmit` over `src` and `tests`, unit tests included |
 | `npm run lint` | `eslint .` |
 | `npm run format` | `prettier --write .` |
 | `npm run format:check` | `prettier --check .` |
-| `npm test` | `node --experimental-vm-modules node_modules/jest/bin/jest.js` |
+| `npm test` | `node --experimental-vm-modules node_modules/jest/bin/jest.js`, the unit tests under `src` only |
+| `npm run test:e2e` | the same jest command restricted to `tests/e2e`; spawns the BUILT CLI, so run `npm run build` first |
+| `npm run test:live` | the same restricted to `tests/live`; skipped unless `ALEXACTL_LIVE=1`, never run in CI |
 
 `npm test` does not run the typecheck. Tests are transpiled by `@swc/jest`, which strips types without checking them, so run `npm run typecheck` as a separate gate. A passing test run proves nothing about type errors.
 
@@ -29,7 +31,7 @@ The entry point is `src/index.ts`, which compiles to `dist/index.js` (the `bin` 
 
 - TypeScript is pinned to `~6.0.3`. npm's `latest` was 7.x, which typescript-eslint and ts-jest peer ranges did not cover when this was set up. Revisit when typescript-eslint widens its range.
 - `tsconfig.json` extends `@tsconfig/node26`, sets `strict`, `noEmit`, `rootDir: src`, and `lib: ["es2025", "ESNext.Collection"]`. `module` is `nodenext`, so relative imports in source carry a `.js` suffix even though the file is `.ts`. Do not use Temporal; the runtime is Node 22.
-- `tsconfig.build.json` is the emit config and leaves out tests.
+- `tsconfig.build.json` is the emit config: it includes only `src`, sets `rootDir: src`, and leaves out the unit tests, `src/testing` and everything under `tests/`. The base `tsconfig.json` includes both `src` and `tests`, so typecheck, lint and format cover them.
 - Prettier config is under the `prettier` key in package.json (print width 100, double quotes, trailing commas, semicolons). `lint-staged` runs prettier and `eslint --fix`.
 - ESLint 10 flat config in `eslint.config.js` uses `@eslint/js` recommended and `typescript-eslint` recommended, ignores `dist`, `node_modules` and `docs`. The type-checked rule sets are not on, so it does not catch floating promises. A dropped `await` on a write path is caught only by tests that assert call counts and by review.
 - Enums are `as const` objects with a derived type (for example `OpKind`, `ErrorCode`), because `@swc/jest` and plain type-stripping handle them without a transform step.
@@ -74,9 +76,16 @@ The suite runs on Linux, macOS and Windows (see the matrix below), so code and t
 - Keyring tests must never load the real native module by default. Inject the module with the `load` option of `keyringProvider` (`load: async () => fake`), and assert on the options the fake received. The one test that uses the real `@napi-rs/keyring` is gated: `const realKeyring = process.env["ALEXACTL_TEST_KEYRING"] ? test : test.skip;`. Set `ALEXACTL_TEST_KEYRING=1` only where an unlocked OS keyring exists. CI turns it on for Windows only after it has passed there, and never on Linux.
 - Any test that handles a key or a session uses sentinel values and asserts that they never appear in a thrown message, a report or stderr.
 
+## End to end and live tests
+
+The top level `tests/` directory holds two kinds of tests that are not unit tests. It is the one exception to the `__tests__` convention: these directories are already test directories, so files are plain `*.test.ts` and the tree mirrors `src/` (for example `tests/e2e/cli/commands/doctor.test.ts`). They keep the flat `test(...)` style. `npm test` stays unit only (its `testMatch` needs a `__tests__` directory), and each kind has its own script, which passes a `--testMatch` for its directory to the same jest config.
+
+- `tests/e2e` (`npm run test:e2e`) runs on every CI cell. Each test spawns the built CLI (`node dist/index.js ...`) with an argv array and no shell, in a fresh temp sandbox: `ALEXACTL_CONFIG_DIR` points into it, `ALEXACTL_SECRET_BACKEND=file`, and `ALEXACTL_SESSION_KEY_FILE` points at a key made by `session keygen --out`. A fake session is stored through the built `FileSecretStore` by `tests/support/seedSession.mjs`, so no login happens. `NODE_OPTIONS=--import=tests/support/networkMock.mjs` replaces `node:https` and `node:http` with an in-process Amazon mock that serves the JSON in `tests/support/fixtures` and records every request to a log the test reads back. The preload also blocks raw sockets, TLS, DNS and HTTP/2, and any request to a host it does not know kills the process with exit code 97. The helpers in `tests/support/sandbox.ts` assert after each run that no request was blocked or unmocked, that a read only command sent no write (GraphQL reads are POSTs, so the check looks at the query), and that no fake cookie, csrf, token or key reached stdout or stderr. The fixtures are UNVERIFIED, see [todo.md](todo.md).
+- `tests/live` (`npm run test:live`) is opt in and never runs in CI. It calls the built CLI against a real Amazon account with your real config and session, and only for read only commands (`doctor --online`, `inventory --json`, `groups list`, `routines list`). The helper refuses any other command and any `--yes`. Everything is skipped, and reported as skipped, unless `ALEXACTL_LIVE=1` is set and `login check` finds a stored session. Like any read, `doctor --online` may let alexa-remote2 refresh the cookie, which is written back to the session store.
+
 ### CI matrix
 
-`ci.yml` runs the gates on `ubuntu-latest`, `macos-latest` and `windows-latest` with Node 22 and 24, six cells, named `Gates (<os>, Node <version>)`. Typecheck, lint and format check run on ubuntu only, tests and build run on all six, and each cell smoke tests `node dist/index.js --version` and the packed tarball. The macOS and Windows cells are `continue-on-error` until they have passed twice in a row, so read their logs rather than the icon. See [releasing.md](releasing.md).
+`ci.yml` runs the gates on `ubuntu-latest`, `macos-latest` and `windows-latest` with Node 22 and 24, six cells, named `Gates (<os>, Node <version>)`. Typecheck, lint and format check run on ubuntu only, tests, build, the `node dist/index.js --version` smoke test, `npm run test:e2e` and the packed tarball smoke test run on all six. No cell is `continue-on-error`, so all six block, and `release.yml` reuses the same workflow so the matrix also gates the tag and the publish on `main`. See [releasing.md](releasing.md).
 
 ## Conventions
 
