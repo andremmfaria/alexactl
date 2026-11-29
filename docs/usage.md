@@ -1,0 +1,313 @@
+# Usage
+
+alexactl manages an Amazon Alexa account from the command line: Echo and smart home inventory, groups, routines, and per-device settings. It uses Amazon's private Alexa web API through alexa-remote2. Read safety.md before running a write against an account you care about.
+
+## Requirements
+
+- Node 22.18 or newer (`engines.node`). `alexactl doctor` checks it.
+- The `pass` password manager, backed by GPG, on your PATH. The session lives only there.
+- A build: run `npm install` and `npm run build`, then `node dist/index.js` runs the CLI (or `alexactl` once installed or linked). Rebuild after any source change.
+
+## Login
+
+```
+alexactl login
+alexactl login check
+```
+
+`login` starts a local proxy (default port 3350), prints `http://<lan-ip>:3350/`, and waits. Open that URL in a browser on the same network and sign in to Amazon, including any 2FA. alexactl never sees the email, password or passcode. When Amazon redirects back, the session is stored in the `pass` entry (default `alexactl/session`) with the region it was captured for, and the proxy stops. The proxy listens on all interfaces over plain HTTP and has no timeout, so use a trusted network and Ctrl+C if you change your mind. A CAPTCHA is never solved or bypassed: the command fails and tells you to retry later or sign in through the official Alexa app first.
+
+`login check` reports whether a session exists and when it was captured, and never prints its contents. With no session it exits 1 (human mode) and tells you to run `alexactl login`. Avoid logging in repeatedly: each fresh login can register another device on the account.
+
+## Global flags
+
+Put these before the subcommand.
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Machine-readable output on stdout. Notices and warnings stay on stderr. |
+| `--region <region>` | `amazon.co.uk` (default), `amazon.ie` or `amazon.com`. Overrides the config file and environment. |
+| `-v`, `--verbose` | Log to stderr at info. `-vv` for debug. Without it the level comes from `logLevel` (default `warn`). |
+| `--version` | Print the version. |
+
+## Write flags
+
+Every command that changes state accepts `--dry-run` and `--yes`. Delete commands also accept `--confirm <id>`.
+
+| Situation | Result |
+|---|---|
+| no `--yes` | Nothing is sent. Prints what it would do, and for adapter-backed writes the exact request. The reason reads `Dry run (pass --yes to apply).` for writes and `Destructive operation requires --yes.` for deletes. |
+| `--yes` | The write is applied. |
+| `--yes --dry-run` | Dry run. `--dry-run` always wins. |
+| delete with `--yes` and no matching `--confirm <id>` | Nothing is sent. `Destructive operation requires --confirm <id>, typing the exact target id.` |
+| delete with `--yes --confirm <id>` where the id equals the target | Applied. |
+
+A skipped write exits 0. The output has `"applied": false` and a `reason`. A dry run still connects to Amazon to read, so a command that resolves its target first (for example `delete-smarthome-device`) refuses a bad id even without `--yes`. It does not rewrite the stored session: the session is saved back only for read-only commands and for writes given `--yes` without `--dry-run`.
+
+The delete commands are `delete-smarthome-device`, `groups delete`, `routines delete` and `settings alarms-timers delete`. The confirm value is the same id you pass as the argument, for example `groups delete <id> --yes --confirm <id>`.
+
+## Commands
+
+IDs: `inventory` prints Echo serials and smart home endpoint ids (`amzn1.alexa.endpoint.*`). Device arguments marked `serial or name` are handed to alexa-remote2, which accepts a serial number or a device name.
+
+### Inventory
+
+| Command | Behavior |
+|---|---|
+| `inventory` | Lists Echo devices, smart home devices and groups with id, name, type, reachability and room. Reachability is `unknown` for every smart home device today because the query does not return it. Room is not populated. |
+| `inventory stale` | Read-only heuristic report of duplicate and possibly stale smart home devices. Each row has its reasons and a confidence (`likely`, `possible`, `info`). Capped at 50 rows. Never a deletion list. |
+| `rename-device <deviceId> <newName>` | Renames an Echo device. |
+| `delete-smarthome-device <deviceId>` | EXPERIMENTAL, destructive. `<deviceId>` must be the endpoint id from `inventory`. An applianceId, an Echo device and an Amazon-registered endpoint are refused. Uses GraphQL `forgetEndpoint`. |
+
+### Groups
+
+| Command | Behavior |
+|---|---|
+| `groups list` | Lists groups with id, name, member ids and source. |
+| `groups create <name> <deviceIds>` | EXPERIMENTAL. `deviceIds` is comma-separated endpoint ids. Each must be an endpoint id that a fresh read knows. Duplicates are dropped. |
+| `groups set-members <groupId> <deviceIds>` | EXPERIMENTAL. Default operation adds. `--operation add\|remove\|replace`. ADD and REMOVE go one id per call. `replace` is refused if it would drop a current member (Echo members included) unless `--allow-removal`. The dry run shows what would be added, removed and kept. A change that does nothing prints `Nothing to change.` and sends nothing. |
+| `groups delete <groupId>` | EXPERIMENTAL, destructive. |
+
+### Routines
+
+| Command | Behavior |
+|---|---|
+| `routines list` | Lists routines with id, name and status. |
+| `routines export <filePath>` | Writes every routine to a file in alexactl's own `alexactl-routines-export` version 2 format, mode 0600. Needs `--yes` because it writes a file. Routines the converter cannot write back faithfully are listed with `convertible: false` and a reason. |
+| `routines import <filePath>` | EXPERIMENTAL. Creates a routine, always `DISABLED`, from an export file. `--routine <nameOrId>` picks one entry from a multi-routine file (required when the file holds more than one). `--allow-duplicate` allows a name that already exists. `--allow-sensitive` allows actions that look like they touch locks, doors or security. |
+| `routines edit <routineId> <filePath>` | EXPERIMENTAL. Full replace of an existing routine from an export file. Accepts `--routine` and `--allow-sensitive`. The routine is snapshotted first. Test on a clone. |
+| `routines delete <routineId>` | EXPERIMENTAL, destructive. Recreating from a snapshot gives a new id. |
+| `routines trigger <routineIdOrName> <deviceSerialOrName>` | Runs a routine as if spoken to the device. |
+
+The export file is not a backup. An imported routine gets a new id and is created `DISABLED`. The `importable: true` field means the offline conversion round-trips, not that Amazon accepts it. Amazon's raw routine JSON is rejected by import and edit.
+
+### Settings
+
+| Command | Behavior |
+|---|---|
+| `settings volume <deviceSerialOrName> <level>` | Sets volume. The help says 0 to 100, but the command does not range-check the number. |
+| `settings dnd <deviceSerialOrName> <onOrOff>` | `on` turns Do Not Disturb on. Any other value turns it off, so spell it exactly. |
+| `settings speak <deviceSerialOrName> <text>` | Makes the device speak. |
+| `settings announce <deviceSerialOrName> <text>` | Sends a household announcement from the device. |
+| `settings alarms-timers list` | Lists alarms, timers and reminders (raw objects in `--json`). |
+| `settings alarms-timers create <deviceSerialOrName> <type> <label> <epochMillis>` | `type` is `Alarm`, `Timer` or `Reminder`. The value is an epoch in milliseconds, or a duration in milliseconds for a Timer. |
+| `settings alarms-timers delete <notificationId>` | Destructive. Verified by re-listing. |
+
+### Doctor
+
+```
+alexactl doctor
+alexactl doctor --online
+```
+
+Offline checks (always): config loads, the User-Agent values, Node version, the experimental command list, `pass` answers, a session is present, its age (informational, age alone does not mean expired), and its region matches. `--online` additionally connects with the stored session and runs three read-only probes, validating each response against the zod wire schemas: inventory (`getDevices` plus `getSmarthomeDevicesV2`), groups, routines. Statuses: `ok`, `warn`, `fail`, `skipped`, `drift` (response no longer matches the schema), `auth`, `rejected` (retired endpoint or ambiguous 403) and `error`. The command exits 1 if any check is not ok, warn or skipped. Doctor never calls a write.
+
+## Snapshots
+
+Before a destructive operation applies, and before `groups set-members` and `routines edit`, alexactl writes a JSON snapshot to `<config dir>/snapshots/<timestamp>-<operation>-<target>.json` (directory 0700, file 0600, created exclusively) and prints its path on stderr. It holds the target as freshly read, plus its group memberships (device delete) or full definition (routine). If the snapshot cannot be written, or the target cannot be found, nothing is sent. A snapshot is a record, not a restore point: a recreated object gets a new id and references to the old one are not restored. Creating a routine has nothing to snapshot.
+
+## Audit log
+
+Every applied write, and every write that was sent and then failed verification or ended in an error, is appended to `<config dir>/audit.jsonl` (mode 0600, one JSON object per line, append only). Fields: `format` (`alexactl-audit`), `at`, `operation`, target ids, names and member ids where relevant, `outcome` (`applied`, `verification_failed` or `error`) and an `error` string. It never holds session data, spoken text or routine bodies. Dry runs, refused writes and usage errors are not logged. An `error` entry means the outcome is unknown: check with the matching list command.
+
+## Verification
+
+For group, device, routine and alarm writes that carry a verifier, the result is checked by re-reading the account once immediately and once after `verifyDelayMs` (default 3 seconds). A disagreement fails the command with `VERIFICATION_FAILED` (exit 6). An HTTP 200 is never treated as success on its own: a GraphQL `errors` list, or a validation failure text inside a 200, is an error.
+
+## Config file
+
+Path: `~/.config/alexactl/config.json`, or `$ALEXACTL_CONFIG_DIR/config.json`. The same directory holds `snapshots/` and `audit.jsonl`. A missing file is fine. Unknown keys fail on purpose (typo protection). The file must contain a JSON object.
+
+Precedence, lowest to highest: built-in defaults, region bundle, config file, environment, command-line flags.
+
+| Key | Default | Environment | Notes |
+|---|---|---|---|
+| `region` | `amazon.co.uk` | `ALEXACTL_REGION` | Also `--region`. Must be `amazon.co.uk`, `amazon.ie` or `amazon.com`. |
+| `amazonPage`, `baseAmazonPage`, `alexaServiceHost`, `acceptLanguage`, `amazonPageProxyLanguage` | from the region bundle | none | Set together by the region. `amazon.ie` uses the `alexa.amazon.co.uk` service host. Override only if you know why. |
+| `proxyPort` | 3350 | `ALEXACTL_PROXY_PORT` | Login proxy port, 1 to 65535. |
+| `proxyOwnIp` | `null` | `ALEXACTL_PROXY_OWN_IP` | Address printed in the login URL. Default is the first LAN IPv4. |
+| `passEntryName` | `alexactl/session` | `ALEXACTL_PASS_ENTRY_NAME` | The `pass` entry holding the session. |
+| `deviceAppName` | `alexactl` | none | Name the login registers for the device. |
+| `minRequestIntervalMs` | 600 | `ALEXACTL_MIN_REQUEST_INTERVAL_MS` | Minimum gap between Amazon calls. Floor 100, so a typo cannot disable throttling. |
+| `userAgent` | `Agent/alexactl` | `ALEXACTL_USER_AGENT` | Used for the login flow. |
+| `apiUserAgentPostfix` | `Agent/alexactl` | `ALEXACTL_API_USER_AGENT_POSTFIX` | Appended to alexa-remote2's own User-Agent on API calls. |
+| `logLevel` | `warn` | `ALEXACTL_LOG_LEVEL` | `silent`, `fatal`, `error`, `warn`, `info`, `debug`, `trace`. `-v` and `-vv` override. |
+| `retryAttempts` | 3 | none | Read retries, 1 to 10. |
+| `retryBaseMs` | 500 | none | Backoff base for read retries. |
+| `verifyDelayMs` | 3000 | none | Wait before the second verification read. 0 skips the delay. |
+
+Example:
+
+```json
+{
+  "region": "amazon.ie",
+  "minRequestIntervalMs": 1000,
+  "logLevel": "info"
+}
+```
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Success, including a skipped write (dry run or missing consent). |
+| 1 | Unclassified error. Also `login check` with no session, and `doctor` with a failing check. Commander's own argument errors also exit 1. |
+| 2 | `AUTH_EXPIRED`: no session, or the session was rejected. Run `alexactl login`. |
+| 3 | `ENDPOINT_RETIRED`: a retired endpoint, or an ambiguous 403 that may be either that or an expired session. Run `login check` and a read-only command to tell them apart. |
+| 4 | `RATE_LIMITED`. |
+| 5 | `RESPONSE_SHAPE`: Amazon's answer did not match the expected schema, or a write answered 200 with failure text. |
+| 6 | `VERIFICATION_FAILED`: the write reported success and the re-read disagrees. |
+| 7 | `CONFIG`: bad config, unknown region, or the stored session is for another region. |
+| 64 | `USAGE`: bad arguments or a refused target. |
+
+Errors print as `alexactl: <message>` on stderr, followed by `hint: <advice>` when there is one.
+
+## Worked examples
+
+Each example is a sequence you can follow on a secondary account. Placeholders in angle brackets are ids you read from `inventory`, `groups list` or `routines list`. None of the output below is quoted from a live account, because this tool has not been run against one: the shapes come from the code and the offline tests. Examples marked EXPERIMENTAL use unverified request shapes, so read safety.md first.
+
+### First login and a first read
+
+```
+alexactl doctor
+alexactl login
+alexactl login check
+alexactl inventory
+```
+
+`doctor` runs offline checks first and tells you if `pass` or the Node version is the problem. `login` prints a URL; open it in a browser on the same network and sign in. `login check` confirms a session exists without printing it. `inventory` is the first command that talks to Amazon. Run `login` once and reuse the session, because each fresh login can register another device on the account.
+
+### Find a device id
+
+```
+alexactl inventory
+alexactl --json inventory | jq -r '.echoDevices[] | "\(.id)\t\(.name)"'
+alexactl --json inventory | jq -r '.smarthomeDevices[] | "\(.id)\t\(.name)\t\(.type)"'
+```
+
+Echo devices are identified by serial (for example `G090LF...`), smart home devices by endpoint id (`amzn1.alexa.endpoint.*`). Commands that target a smart home device need the endpoint id, not an applianceId.
+
+### Stale and duplicate report
+
+```
+alexactl inventory stale
+alexactl --json inventory stale | jq -r '.findings[] | select(.confidence == "likely") | "\(.id)\t\(.name)\t\(.reasons | join("; "))"'
+```
+
+Read-only. Each row has reasons and a confidence of `likely`, `possible` or `info`, capped at 50 rows. Reachability is `unknown` for every smart home device today, so treat the report as a list of leads to check in the Alexa app, not as a list of things to delete.
+
+### Dry run, then apply
+
+Every write is a dry run until you pass `--yes`.
+
+```
+alexactl rename-device G090LF0000000000 "Living Room Echo"
+alexactl rename-device G090LF0000000000 "Living Room Echo" --yes
+alexactl inventory
+```
+
+The first command prints `"applied": false` with the reason `Dry run (pass --yes to apply).` and sends nothing. The second applies it. The last confirms the new name. A dry run still connects to Amazon to read, but it does not write and does not rewrite the stored session. `--yes --dry-run` together is a dry run.
+
+For an EXPERIMENTAL write the dry run also prints the exact request that `--yes` would send, so you can read it first:
+
+```
+alexactl groups create Office amzn1.alexa.endpoint.<id1>,amzn1.alexa.endpoint.<id2>
+alexactl groups create Office amzn1.alexa.endpoint.<id1>,amzn1.alexa.endpoint.<id2> --yes
+alexactl groups list
+```
+
+### Groups (EXPERIMENTAL)
+
+```
+alexactl groups list
+alexactl groups set-members <groupId> amzn1.alexa.endpoint.<id> --yes
+alexactl groups set-members <groupId> amzn1.alexa.endpoint.<id> --operation remove --yes
+alexactl groups delete <groupId> --yes --confirm <groupId>
+```
+
+`set-members` adds by default, one id per call. `--operation replace` is refused if it would drop a current member unless you add `--allow-removal`. A change that does nothing prints `Nothing to change.` and sends nothing. The result is verified by re-reading the group, and a disagreement exits 6. A delete needs both `--yes` and `--confirm` with the exact group id.
+
+### Delete a smart home device (EXPERIMENTAL, destructive)
+
+```
+alexactl inventory stale
+alexactl delete-smarthome-device amzn1.alexa.endpoint.<id>
+alexactl delete-smarthome-device amzn1.alexa.endpoint.<id> --yes --confirm amzn1.alexa.endpoint.<id>
+```
+
+The first command picks a candidate. The second is a dry run that already refuses an Echo device, an applianceId or an Amazon-registered endpoint. The third deletes, after writing a snapshot of the device and its group memberships (see Snapshots below). Omit `--confirm` and nothing is sent.
+
+### Routines: list, export, import
+
+```
+alexactl routines list
+alexactl routines export my-routines.json --yes
+alexactl routines import my-routines.json --routine "Good Morning"
+alexactl routines import my-routines.json --routine "Good Morning" --yes
+alexactl routines list
+```
+
+`export` needs `--yes` because it writes a file (mode 0600). `import` is EXPERIMENTAL: it creates the routine `DISABLED`, refuses a name that already exists unless `--allow-duplicate`, and refuses actions that look like they touch locks, doors or security unless `--allow-sensitive`. Enable the new routine in the Alexa app after you have checked it. The export file is not a backup, because an imported routine gets a new id.
+
+Run a routine as if spoken to a device:
+
+```
+alexactl routines trigger "Good Morning" G090LF0000000000 --yes
+```
+
+### Settings
+
+```
+alexactl settings volume G090LF0000000000 40 --yes
+alexactl settings dnd G090LF0000000000 on --yes
+alexactl settings dnd G090LF0000000000 off --yes
+alexactl settings speak G090LF0000000000 "Dinner is ready" --yes
+alexactl settings announce G090LF0000000000 "Dinner is ready" --yes
+alexactl settings alarms-timers list
+alexactl settings alarms-timers create G090LF0000000000 Alarm "Wake up" 1735689600000 --yes
+alexactl settings alarms-timers delete <notificationId> --yes --confirm <notificationId>
+```
+
+Volume is not range-checked, so keep it between 0 and 100. For `dnd`, anything other than `on` turns it off, so spell it exactly. The alarm time is an epoch in milliseconds; for a Timer it is a duration in milliseconds.
+
+### Health check and drift
+
+```
+alexactl doctor
+alexactl doctor --online
+```
+
+`--online` runs read-only probes (inventory, groups, routines) and validates each answer against the expected schemas. A `drift` status means Amazon changed a response shape. Doctor exits 1 if any check is not `ok`, `warn` or `skipped`.
+
+### Snapshots and the audit log
+
+Snapshots and the audit log live in the config directory (`~/.config/alexactl`, or `$ALEXACTL_CONFIG_DIR`).
+
+```
+ls ~/.config/alexactl/snapshots
+jq . ~/.config/alexactl/snapshots/<file>.json
+jq -c '{at, operation, outcome}' ~/.config/alexactl/audit.jsonl
+jq -c 'select(.outcome != "applied")' ~/.config/alexactl/audit.jsonl
+```
+
+A snapshot is written before every applied delete, `groups set-members` and `routines edit`, and its path is printed on stderr. It is a record, not a restore point. The audit log has one line per applied write, and per write that failed verification or ended in an error. An `error` entry means the outcome is unknown, so run the matching list command to see what happened.
+
+### JSON output and piping
+
+`--json` is a global flag and goes before the subcommand. Only the command result goes to stdout. Notices, warnings and snapshot paths go to stderr, so a pipe stays parseable.
+
+```
+alexactl --json inventory | jq '.groups'
+alexactl --json groups list | jq -r '.[] | "\(.id)\t\(.name)\t\(.memberIds | length)"'
+alexactl --json routines list | jq -r '.[] | select(.status == "ENABLED") | .name'
+alexactl --json rename-device G090LF0000000000 "Kitchen Echo" | jq '{applied, reason}'
+alexactl --json inventory 2>/dev/null | jq '.smarthomeDevices | length'
+```
+
+A skipped write exits 0 with `"applied": false`, so a script that needs to know a write really happened must check `.applied`:
+
+```
+alexactl --json rename-device G090LF0000000000 "Kitchen Echo" --yes | jq -e '.applied' > /dev/null || echo "not applied"
+```
+
+Exit codes are documented above. A script can branch on `2` (log in again), `4` (rate limited) and `6` (verification failed).

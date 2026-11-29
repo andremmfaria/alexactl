@@ -1,0 +1,208 @@
+# Architecture, as built
+
+alexactl is a short-lived CLI process. It loads config, opens a session stored in `pass`, builds a gateway, runs one command against it, and exits. All Amazon access goes through one interface, `AlexaGateway`, wrapped in policy decorators. Commands never see alexa-remote2, HTTP, or Amazon response shapes.
+
+## Layers
+
+```
+src/index.ts               thin entry with shebang, calls main(process.argv) from cli/main.ts
+src/cli/                   commander wiring, commands, renderer
+src/domain/                pure rules (no I/O)
+src/gateway/               facade composition, decorators, adapters, wire schemas
+src/session/               pass client, session store, login proxy
+src/utils/                 types, errors, config, logging
+src/testing/               fake gateway and stateful fake remote (test helpers)
+src/types/                 declare module shim for alexa-cookie2
+```
+
+The dependency rules, kept by convention and review:
+
+- `cli` talks to `gateway` and `utils`, and to `domain` for pure helpers.
+- Only `gateway/adapters/remoteLib.ts` imports alexa-remote2. Only `session/authProxy.ts` imports alexa-cookie2.
+- `utils/types.ts` imports nothing from the project. It holds constants, enums as `as const` objects, interfaces, the operation registry, the region bundles and the experimental command list.
+- `domain` holds pure functions only: endpoint id resolution (`deviceTarget.ts`), group member planning and verification (`groupMembers.ts`), routine tree walking (`routineNodes.ts`), the sensitive-action scan (`routineSensitivity.ts`) and stale device heuristics (`staleness.ts`).
+
+## Entry point and packaging
+
+`src/index.ts` is the only entry. It imports `main` from `cli/main.ts` and awaits it with `process.argv`. `main` is the one top-level handler that maps every error to a stderr line and a process exit code, so the entry has no logic of its own. `tsc` emits it as `dist/index.js` with the shebang intact, and the `postbuild` script marks it executable, which is what the `bin` field in package.json points at. The published package is `@andremmfaria/alexactl` on GitHub Packages and ships `dist/`, `README.md` and `docs/*.md`. Tags, CI and publishing are described in releasing.md.
+
+## The AlexaGateway facade
+
+`AlexaGateway` is one interface that extends four capability ports. A command, an adapter and a test fake each depend on only the port they use.
+
+| Port | Operations |
+|---|---|
+| `DeviceCapability` | `listDevices`, `renameDevice`, `setVolume`, `setDoNotDisturb`, `speak` (mode `speak` or `announce`), `forgetEndpoint` |
+| `SmartHomeCapability` | `listGroups`, `createGroup`, `setGroupMembers`, `deleteGroup` |
+| `RoutineCapability` | `listRoutines`, `getRoutine`, `triggerRoutine`, `saveRoutine` (create without id, full replace with id), `deleteRoutine` |
+| `NotificationCapability` | `listAlarmsAndTimers`, `createNotification`, `deleteNotification` |
+
+Every write returns `WriteOutcome<T>`, a discriminated union: `{ applied: true, result }` or `{ applied: false, reason, preview }`. A skipped write is a value, not an exception, so the renderer cannot print "applied" for something that did not happen. `reason` is one of `dry_run`, `destructive_needs_yes`, `destructive_needs_confirm`. `preview` is the list of requests the adapter would send.
+
+### The operation registry
+
+`OPERATIONS` in `src/utils/types.ts` has one row per gateway method with its `kind` (`read`, `write`, `destructive`) and optional `verify`, `experimental` and `snapshot` fields. It is declared `as const satisfies Record<keyof AlexaGateway, OperationMeta>`, so adding a gateway method without classifying it fails the typecheck. That is how a new operation cannot skip the write guard.
+
+Current classification:
+
+| Kind | Operations |
+|---|---|
+| read | `listDevices`, `listGroups`, `listRoutines`, `getRoutine`, `listAlarmsAndTimers` |
+| write | `renameDevice`, `setVolume`, `setDoNotDisturb`, `speak`, `triggerRoutine`, `createNotification`, `createGroup`, `setGroupMembers`, `saveRoutine` |
+| destructive | `forgetEndpoint`, `deleteGroup`, `deleteRoutine`, `deleteNotification` |
+
+Verifiers: `forgetEndpoint` (device absent), `createGroup` and `setGroupMembers` (group membership), `deleteGroup` (group absent), `saveRoutine` (routine saved with intended name and status), `deleteRoutine` (routine absent), `deleteNotification` (notification absent). Experimental: `forgetEndpoint`, `createGroup`, `setGroupMembers`, `deleteGroup`, `saveRoutine`, `deleteRoutine`. Snapshot flag on non-destructive writes: `setGroupMembers`, `saveRoutine`.
+
+## Decorators and their order
+
+`createGateway(config, deps)` in `src/gateway/createGateway.ts` is the composition root. Each decorator is built with `intercept(gateway, interceptor)` (`src/gateway/intercept.ts`), a Proxy that wraps exactly the keys of `OPERATIONS` with a function `(op, args, next) => Promise<unknown>`.
+
+Outside in:
+
+```
+Logging -> Audit -> DryRunGuard -> Snapshot -> VerifyAfterDelete -> Retry (reads) -> RateLimit -> adapter
+```
+
+| Decorator | Behavior |
+|---|---|
+| Logging | Logs operation name, outcome and duration at debug, info or warn. Arguments are never logged. |
+| Audit | For non-read ops, appends one JSON line to `audit.jsonl` when the call returned `applied: true` (`applied`), threw `VerificationFailedError` (`verification_failed`), or threw any error other than `UsageError` (`error`, with the error code). Skips are not logged. A failed audit write is reported on stderr and never turns an applied change into an error. |
+| DryRunGuard | `decideWrite(flags, kind, target)`. Reads pass. No `--yes` means skip (`dry_run` for writes, `destructive_needs_yes` for destructive ops). `--dry-run` beats `--yes`. A destructive op also needs `--confirm` equal to the target id (`args[0]`). A skip returns `{ applied: false, reason, preview }` where `preview` comes from the adapter's `plan()`. |
+| Snapshot | For destructive ops and ops flagged `snapshot`, collects a fresh record of the target, writes it, then calls `next()`. If no collector exists or the write fails, it throws and nothing is sent. A target that cannot be found is a `UsageError`. |
+| VerifyAfterDelete | After a verified op returns `applied: true`, re-reads through the layers below and checks the intended effect twice: once immediately and once after `verifyDelayMs`. A mismatch throws `VerificationFailedError`. The name says delete, but it verifies creates and edits too. |
+| Retry | Reads only. Exponential backoff with jitter, `retryAttempts` tries. Never retries `AuthExpiredError`, `EndpointRetiredError`, `AmbiguousForbiddenError`, `ResponseShapeError`, `ConfigError` or `UsageError`. A `RateLimitedError` with `retryAfterMs` waits at least that long. |
+| RateLimit | One serial limiter with a minimum interval of `minRequestIntervalMs`, shared by every call. |
+
+What the order buys:
+
+- A skipped write never reaches the snapshot, the limiter, verification or retry, so a dry run costs no quota and writes no file.
+- The snapshot sits above verify so a failed snapshot stops a delete before anything is sent.
+- Verification and snapshot reads go through retry and rate limit, so they are throttled like any other read.
+- Writes are never retried, at any layer. A duplicated write on a real account is worse than a failed one.
+- Audit sits above the guard but only records a call that actually applied or failed after being sent.
+
+## Adapters
+
+All three implement or sit behind the gateway and are built per process by `RemoteLibAdapter.connect`.
+
+| Adapter | File | Role |
+|---|---|---|
+| `RemoteLibAdapter` | `adapters/remoteLib.ts` | Implements `AlexaGateway`. Wraps alexa-remote2 (callback style) into promises, classifies errors, parses every response with zod wire schemas, owns session refresh persistence, and exposes a `transport` and a `plan` function. |
+| `GraphqlAdapter` | `adapters/graphql.ts` | `forgetEndpoint`, `createGroup`, `setGroupMembers`, `deleteGroup` against `/nexus/v1/graphql`. Depends on the `Transport` port only. |
+| `BehaviorsAdapter` | `adapters/behaviors.ts` | `saveRoutine` and `deleteRoutine` against `/api/behaviors/automations` (POST, PUT, DELETE) with the `Routines-Version` header, plus a per-action validate call to `/api/behaviors/operation/validate`. Depends on the `Transport` port only. |
+
+`RemoteLibAdapter` handles the reads and the non-experimental writes itself through alexa-remote2 methods:
+
+| Operation | alexa-remote2 call |
+|---|---|
+| `listDevices` | `getDevices` and `getSmarthomeDevicesV2` together |
+| `renameDevice` | `renameDevice` |
+| `setVolume`, `setDoNotDisturb`, `speak` | `sendSequenceCommand` with `volume`, `deviceDoNotDisturb`, `speak` or `announcement` |
+| `listGroups` | raw POST `listDeviceGroups` on `/nexus/v1/graphql`, with `getSmarthomeGroups` (phoenix) as a read-only fallback |
+| `listRoutines`, `getRoutine` | `getAutomationRoutines` (`getRoutine` is a find on the list) |
+| `triggerRoutine` | `executeAutomationRoutine` |
+| notifications | `getNotifications`, `createNotificationObject` plus `setNotification`, `deleteNotification` |
+
+The group read falls back to the phoenix route only when the GraphQL read fails with a response-shape, retired-endpoint or ambiguous-403 error. Every group from the fallback is tagged `source: "phoenix-legacy"`, `groups list` marks it, `doctor --online` warns, and `setGroupMembers` refuses to change one because its members are applianceIds, not endpoint ids. There is no fallback for any write.
+
+### Transport port
+
+`Transport.request({ method, path, body, headers, timeoutMs })` is authenticated raw HTTP to the Alexa host that reuses alexa-remote2's cookie, CSRF and User-Agent. `RemoteLibAdapter` implements it with `httpsGet`. Every non-GET request sets `isRetry: true` so alexa-remote2 does not replay it on a 503 or throttle answer. The GraphQL and behaviors adapters test offline against a fake transport.
+
+### Wire layer
+
+`src/gateway/wire/` holds the zod schemas and mappers for Amazon shapes: `echoDevices.ts`, `smartHomeEndpoints.ts`, `groups.ts`, `routines.ts`, `graphqlMutations.ts`, `behaviors.ts` and `routineConvert.ts`. Schemas are tolerant (`looseObject`, minimal required fields), so a benign addition passes and structural drift becomes a `ResponseShapeError` at the boundary. GraphQL answers failures as HTTP 200 with an `errors` list, so mutation parsing treats an errors list, or a missing echoed field, as a failure.
+
+Reachability is tri-state (`online`, `offline`, `unknown`). The current endpoints query does not return reachability, so every smart home device maps to `unknown` today.
+
+### Routine format
+
+`routineConvert.ts` converts between Amazon's read shape, alexactl's own versioned `PortableRoutine`, and Amazon's write shape (JSON-string payloads, `SerialNode` and `OpaquePayloadOperationNode`). `ROUTINES_VERSION` is `3.0.264101`, copied from another project. A routine the converter cannot write back faithfully (unknown node type, fields it would drop) is marked `convertible: false` in an export and refused on import.
+
+## Errors
+
+All errors extend `AlexaError`, which carries `code`, `exitCode`, `cause` and an operator `hint`. `src/cli/main.ts` prints `alexactl: <message>`, then `hint: <hint>` if present, and sets `process.exitCode`.
+
+| Class | Code | Exit | Raised when |
+|---|---|---|---|
+| `AlexaError` | `UNKNOWN` | 1 | Anything unclassified. Never reported as an auth error. |
+| `AuthExpiredError` | `AUTH_EXPIRED` | 2 | No stored session, a 401, or init failure naming 401, csrf or cookie. |
+| `EndpointRetiredError` | `ENDPOINT_RETIRED` | 3 | A 404 with an HTML body. |
+| `AmbiguousForbiddenError` | `ENDPOINT_RETIRED` | 3 | A 403 with an HTML body or session-like text, or an HTML body where JSON was expected. Never triggers a relogin or a retry. |
+| `RateLimitedError` | `RATE_LIMITED` | 4 | 429 or "too many requests", including inside a GraphQL errors list. |
+| `ResponseShapeError` | `RESPONSE_SHAPE` | 5 | A zod parse failed, a GraphQL errors list, or a write answered 200 with failure text. |
+| `VerificationFailedError` | `VERIFICATION_FAILED` | 6 | A write reported success and the re-read disagrees. |
+| `ConfigError` | `CONFIG` | 7 | Bad config, unknown region, or a stored session for a different region. |
+| `UsageError` | `USAGE` | 64 | Bad arguments or a refused target. |
+
+`classifyHttpFailure(status, contentType, path, cause, body)` in `utils/errors.ts` and `classifyLibError` in `remoteLib.ts` do the mapping. alexa-remote2 reports failures as `Error` or string messages that sometimes carry the status, and passes the raw body as the second callback argument when JSON parsing failed, so classification uses the status found in the message plus that body. Only `\b401\b` is read as auth.
+
+## Session and auth flow
+
+The session is a JSON document in the `pass` entry named by `passEntryName` (default `alexactl/session`): the alexa-cookie2 registration data (`cookie`, `localCookie`, `csrf`, `refreshToken` and more) plus `capturedAt` and `region`. `session/pass.ts` runs the `pass` CLI with `spawn`, no shell. The secret goes to `pass insert -m -f` over stdin and comes back from `pass show` over stdout, never through argv or the environment.
+
+Login (`alexactl login`):
+
+1. `listLanAddresses` picks the first non-internal IPv4 address, or `proxyOwnIp` if set, or 127.0.0.1.
+2. `startLoginProxy` runs alexa-cookie2 with `proxyOnly: true` and `setupProxy: true`, bound to `0.0.0.0` on `proxyPort`. It never receives an email or password option.
+3. The command prints `http://<ip>:<port>/`. The human signs in in their own browser. The tool never sees the credentials.
+4. On a result with a `csrf`, the proxy stops, the result is saved with `region`, and the command prints the capture time. A CAPTCHA error stops the proxy and fails with an explanation. It is never solved or bypassed.
+
+Connect (every gateway command):
+
+1. `store.load()`; no entry is `AuthExpiredError`. A session whose `region` differs from the active region is a `ConfigError` with a hint. A session without a region logs a warning.
+2. alexa-remote2 `init` with `formerRegistrationData`, the region bundle, `userAgent`, `apiUserAgentPostfix`, `useWsMqtt: false` and a 12 hour cookie refresh interval.
+3. On a `cookie` event, the refreshed registration data is saved back to `pass`, keeping the recorded region. This happens unless `persistSession` is false. Saves are tracked and awaited by `flushSession()` before exit, and a failed save becomes an `AlexaError` with a hint.
+
+`persistSession` is false for `--dry-run`, and for a write command given no `--yes`. A read-only command may persist a refreshed cookie.
+
+## Data flow for a write command
+
+`alexactl groups delete G1 --yes --confirm G1`:
+
+```mermaid
+sequenceDiagram
+    participant U as user
+    participant P as program.ts
+    participant L as Logging
+    participant A as Audit
+    participant D as DryRunGuard
+    participant S as Snapshot
+    participant V as Verify
+    participant R as Retry and RateLimit
+    participant X as GraphqlAdapter
+    participant Z as Amazon
+    U->>P: groups delete G1 --yes --confirm G1
+    P->>P: load config, build flags, persistSession = true
+    P->>L: gateway.deleteGroup(G1)
+    L->>A: next
+    A->>D: next
+    D->>D: decideWrite: yes, no dry-run, confirm matches
+    D->>S: next
+    S->>R: listGroups (fresh read)
+    R->>Z: POST listDeviceGroups
+    S->>S: write snapshots/..-deleteGroup-G1.json (0600)
+    S->>V: next
+    V->>X: deleteGroup(G1)
+    X->>Z: POST deleteDeviceGroup
+    Z-->>X: 200 with data or errors
+    X-->>V: applied true
+    V->>R: listGroups, then again after verifyDelayMs
+    R->>Z: POST listDeviceGroups
+    V-->>A: applied true, or VerificationFailedError
+    A->>A: append audit.jsonl line
+    A-->>P: outcome
+    P->>U: printOutcome, then flushSession
+```
+
+If the user omits `--yes`, `DryRunGuard` returns `{ applied: false, reason, preview }` straight away. The request preview comes from `RemoteLibAdapter.plan`, which delegates to `GraphqlAdapter.plan` or `BehaviorsAdapter.plan`. Nothing past the guard runs, nothing is written to disk, and the session is not rewritten.
+
+Commands that need a fresh read before the gateway call (`delete-smarthome-device`, `groups create`, `groups set-members`, `routines import`, `routines edit`) do it in the command layer, so a bad id is refused with a `UsageError` even in a dry run.
+
+## CLI layer
+
+`buildProgram(deps)` in `src/cli/program.ts` takes injected dependencies (`loadConfig`, `createLogger`, `createSessionStore`, `createGateway`, `flushSession`, `write`, `writeErr`, `setExitCode`), so tests run the whole program in-process with a fake gateway. `gatewayAction` wires each gateway command: load config, print the EXPERIMENTAL notice if the command path is in `EXPERIMENTAL_COMMANDS`, compute `persistSession`, build the gateway, run the command, flush the session. `login` and `doctor` do not use `gatewayAction`, because they must work without a session. `render.ts` prints human text or JSON. Notices and warnings go to stderr so `--json` stays parseable.
+
+## Testing seams
+
+`src/testing/fakeGateway.ts` returns a gateway where every operation records its call and answers with an empty list (reads) or an applied outcome (writes), with per-operation overrides. `src/testing/statefulRemote.ts` is an in-memory fake of the alexa-remote2 surface for end-to-end write path tests (`gateway/__tests__/writePaths.test.ts`). It can answer mutations in three modes: `applies`, `noop` (success with no change, the failure mode verification exists for) and `graphql-error` (HTTP 200 with an errors list).
