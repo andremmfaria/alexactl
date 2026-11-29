@@ -1,5 +1,7 @@
 import { AuthExpiredError } from "../utils/errors.js";
 import { passClient, type PassClient } from "./pass.js";
+import { PassSecretStore } from "./passSecretStore.js";
+import type { SecretStore } from "./secretStore.js";
 
 // Mirrors alexa-cookie2's "formerRegistrationData" plus a capturedAt timestamp added here.
 export interface Session {
@@ -18,19 +20,22 @@ export interface SessionStore {
   save(data: Session): Promise<Session>;
 }
 
-export function createSessionStore(
-  passEntryName: string,
-  pass: PassClient = passClient,
+// Pretty JSON is the default so the legacy pass entry stays byte for byte unchanged; the file
+// store passes compact: true.
+export function createSessionStoreFrom(
+  secret: SecretStore,
+  opts: { compact?: boolean } = {},
 ): SessionStore {
+  const where = secret.id === "pass" ? "pass entry" : "file";
   return {
     async load() {
-      const raw = await pass.passShow(passEntryName);
+      const raw = await secret.get();
       if (!raw) return null;
       try {
         return JSON.parse(raw) as Session;
       } catch (err) {
         throw new AuthExpiredError(
-          `Stored session at pass entry "${passEntryName}" is not valid JSON. ` +
+          `Stored session at ${where} "${secret.location}" is not valid JSON. ` +
             `Re-run "alexactl login" to recapture it. (${(err as Error).message})`,
           err,
         );
@@ -38,8 +43,15 @@ export function createSessionStore(
     },
     async save(data) {
       const payload: Session = { ...data, capturedAt: data.capturedAt || new Date().toISOString() };
-      await pass.passInsertMultiline(passEntryName, JSON.stringify(payload, null, 2));
+      await secret.set(opts.compact ? JSON.stringify(payload) : JSON.stringify(payload, null, 2));
       return payload;
     },
   };
+}
+
+export function createSessionStore(
+  passEntryName: string,
+  pass: PassClient = passClient,
+): SessionStore {
+  return createSessionStoreFrom(new PassSecretStore(passEntryName, pass));
 }

@@ -1,5 +1,6 @@
 import { expect, test } from "@jest/globals";
-import { createSessionStore } from "../sessionStore.js";
+import { createSessionStore, createSessionStoreFrom } from "../sessionStore.js";
+import type { SecretStore } from "../secretStore.js";
 import { AuthExpiredError } from "../../utils/errors.js";
 
 test("load returns null when the pass entry is absent", async () => {
@@ -48,4 +49,57 @@ test("save keeps an existing capturedAt", async () => {
   expect((await store.save({ capturedAt: "2026-01-01T00:00:00.000Z" })).capturedAt).toBe(
     "2026-01-01T00:00:00.000Z",
   );
+});
+
+test("pass entry bytes are pretty JSON with two space indent, exactly as before", async () => {
+  const writes: string[] = [];
+  const store = createSessionStore("e", {
+    passShow: async () => null,
+    passInsertMultiline: async (_entry, content) => void writes.push(content),
+  });
+  const data = { cookie: "c", refreshToken: "r", capturedAt: "2026-01-01T00:00:00.000Z" };
+  await store.save(data);
+  expect(writes[0]).toBe(JSON.stringify(data, null, 2));
+});
+
+function memoryStore(
+  id: "pass" | "file",
+  location: string,
+): SecretStore & { value: string | null } {
+  const s = {
+    id,
+    location,
+    value: null as string | null,
+    probe: async () => ({ available: true, detail: "memory" }),
+    get: async () => s.value,
+    set: async (v: string) => {
+      s.value = v;
+    },
+  };
+  return s;
+}
+
+test("createSessionStoreFrom writes compact JSON when compact is set", async () => {
+  const secret = memoryStore("file", "/tmp/session.enc");
+  const store = createSessionStoreFrom(secret, { compact: true });
+  const saved = await store.save({ cookie: "c", capturedAt: "t" });
+  expect(secret.value).toBe(JSON.stringify(saved));
+  expect(secret.value).not.toContain("\n");
+  expect(await store.load()).toEqual(saved);
+});
+
+test("createSessionStoreFrom defaults to pretty JSON", async () => {
+  const secret = memoryStore("file", "/tmp/session.enc");
+  const store = createSessionStoreFrom(secret);
+  const saved = await store.save({ cookie: "c", capturedAt: "t" });
+  expect(secret.value).toBe(JSON.stringify(saved, null, 2));
+});
+
+test("invalid JSON message names the file location for a file store", async () => {
+  const secret = memoryStore("file", "/tmp/session.enc");
+  secret.value = "nope";
+  const err = await createSessionStoreFrom(secret)
+    .load()
+    .catch((e: unknown) => e);
+  expect((err as Error).message).toMatch(/file "\/tmp\/session\.enc" is not valid JSON/);
 });

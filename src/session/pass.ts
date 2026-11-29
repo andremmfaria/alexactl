@@ -6,6 +6,12 @@ export interface PassClient {
   passInsertMultiline(entryName: string, content: string): Promise<void>;
 }
 
+// Kept apart from PassClient so existing PassClient fakes keep compiling. Used only by the
+// explicit migrate command, never by the store itself.
+export interface PassRemover {
+  passRemove(entryName: string): Promise<void>;
+}
+
 // Thin wrapper around the `pass` CLI. The captured session never passes through argv or an env
 // var (readable by other local processes): it goes over stdin to `pass insert` and comes back
 // over stdout from `pass show`. No shell is involved.
@@ -43,5 +49,12 @@ export const passClient: PassClient = {
   // `-m -f` reads the full multiline secret from stdin and overwrites without a prompt.
   async passInsertMultiline(entryName, content) {
     await run(["insert", "-m", "-f", entryName], content);
+  },
+};
+
+export const passRemover: PassRemover = {
+  // `rm -f` skips the confirmation prompt; the caller owns the consent flow.
+  async passRemove(entryName) {
+    await run(["rm", "-f", entryName]);
   },
 };
