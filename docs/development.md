@@ -87,6 +87,10 @@ The top level `tests/` directory holds two kinds of tests that are not unit test
 
 `ci.yml` runs the gates on `ubuntu-latest`, `macos-latest` and `windows-latest` with Node 22 and 24, six cells, named `Gates (<os>, Node <version>)`. Typecheck, lint and format check run on ubuntu only, tests, build, the `node dist/index.js --version` smoke test, `npm run test:e2e` and the packed tarball smoke test run on all six. No cell is `continue-on-error`, so all six block, and `release.yml` reuses the same workflow so the matrix also gates the tag and the publish on `main`. See [releasing.md](releasing.md).
 
+## Build the .deb and .rpm locally
+
+`packaging/build.sh [amd64|arm64]` builds both packages into `build/out/` (gitignored). Run `npm run build` first, on Linux, on the architecture you package for, because the production `node_modules` contain native modules (`@napi-rs/keyring`). The script downloads nfpm 2.49.0 into `build/tools/` and checks it against a pinned sha256, stages `package.json`, `package-lock.json` and `dist` with `npm ci --omit=dev --ignore-scripts` in `build/pkg/`, then runs `nfpm` on `packaging/nfpm.yaml` for each format. `packaging/smoke.sh <package> <version>` installs a package inside a container and checks `--version` and an offline `doctor`, for example `docker run --rm -v "$PWD/build/out:/p:ro" -v "$PWD/packaging/smoke.sh:/smoke.sh:ro" node:22-bookworm sh /smoke.sh /p/alexactl_0.2.1_amd64.deb 0.2.1`.
+
 ## Conventions
 
 - One composition root: `createGateway`. Commands receive a gateway and a renderer and return data. They never import alexa-remote2.

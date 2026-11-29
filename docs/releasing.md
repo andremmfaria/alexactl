@@ -8,6 +8,10 @@ Runs on every push and pull request, and when another workflow calls it (`workfl
 
 All six cells block: there is no `continue-on-error`, so a red macOS or Windows cell fails the run, and because `release.yml` calls this workflow on `main`, it also holds back the tag and the publish. The opt-in live tests (`npm run test:live`, real account, read only) are never part of CI. If you add a branch protection rule, require the two ubuntu names, `Gates (ubuntu-latest, Node 22)` and `Gates (ubuntu-latest, Node 24)`. The old names `Gates (Node 22)` and `Gates (Node 24)` no longer report, so a rule that requires them must be updated first.
 
+### Package job
+
+`ci.yml` also has a `Package (<arch>)` job that needs the gates, so it runs on every push and pull request and through `workflow_call`. It runs on `ubuntu-latest` for amd64 and `ubuntu-24.04-arm` for arm64, because the production `node_modules` contain native modules and are installed per architecture. Each leg runs `npm ci`, `npm run build`, `packaging/build.sh <arch>` (nfpm 2.49.0 pinned by sha256 inside the script, config in `packaging/nfpm.yaml`), prints `dpkg-deb --info/--contents` and `rpm -qpi/-qpl/-qpR`, then smoke tests in containers: the deb on `node:22-bookworm` and `node:24-bookworm` (node comes from the image, so `dpkg -i --ignore-depends=nodejs`), and the rpm on `fedora:latest` with `dnf install`, so the `nodejs >= 22.18` dependency is resolved from Fedora's repository. Each smoke test checks `alexactl --version` against package.json and that offline `doctor` exits 1 with only the `session present` line failing. The files go up as the artifacts `packages-amd64` and `packages-arm64`.
+
 ## Release (`release.yml`)
 
 Runs on a push to any branch. It has two jobs.
@@ -41,6 +45,7 @@ Runs only when the ref is `refs/heads/main`, after both the tag job (`Tag the pu
 2. `npm view @andremmfaria/alexactl@<version>`. If the version is already published, the publish step is skipped.
 3. `npm publish` with `GITHUB_TOKEN` as `NODE_AUTH_TOKEN`. `prepublishOnly` runs typecheck, lint, test and build first, so a red gate blocks the upload. Permissions are `packages: write` and `contents: write`.
 4. `gh release create <tag> --verify-tag --generate-notes`, unless a release for that tag already exists.
+5. Download the `packages-*` artifacts of the `CI` job (same run), check there are two `.deb` and two `.rpm` for the version, write `sha256sums.txt` and run `gh release upload <tag> --clobber` for them. This step runs on every pass, including a re-run where the release already exists, and only touches the release of the current tag. Releases of older versions are never modified.
 
 If `npm view` fails for a reason other than "not found" (for example a network error), the job treats the version as unpublished and `npm publish` then fails loudly with a conflict if it was in fact published. Nothing is overwritten either way, because GitHub Packages does not allow republishing a version.
 

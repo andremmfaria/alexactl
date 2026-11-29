@@ -1,0 +1,41 @@
+# One config for both formats. Run through packaging/build.sh, which sets PKG_VERSION, PKG_ARCH
+# (amd64 or arm64) and stages the production tree in build/pkg first.
+name: alexactl
+arch: ${PKG_ARCH}
+platform: linux
+version: ${PKG_VERSION}
+section: utils
+priority: optional
+maintainer: Andre Faria <andremarcalfaria@gmail.com>
+description: |
+  Unofficial command-line control for an Amazon Alexa account.
+  Devices, groups, routines and per-device Echo settings. Writes are dry runs unless --yes is given.
+vendor: andremmfaria
+homepage: https://github.com/andremmfaria/alexactl
+license: ISC
+depends:
+  - nodejs (>= 22.18)
+overrides:
+  rpm:
+    depends:
+      - nodejs >= 22.18
+recommends:
+  - pass
+  - gnupg
+contents:
+  - src: build/pkg/dist
+    dst: /usr/lib/alexactl/dist
+    type: tree
+  - src: build/pkg/node_modules
+    dst: /usr/lib/alexactl/node_modules
+    type: tree
+  - src: build/pkg/package.json
+    dst: /usr/lib/alexactl/package.json
+  - src: packaging/alexactl
+    dst: /usr/bin/alexactl
+    file_info:
+      mode: 0755
+  - src: README.md
+    dst: /usr/share/doc/alexactl/README.md
+  - src: docs/*.md
+    dst: /usr/share/doc/alexactl/docs/

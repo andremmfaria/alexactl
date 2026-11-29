@@ -69,3 +69,64 @@ jobs:
           else
             "$RUNNER_TEMP/p/bin/alexactl" --version
           fi
+
+  package:
+    name: Package (${{ matrix.arch }})
+    needs: gates
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+            rpm_arch: x86_64
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            rpm_arch: aarch64
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      # Native modules are installed per architecture, so each arch builds on its own runner.
+      - name: Build .deb and .rpm
+        run: packaging/build.sh ${{ matrix.arch }}
+
+      - name: Inspect the packages
+        run: |
+          dpkg-deb --info build/out/*.deb
+          dpkg-deb --contents build/out/*.deb | grep -v node_modules
+          docker run --rm -v "$PWD/build/out:/p:ro" fedora:latest sh -c 'rpm -qpi /p/*.rpm; rpm -qpl /p/*.rpm | grep -v node_modules; rpm -qpR /p/*.rpm'
+
+      - name: Smoke test the .deb on Node 22 (Debian 12)
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          docker run --rm -v "$PWD/build/out:/p:ro" -v "$PWD/packaging/smoke.sh:/smoke.sh:ro" \
+            node:22-bookworm sh /smoke.sh "/p/alexactl_${version}_${{ matrix.arch }}.deb" "$version"
+
+      - name: Smoke test the .deb on Node 24 (Debian 12)
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          docker run --rm -v "$PWD/build/out:/p:ro" -v "$PWD/packaging/smoke.sh:/smoke.sh:ro" \
+            node:24-bookworm sh /smoke.sh "/p/alexactl_${version}_${{ matrix.arch }}.deb" "$version"
+
+      # Fedora supplies nodejs from its own repository, so this resolves the rpm dependency for real.
+      - name: Smoke test the .rpm (Fedora, distro nodejs)
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          docker run --rm -v "$PWD/build/out:/p:ro" -v "$PWD/packaging/smoke.sh:/smoke.sh:ro" \
+            fedora:latest sh /smoke.sh "/p/alexactl-${version}-1.${{ matrix.rpm_arch }}.rpm" "$version"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.arch }}
+          path: build/out/*
+          if-no-files-found: error

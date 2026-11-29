@@ -20,6 +20,8 @@ alexactl inventory
 
 The package is on GitHub Packages and needs an `.npmrc` scope line and Node 22.18 or newer. It runs natively on Windows 11, macOS and Linux, and no longer needs `pass` or GPG. See [docs/install.md](docs/install.md).
 
+Each GitHub Release also carries unsigned `.deb` and `.rpm` packages for amd64 and arm64, see [docs/install.md](docs/install.md).
+
 ## Risk
 
 alexactl uses Amazon's private, undocumented Alexa web API, which Amazon can change or block at any time, and it has never been run against a live Amazon account. Use a secondary account and read [docs/safety.md](docs/safety.md) before any write.

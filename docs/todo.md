@@ -65,5 +65,6 @@ State as of commit 9745cc2 on branch `ts-rewrite`, plus the documentation commit
   - Accepted leak: a keyring probe that hangs leaves its `session-key-probe-*` entry in the keyring, because the abandoned native call cannot be cancelled. The process still exits within the probe timeout. Delete such entries by hand if you see them.
   - Unverified until the first push: the tarball smoke step (pack, global install, `alexactl --version`) and the Windows `RUNNER_TEMP` paths it uses.
   - Manual checklist M1 to M18 on real Windows, macOS and Linux machines: see the summary in the item above and the full steps in [plans/cross-platform.md](plans/cross-platform.md).
+- [ ] Package hosting and signing: the `.deb` and `.rpm` on GitHub Releases are unsigned and there is no apt or yum repository. Add repository hosting and signing (GPG), and a LICENSE file to ship in `/usr/share/doc/alexactl`.
 - [ ] Decide cosmiconfig versus a hand-rolled loader: only an explicit path is loaded, so the library mostly adds weight (ADR risk R9 calls it the weakest decision).
 - [ ] Consider `recommendedTypeChecked` ESLint: the default set misses floating and misused promises, and a dropped `await` on a write path can silently skip or apply a call.

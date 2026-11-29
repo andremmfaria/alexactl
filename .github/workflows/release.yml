@@ -134,3 +134,28 @@ jobs:
           else
             gh release create "${TAG}" --verify-tag --title "${TAG}" --generate-notes
           fi
+
+      # Runs on every pass, also when the release already exists (a re-run), and --clobber makes it
+      # idempotent. Only this tag's release is touched.
+      - name: Download the packages built by CI
+        uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          path: packages
+          merge-multiple: true
+
+      - name: Upload the packages to the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.tag.outputs.tag }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          cd packages
+          ls -l
+          # Fail if a package for this version is missing (one deb and one rpm per architecture).
+          [ "$(ls -1 ./*_"${VERSION}"_*.deb | wc -l)" -eq 2 ] || { echo "::error::expected two .deb files for ${VERSION}"; exit 1; }
+          [ "$(ls -1 ./*-"${VERSION}"-1.*.rpm | wc -l)" -eq 2 ] || { echo "::error::expected two .rpm files for ${VERSION}"; exit 1; }
+          sha256sum ./*.deb ./*.rpm | sed 's# \./# #' > sha256sums.txt
+          cat sha256sums.txt
+          gh release upload "${TAG}" --clobber ./*.deb ./*.rpm sha256sums.txt
