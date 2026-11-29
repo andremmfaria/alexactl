@@ -1,0 +1,25 @@
+{
+  "_unverified": "UNVERIFIED: hand-written from documented shapes, never recorded from a live account. Ids, serials and text are made up.",
+  "data": {
+    "listDeviceGroups": {
+      "deviceGroups": [
+        {
+          "id": "amzn1.alexa.group.00000000-0000-0000-0000-00000000000a",
+          "friendlyName": {
+            "value": {
+              "text": "Office"
+            }
+          },
+          "memberDevices": {
+            "items": [
+              {
+                "id": "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000001"
+              }
+            ]
+          },
+          "childDeviceGroups": []
+        }
+      ]
+    }
+  }
+}

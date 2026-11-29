@@ -1,0 +1,73 @@
+{
+  "_unverified": "UNVERIFIED: hand-written from documented shapes, never recorded from a live account. Ids, serials and text are made up.",
+  "data": {
+    "endpoints": {
+      "items": [
+        {
+          "id": "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000001",
+          "friendlyName": "Desk Lamp",
+          "enablement": "ENABLED",
+          "manufacturer": "Home Assistant",
+          "model": "light",
+          "displayCategories": {
+            "primary": {
+              "value": "LIGHT"
+            }
+          },
+          "legacyIdentifiers": {
+            "dmsIdentifier": null
+          },
+          "legacyAppliance": {
+            "applianceId": "SKILL_ZmFrZQ==_light#desk",
+            "friendlyName": "Desk Lamp",
+            "friendlyDescription": "Light",
+            "manufacturerName": "Home Assistant",
+            "modelName": "light",
+            "connectedVia": null,
+            "applianceTypes": ["LIGHT"]
+          }
+        },
+        {
+          "id": "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000002",
+          "friendlyName": "Desk Lamp",
+          "enablement": "DISABLED_BY_CUSTOMER",
+          "displayCategories": {
+            "primary": {
+              "value": "LIGHT"
+            }
+          },
+          "legacyAppliance": {
+            "applianceId": "SKILL_ZmFrZQ==_light#desk_old",
+            "manufacturerName": "Home Assistant",
+            "applianceTypes": ["LIGHT"]
+          }
+        },
+        {
+          "id": "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000003",
+          "friendlyName": "Hallway Plug",
+          "enablement": "ENABLED",
+          "displayCategories": {
+            "primary": {
+              "value": "SMARTPLUG"
+            }
+          },
+          "legacyIdentifiers": {
+            "dmsIdentifier": {
+              "deviceType": "A0000",
+              "deviceSerialNumber": "G000"
+            }
+          },
+          "legacyAppliance": {
+            "applianceId": "AAA_SonarCloudService_fake",
+            "manufacturerName": "Belkin International Inc.",
+            "connectedVia": "Hub 1",
+            "applianceTypes": ["SMARTPLUG"]
+          },
+          "reachability": {
+            "reachable": false
+          }
+        }
+      ]
+    }
+  }
+}

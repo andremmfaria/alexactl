@@ -1,0 +1,32 @@
+{
+  "_unverified": "UNVERIFIED: hand-written from documented shapes, never recorded from a live account. Ids, serials and text are made up.",
+  "devices": [
+    {
+      "serialNumber": "G000FAKE1",
+      "accountName": "Kitchen Echo",
+      "deviceFamily": "ECHO",
+      "deviceType": "A0000",
+      "deviceAccountId": "A0000FAKEACCT1",
+      "online": true,
+      "deviceLocationName": "Kitchen",
+      "capabilities": ["AUDIO_PLAYER", "VOLUME_SETTING"],
+      "clusterMembers": [],
+      "parentClusters": [],
+      "deviceOwnerCustomerId": "A0000FAKECUSTOMER",
+      "deviceTypeFriendlyName": "Echo Dot"
+    },
+    {
+      "serialNumber": "G000FAKE2",
+      "accountName": "Old Echo",
+      "deviceFamily": "ECHO",
+      "deviceType": "A0000",
+      "deviceAccountId": "A0000FAKEACCT2",
+      "online": false,
+      "capabilities": ["AUDIO_PLAYER", "VOLUME_SETTING"],
+      "clusterMembers": [],
+      "parentClusters": [],
+      "deviceOwnerCustomerId": "A0000FAKECUSTOMER",
+      "deviceTypeFriendlyName": "Echo Dot"
+    }
+  ]
+}

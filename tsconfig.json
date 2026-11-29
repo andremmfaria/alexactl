@@ -3,12 +3,11 @@
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
-    "rootDir": "src",
     "outDir": "dist",
     "sourceMap": true,
     "lib": ["es2025", "ESNext.Collection"],
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src", "tests"]
 }

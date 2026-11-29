@@ -1,0 +1,98 @@
+[
+  {
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-0000000000a1",
+    "name": "Good evening",
+    "status": "ENABLED",
+    "creationTimeEpochMillis": 1700000000000,
+    "triggers": [
+      {
+        "skillId": null,
+        "type": "CustomUtterance",
+        "payload": {
+          "@type": "com.amazon.alexa.behaviors.model.CustomUtteranceTriggerPayload",
+          "locale": "en-GB",
+          "marketplaceId": "A1F83G8C2ARO7P",
+          "utterance": "good evening",
+          "utterances": ["good evening"],
+          "customerId": "A0000FAKECUSTOMER",
+          "person": null
+        }
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "type": "Alexa.Speak",
+            "skillId": "amzn1.ask.1p.saysomething",
+            "operationPayload": {
+              "deviceType": "A0000",
+              "deviceSerialNumber": "G000FAKE1",
+              "locale": "en-GB",
+              "customerId": "A0000FAKECUSTOMER",
+              "textToSpeak": "Good evening"
+            },
+            "context": null
+          },
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "type": "Alexa.SmartHome.Batch",
+            "skillId": "amzn1.ask.1p.smarthome",
+            "operationPayload": {
+              "customerId": "A0000FAKECUSTOMER",
+              "target": "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000001",
+              "directive": "turnOff"
+            },
+            "context": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-0000000000a2",
+    "name": "Say hi",
+    "status": "DISABLED",
+    "triggers": [
+      {
+        "skillId": null,
+        "type": "CustomUtterance",
+        "payload": {
+          "@type": "com.amazon.alexa.behaviors.model.CustomUtteranceTriggerPayload",
+          "locale": "en-GB",
+          "marketplaceId": "A1F83G8C2ARO7P",
+          "utterance": "good evening",
+          "utterances": ["good evening"],
+          "customerId": "A0000FAKECUSTOMER",
+          "person": null
+        }
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+        "type": "Alexa.Speak",
+        "skillId": "amzn1.ask.1p.saysomething",
+        "operationPayload": {
+          "deviceType": "A0000",
+          "deviceSerialNumber": "G000FAKE1",
+          "locale": "en-GB",
+          "customerId": "A0000FAKECUSTOMER",
+          "textToSpeak": "Good evening"
+        },
+        "context": null
+      }
+    }
+  },
+  {
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-0000000000a3",
+    "sequence": {
+      "name": "Bedtime"
+    },
+    "status": "DISABLED"
+  }
+]

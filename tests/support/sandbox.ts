@@ -1,0 +1,188 @@
+import { spawn, type SpawnOptions } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { expect } from "@jest/globals";
+import { SECRET_STRINGS, seedSession } from "./secrets.js";
+
+const repoRoot = process.cwd();
+const distDir = path.join(repoRoot, "dist");
+const cliEntry = path.join(distDir, "index.js");
+const preload = path.join(repoRoot, "tests", "support", "networkMock.mjs");
+const seeder = path.join(repoRoot, "tests", "support", "seedSession.mjs");
+
+const TIMEOUT_MS = 60_000;
+
+export interface LoggedRequest {
+  kind: "auth" | "read" | "write" | "unmocked" | "violation";
+  method?: string;
+  host?: string;
+  path?: string;
+  body?: string;
+  what?: string;
+}
+
+export interface CliRun {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+  requests: LoggedRequest[];
+}
+
+export interface Sandbox {
+  dir: string;
+  configDir: string;
+  sessionFile: string;
+  keyFile: string;
+  // Spawns the built CLI (`node dist/index.js ...args`) with the mocked network preload.
+  run(args: string[], extraEnv?: Record<string, string | undefined>): Promise<CliRun>;
+  // Asserts the run never tripped the network guard, hit an unmocked path, or printed a secret.
+  expectClean(run: CliRun): void;
+  // Asserts the run sent nothing that could change an account: only GETs, the alexa-cookie2 token
+  // refresh, and GraphQL POSTs that are queries (the read routes use POST for GraphQL).
+  expectReadOnly(run: CliRun): void;
+}
+
+function childEnv(sandboxDir: string, extra: Record<string, string | undefined>) {
+  const env: Record<string, string | undefined> = {};
+  for (const [name, value] of Object.entries(process.env)) {
+    if (!name.toUpperCase().startsWith("ALEXACTL_") && name !== "NODE_OPTIONS") env[name] = value;
+  }
+  // Keep the real home (and any real alexactl config) out of reach.
+  env["HOME"] = sandboxDir;
+  env["USERPROFILE"] = sandboxDir;
+  env["LOCALAPPDATA"] = path.join(sandboxDir, "localappdata");
+  env["NODE_OPTIONS"] = `--import=${pathToFileURL(preload).href}`;
+  env["ALEXACTL_SECRET_BACKEND"] = "file";
+  env["ALEXACTL_MIN_REQUEST_INTERVAL_MS"] = "100";
+  return { ...env, ...extra };
+}
+
+function exec(
+  file: string,
+  args: string[],
+  options: SpawnOptions,
+): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    // No shell: argv array only, so quoting is identical on every OS.
+    const child = spawn(file, args, { ...options, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout?.setEncoding("utf8").on("data", (c: string) => (stdout += c));
+    child.stderr?.setEncoding("utf8").on("data", (c: string) => (stderr += c));
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      reject(new Error(`CLI timed out after ${TIMEOUT_MS} ms: ${args.join(" ")}\n${stderr}`));
+    }, TIMEOUT_MS);
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr });
+    });
+  });
+}
+
+function readLog(file: string): LoggedRequest[] {
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8")
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .map((line) => JSON.parse(line) as LoggedRequest);
+}
+
+export interface SandboxOptions {
+  // Create a key with `session keygen --out` and store a fake session. Default true.
+  seed?: boolean;
+  // Create the key file but store no session.
+  keyOnly?: boolean;
+}
+
+function requireBuild(): void {
+  if (!existsSync(cliEntry)) {
+    throw new Error(`${cliEntry} does not exist; run "npm run build" before the end to end tests`);
+  }
+}
+
+// Runs `body` with a fresh sandbox (temp dir, key file, optionally a seeded session) and always
+// removes it afterwards.
+export async function withSandbox(
+  options: SandboxOptions,
+  body: (sandbox: Sandbox) => Promise<void>,
+): Promise<void> {
+  requireBuild();
+  const seed = options.seed ?? true;
+  const dir = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), "alexactl-e2e-")));
+  const configDir = path.join(dir, "config");
+  const keyFile = path.join(dir, "keys", "session.key");
+  let counter = 0;
+  const secrets = [...SECRET_STRINGS];
+
+  const sandbox: Sandbox = {
+    dir,
+    configDir,
+    sessionFile: path.join(configDir, "session.enc"),
+    keyFile,
+    async run(args, extraEnv = {}) {
+      const log = path.join(dir, `network-${++counter}.jsonl`);
+      const env = childEnv(dir, {
+        ALEXACTL_CONFIG_DIR: configDir,
+        ALEXACTL_SESSION_KEY_FILE: keyFile,
+        ALEXACTL_E2E_LOG: log,
+        ...extraEnv,
+      });
+      const result = await exec(process.execPath, [cliEntry, ...args], { env, cwd: dir });
+      return { ...result, requests: readLog(log) };
+    },
+    expectClean(run) {
+      const bad = run.requests.filter((r) => r.kind === "violation" || r.kind === "unmocked");
+      expect(bad).toEqual([]);
+      expect(run.stderr).not.toContain("ALEXACTL_E2E_NETWORK_GUARD");
+      for (const secret of secrets) {
+        expect(run.stdout).not.toContain(secret);
+        expect(run.stderr).not.toContain(secret);
+      }
+    },
+    expectReadOnly(run) {
+      expect(run.requests.filter((r) => r.kind === "write")).toEqual([]);
+      for (const r of run.requests) {
+        if (r.kind === "auth" || r.method === "GET") continue;
+        expect(r.method).toBe("POST");
+        expect(r.path).toBe("/nexus/v1/graphql");
+        expect(JSON.parse(r.body ?? "{}").query).not.toMatch(/mutation/);
+      }
+    },
+  };
+
+  try {
+    if (seed || options.keyOnly) {
+      const keygen = await sandbox.run(["session", "keygen", "--out", keyFile]);
+      expect(keygen.code).toBe(0);
+      secrets.push(readFileSync(keyFile, "utf8").trim());
+    }
+    if (seed) {
+      const seeded = await exec(
+        process.execPath,
+        [seeder, distDir, configDir, keyFile, JSON.stringify(seedSession())],
+        { env: childEnv(dir, {}), cwd: dir },
+      );
+      expect(seeded.stderr).toBe("");
+      expect(seeded.code).toBe(0);
+    }
+    await body(sandbox);
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
+// Parses stdout as JSON, failing with the text when it is not (a stray log line would break it).
+export function parseJson<T = unknown>(stdout: string): T {
+  try {
+    return JSON.parse(stdout) as T;
+  } catch (err) {
+    throw new Error(`stdout is not JSON: ${(err as Error).message}\n${stdout}`, { cause: err });
+  }
+}

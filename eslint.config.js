@@ -5,4 +5,17 @@ export default tseslint.config(
   { ignores: ["dist/**", "node_modules/**", "docs/**"] },
   js.configs.recommended,
   tseslint.configs.recommended,
+  {
+    // Plain ESM scripts under tests/ (the network preload and the session seeder) run in Node.
+    files: ["tests/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        process: "readonly",
+        console: "readonly",
+        URL: "readonly",
+        Buffer: "readonly",
+        setImmediate: "readonly",
+      },
+    },
+  },
 );
