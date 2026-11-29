@@ -12,7 +12,7 @@ description: |
   Devices, groups, routines and per-device Echo settings. Writes are dry runs unless --yes is given.
 vendor: andremmfaria
 homepage: https://github.com/andremmfaria/alexactl
-license: ISC
+license: MIT
 depends:
   - nodejs (>= 22.18)
 overrides:
@@ -35,6 +35,8 @@ contents:
     dst: /usr/bin/alexactl
     file_info:
       mode: 0755
+  - src: LICENSE
+    dst: /usr/share/doc/alexactl/LICENSE
   - src: README.md
     dst: /usr/share/doc/alexactl/README.md
   - src: docs/*.md

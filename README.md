@@ -39,3 +39,7 @@ alexactl uses Amazon's private, undocumented Alexa web API, which Amazon can cha
 - [docs/todo.md](docs/todo.md): what is done and what remains.
 - [docs/decisions/](docs/decisions/): architecture and review decision records.
 - [docs/research/](docs/research/): research notes behind the design.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

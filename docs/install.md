@@ -61,9 +61,9 @@ Files installed:
 |---|---|
 | `/usr/bin/alexactl` | Shell wrapper that runs `node /usr/lib/alexactl/dist/index.js` |
 | `/usr/lib/alexactl/` | `dist/`, production `node_modules/` (including the native keyring module for the package's architecture) and `package.json` |
-| `/usr/share/doc/alexactl/` | `README.md` and the `docs/*.md` pages |
+| `/usr/share/doc/alexactl/` | `LICENSE`, `README.md` and the `docs/*.md` pages |
 
-There is no LICENSE file in the repository yet, so none is installed (package.json declares ISC). Upgrade by installing the newer file the same way. Uninstall with `sudo apt remove alexactl` or `sudo dpkg -r alexactl` (deb) and `sudo dnf remove alexactl` or `sudo rpm -e alexactl` (rpm). Your config directory, `session.enc` and keyring entry are left alone, see Uninstall below.
+Upgrade by installing the newer file the same way. Uninstall with `sudo apt remove alexactl` or `sudo dpkg -r alexactl` (deb) and `sudo dnf remove alexactl` or `sudo rpm -e alexactl` (rpm). Your config directory, `session.enc` and keyring entry are left alone, see Uninstall below.
 
 ## Install from source
 
