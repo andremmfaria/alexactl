@@ -1,5 +1,10 @@
 import type { Config } from "../../utils/config.js";
-import { listLanAddresses, startLoginProxy, type LoginProxyDeps } from "../../session/authProxy.js";
+import {
+  resolveLoginAddress,
+  startLoginProxy,
+  type LoginProxyDeps,
+  type NetworkInterfaces,
+} from "../../session/authProxy.js";
 import type { SessionStore } from "../../session/sessionStore.js";
 import type { Renderer } from "../render.js";
 
@@ -7,19 +12,44 @@ export interface LoginContext {
   config: Config;
   store: SessionStore;
   render: Renderer;
+  lan?: boolean;
+}
+
+export interface LoginDeps extends Omit<LoginProxyDeps, "listenBind"> {
+  interfaces?: NetworkInterfaces;
+  // Warnings go to stderr so --json output on stdout stays parseable.
+  warn?: (text: string) => void;
 }
 
 // Starts the alexa-cookie2 proxy, prints the exact URL to open, and waits for the human to sign in
 // in their own browser. This module never sees an email, password or OTP.
-export async function login({ config, store, render }: LoginContext, deps: LoginProxyDeps = {}) {
-  const addresses = listLanAddresses();
-  const primary = config.proxyOwnIp || addresses[0]?.address || "127.0.0.1";
-  const url = `http://${primary}:${config.proxyPort}/`;
+export async function login({ config, store, render, lan }: LoginContext, deps: LoginDeps = {}) {
+  const { interfaces, warn = (text) => void process.stderr.write(text), ...proxyDeps } = deps;
+  const address = resolveLoginAddress({ proxyOwnIp: config.proxyOwnIp, lan }, interfaces);
+  const url = `http://${address.proxyOwnIp}:${config.proxyPort}/`;
 
-  render.line(`Open this URL in a browser on your LAN and sign in to Amazon: ${url}`);
+  if (address.lan) {
+    warn(
+      "alexactl: --lan serves the login over plain HTTP; your Amazon password and passcode cross " +
+        "the network in cleartext. Your OS firewall may ask to allow incoming connections. " +
+        `Only ${address.proxyOwnIp} works as the host (not a hostname, mDNS name or another ` +
+        "address of this machine).\n",
+    );
+    render.line(`Open this URL in a browser on your LAN and sign in to Amazon: ${url}`);
+  } else {
+    render.line(`Open this URL in a browser on this machine and sign in to Amazon: ${url}`);
+    render.line(
+      "Use exactly this URL, same host and port; localhost will not work. To sign in from " +
+        `another machine, forward the port (ssh -L ${config.proxyPort}:${address.proxyOwnIp}:` +
+        `${config.proxyPort} <host>) or rerun with --lan.`,
+    );
+  }
   render.line("alexactl will wait here until sign-in completes (or you Ctrl+C).");
 
-  const result = await startLoginProxy({ ...config, proxyOwnIp: primary }, deps);
+  const result = await startLoginProxy(
+    { ...config, proxyOwnIp: address.proxyOwnIp },
+    { ...proxyDeps, listenBind: address.listenBind },
+  );
   const saved = await store.save({ ...result, region: config.region });
 
   render.print({ applied: true, url, capturedAt: saved.capturedAt }, (data, line) =>

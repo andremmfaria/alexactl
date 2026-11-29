@@ -189,12 +189,12 @@ export function buildProgram(deps: ProgramDeps): Command {
   // login (no gateway: no session exists before it)
   const login = program
     .command("login")
-    .description(
-      "Capture an Alexa session via the local login proxy (manual browser sign-in only)",
-    );
-  login.action(async () => {
+    .description("Capture an Alexa session via the local login proxy (manual browser sign-in only)")
+    .option("--lan", "listen on one LAN address instead of loopback (plain HTTP, see docs)");
+  login.action(async (options: { lan?: boolean }) => {
     const { config } = await setup();
-    await loginCmd.login({ config, store: deps.createSessionStore(config), render: renderer() });
+    const store = deps.createSessionStore(config);
+    await loginCmd.login({ config, store, render: renderer(), lan: Boolean(options.lan) });
   });
   login
     .command("check")

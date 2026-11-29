@@ -1,28 +1,110 @@
 import os from "node:os";
 import type { AlexaCookie, AlexaCookieResult } from "alexa-cookie2";
 import type { Config } from "../utils/config.js";
-import { AlexaError } from "../utils/errors.js";
+import { AlexaError, ConfigError } from "../utils/errors.js";
+
+export const LOOPBACK_IP = "127.0.0.1";
+
+export type NetworkInterfaces = () => NodeJS.Dict<os.NetworkInterfaceInfo[]>;
 
 export interface LanAddress {
   iface: string;
   address: string;
 }
 
-// Finds LAN-reachable IPv4 addresses so `alexactl login` can print an exact URL the user can
-// open from another device, instead of a localhost link that only works on this host.
-export function listLanAddresses(): LanAddress[] {
-  const out: LanAddress[] = [];
-  for (const [iface, addrs] of Object.entries(os.networkInterfaces())) {
+function parseIpv4(text: string): number[] | null {
+  const parts = text.split(".");
+  if (parts.length !== 4) return null;
+  const octets: number[] = [];
+  for (const part of parts) {
+    // No leading zeros: "010" is octal in some parsers, so it is not a literal worth accepting.
+    if (!/^(0|[1-9]\d{0,2})$/.test(part)) return null;
+    const value = Number(part);
+    if (value > 255) return null;
+    octets.push(value);
+  }
+  return octets;
+}
+
+function isLoopbackIpv4(octets: number[]): boolean {
+  return octets[0] === 127;
+}
+
+function listIpv4(interfaces: NetworkInterfaces): (LanAddress & { internal: boolean })[] {
+  const out: (LanAddress & { internal: boolean })[] = [];
+  for (const [iface, addrs] of Object.entries(interfaces())) {
     for (const addr of addrs ?? []) {
-      if (addr.family === "IPv4" && !addr.internal) out.push({ iface, address: addr.address });
+      if (addr.family === "IPv4") {
+        out.push({ iface, address: addr.address, internal: addr.internal });
+      }
     }
   }
   return out;
 }
 
+// Non internal, non link local (169.254.*) IPv4 addresses a second device could reach.
+export function listLanAddresses(
+  interfaces: NetworkInterfaces = os.networkInterfaces,
+): LanAddress[] {
+  return listIpv4(interfaces)
+    .filter((a) => !a.internal && !a.address.startsWith("169.254."))
+    .map(({ iface, address }) => ({ iface, address }));
+}
+
+export interface LoginAddress {
+  // Both are the same string: alexa-cookie2 matches the browser Host header against
+  // `${proxyOwnIp}:${proxyPort}` by strict equality, so bind and identity must not differ.
+  proxyOwnIp: string;
+  listenBind: string;
+  lan: boolean;
+}
+
+// Decides the one address the login proxy binds and prints. Loopback unless `lan` is set; never
+// 0.0.0.0, because a second address of the host would reach the proxy with a Host it rejects.
+export function resolveLoginAddress(
+  options: { proxyOwnIp: string | null; lan?: boolean | undefined },
+  interfaces: NetworkInterfaces = os.networkInterfaces,
+): LoginAddress {
+  const configured = options.proxyOwnIp;
+  if (configured !== null && configured !== "") {
+    const octets = parseIpv4(configured);
+    if (!octets) {
+      throw new ConfigError(
+        `proxyOwnIp "${configured}" is not an IPv4 address literal; a hostname or an IPv6 ` +
+          "address cannot match the Host header the browser sends to the login proxy",
+      );
+    }
+    if (isLoopbackIpv4(octets)) {
+      return { proxyOwnIp: configured, listenBind: configured, lan: false };
+    }
+    if (!options.lan) {
+      throw new ConfigError(
+        "proxyOwnIp is not a loopback address; add --lan to listen on the network",
+      );
+    }
+    if (!listIpv4(interfaces).some((a) => a.address === configured)) {
+      throw new ConfigError(
+        `proxyOwnIp ${configured} is not an address of this host; --lan can only bind an ` +
+          "address that belongs to one of its network interfaces",
+      );
+    }
+    return { proxyOwnIp: configured, listenBind: configured, lan: true };
+  }
+  if (!options.lan) return { proxyOwnIp: LOOPBACK_IP, listenBind: LOOPBACK_IP, lan: false };
+  const first = listLanAddresses(interfaces)[0];
+  if (!first) {
+    throw new ConfigError(
+      "--lan found no non loopback IPv4 address on this host; set proxyOwnIp (ALEXACTL_PROXY_OWN_IP)",
+    );
+  }
+  return { proxyOwnIp: first.address, listenBind: first.address, lan: true };
+}
+
 export interface LoginProxyDeps {
   alexaCookie?: AlexaCookie;
   onReady?: () => void;
+  // Defaults to config.proxyOwnIp (itself defaulting to loopback). Never 0.0.0.0.
+  listenBind?: string;
 }
 
 async function resolveCookieLib(injected?: AlexaCookie): Promise<AlexaCookie> {
@@ -36,14 +118,28 @@ export async function startLoginProxy(
   config: Config,
   deps: LoginProxyDeps = {},
 ): Promise<AlexaCookieResult> {
+  const proxyOwnIp = config.proxyOwnIp || LOOPBACK_IP;
+  const listenBind = deps.listenBind ?? proxyOwnIp;
+  if (!parseIpv4(proxyOwnIp)) {
+    throw new ConfigError(`proxyOwnIp "${proxyOwnIp}" is not an IPv4 address literal`);
+  }
+  if (!parseIpv4(listenBind) || listenBind === "0.0.0.0") {
+    throw new ConfigError(`login proxy cannot bind "${listenBind}"; use one IPv4 host address`);
+  }
   const cookieLib = await resolveCookieLib(deps.alexaCookie);
 
   return new Promise((resolve, reject) => {
+    // alexa-cookie2 logs can include request URLs with tokens, so everything is dropped except
+    // its own listen error line, which names the cause (EADDRINUSE, EADDRNOTAVAIL, EACCES).
+    let listenError = "";
+    const logger = (line: unknown) => {
+      const match = /Proxy-Server Error: (.*)$/.exec(String(line));
+      if (match) listenError = match[1] ?? "";
+    };
     const proxyConfig = {
-      // alexa-cookie2 logs can include request URLs with tokens; keep quiet.
-      logger: () => undefined,
-      proxyOwnIp: config.proxyOwnIp,
-      proxyListenBind: "0.0.0.0",
+      logger,
+      proxyOwnIp,
+      proxyListenBind: listenBind,
       proxyPort: config.proxyPort,
       proxyOnly: true,
       setupProxy: true,
@@ -74,6 +170,20 @@ export async function startLoginProxy(
             "Amazon presented a CAPTCHA during login. alexactl will not attempt to solve or " +
               'bypass it. Please retry "alexactl login" later, or complete a normal sign-in in ' +
               "the Alexa app first, then retry.",
+          ),
+        );
+        return;
+      }
+      // alexa-cookie2 calls back with "could not be initialized" when listen() failed (it
+      // received a null server); without this the promise would wait forever.
+      if (err && /could not be initialized/i.test(String(err))) {
+        settled = true;
+        reject(
+          new AlexaError(
+            `Login proxy could not listen on ${listenBind}:${config.proxyPort}` +
+              `${listenError ? ` (${listenError})` : ""}. Another process may already be using ` +
+              `port ${config.proxyPort}.`,
+            { hint: "Free the port or set proxyPort (ALEXACTL_PROXY_PORT) to a free one." },
           ),
         );
       }
