@@ -9,9 +9,10 @@ const HOME = "/home/user";
 // The formula configDir() used before paths.ts existed. The one deliberate difference: an
 // override is now normalised (trailing separators stripped), so the keyring account hashed from it
 // cannot change with a harmless spelling. Every file path derived from it is unchanged.
+// Always posix: these cases cover linux and darwin, whatever the host running the tests.
 function oldConfigDir(env: NodeJS.ProcessEnv, home: string): string {
   const override = env["ALEXACTL_CONFIG_DIR"];
-  return override ? path.resolve(override) : path.join(home, ".config", "alexactl");
+  return override ? path.posix.resolve(override) : path.posix.join(home, ".config", "alexactl");
 }
 
 const posixInputs: Array<[string, NodeJS.ProcessEnv]> = [

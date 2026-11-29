@@ -151,17 +151,24 @@ test("a custom account is used", async () => {
 
 test("keyringAccountFor derives a suffix only when a config dir is given", () => {
   const hex = createHash("sha256").update("/tmp/cfg").digest("hex").slice(0, 8);
-  expect(keyringAccountFor("/tmp/cfg")).toBe(`session-key:${hex}`);
+  expect(keyringAccountFor("/tmp/cfg", "linux")).toBe(`session-key:${hex}`);
+  expect(keyringAccountFor("/tmp/cfg", "darwin")).toBe(`session-key:${hex}`);
   expect(keyringAccountFor(undefined)).toBe("session-key");
   expect(keyringAccountFor("")).toBe("session-key");
 });
 
+test("keyringAccountFor hashes a win32 dir with the win32 rules on any host", () => {
+  const hex = createHash("sha256").update("E:\\cfg").digest("hex").slice(0, 8);
+  expect(keyringAccountFor("E:\\cfg\\", "win32")).toBe(`session-key:${hex}`);
+  expect(keyringAccountFor("E:\\cfg", "win32")).toBe(`session-key:${hex}`);
+});
+
 test("keyringAccountFor ignores trailing separators and dot segments", () => {
-  const plain = keyringAccountFor("/tmp/cfg");
-  expect(keyringAccountFor("/tmp/cfg/")).toBe(plain);
-  expect(keyringAccountFor("/tmp//cfg")).toBe(plain);
-  expect(keyringAccountFor("/tmp/./cfg")).toBe(plain);
-  expect(keyringAccountFor("/tmp/other")).not.toBe(plain);
+  const plain = keyringAccountFor("/tmp/cfg", "linux");
+  expect(keyringAccountFor("/tmp/cfg/", "linux")).toBe(plain);
+  expect(keyringAccountFor("/tmp//cfg", "linux")).toBe(plain);
+  expect(keyringAccountFor("/tmp/./cfg", "linux")).toBe(plain);
+  expect(keyringAccountFor("/tmp/other", "linux")).not.toBe(plain);
 });
 
 test("a construction throw maps to KeyringError", async () => {

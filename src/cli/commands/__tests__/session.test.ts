@@ -28,7 +28,11 @@ let err: string[];
 
 beforeEach(async () => {
   dir = mkdtempSync(path.join(os.tmpdir(), "alexactl-session-"));
-  paths = resolvePaths({ env: { ALEXACTL_CONFIG_DIR: dir }, platform: "linux", home: "/h" });
+  paths = resolvePaths({
+    env: { ALEXACTL_CONFIG_DIR: dir },
+    platform: process.platform,
+    home: "/h",
+  });
   config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
   out = [];
   err = [];

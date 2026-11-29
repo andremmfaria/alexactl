@@ -249,7 +249,10 @@ async function keySourceCheck(
       ctx.keyringHasKey ??
       (async () => {
         const key = await keyringProvider({
-          account: keyringAccountFor(env["ALEXACTL_CONFIG_DIR"] ? paths.configDir : undefined),
+          account: keyringAccountFor(
+            env["ALEXACTL_CONFIG_DIR"] ? paths.configDir : undefined,
+            platform,
+          ),
         }).getKey();
         key?.fill(0);
         return key !== null;

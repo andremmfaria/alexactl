@@ -22,7 +22,11 @@ let paths: Paths;
 
 beforeEach(() => {
   dir = mkdtempSync(path.join(os.tmpdir(), "alexactl-select-"));
-  paths = resolvePaths({ env: { ALEXACTL_CONFIG_DIR: dir }, platform: "linux", home: "/h" });
+  paths = resolvePaths({
+    env: { ALEXACTL_CONFIG_DIR: dir },
+    platform: process.platform,
+    home: "/h",
+  });
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }));
 

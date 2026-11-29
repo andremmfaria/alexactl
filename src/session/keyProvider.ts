@@ -122,9 +122,14 @@ export const KEYRING_PROBE_TIMEOUT_MS = 5000;
 // is normalised first (resolve, no trailing separator), so a spelling change such as a trailing
 // slash cannot silently select a different key. Callers pass paths.configDir, which is already
 // normalised the same way.
-export function keyringAccountFor(configDir: string | undefined): string {
+// The platform picks path.win32 or path.posix (as resolvePaths does), so the hash never depends on
+// the host running the code; Linux and macOS values are the same as with the host path.resolve.
+export function keyringAccountFor(
+  configDir: string | undefined,
+  platform: NodeJS.Platform = process.platform,
+): string {
   if (!configDir) return KEYRING_ACCOUNT;
-  const normalised = path.resolve(configDir);
+  const normalised = (platform === "win32" ? path.win32 : path.posix).resolve(configDir);
   const suffix = createHash("sha256").update(normalised).digest("hex").slice(0, 8);
   return `${KEYRING_ACCOUNT}:${suffix}`;
 }
