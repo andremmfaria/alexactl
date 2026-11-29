@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { promises as fs, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, expect, test } from "@jest/globals";
+import { afterEach, beforeEach, expect, jest, test } from "@jest/globals";
 import { FileSecretStore } from "../fileSecretStore.js";
 import type { KeyProvider } from "../keyProvider.js";
 import { AuthExpiredError, ConfigError } from "../../utils/errors.js";
@@ -289,4 +289,104 @@ test("a failed set does not block later sets", async () => {
   fail = false;
   await store.set("b");
   expect(await store.get()).toBe("b");
+});
+
+function swappingKeys(swaps: number): FakeKeys {
+  // getOrCreateKey hands out the first key, then another process replaces it before the re-read.
+  const keys = fakeKeys(null);
+  let n = 0;
+  keys.getOrCreateKey = async () => {
+    keys.stored = Buffer.alloc(32, 7);
+    return Buffer.from(keys.stored);
+  };
+  keys.getKey = async () => {
+    n++;
+    keys.stored = n <= swaps ? Buffer.alloc(32, 8 + n) : keys.stored;
+    return keys.stored === null ? null : Buffer.from(keys.stored);
+  };
+  return keys;
+}
+
+test("a first save re-encrypts once when another process swapped the key", async () => {
+  const keys = swappingKeys(1);
+  const store = new FileSecretStore(file, keys);
+  await store.set(SECRET);
+  expect((await readEnvelope())["kid"]).toBe(
+    createHash("sha256").update(Buffer.alloc(32, 9)).digest().subarray(0, 8).toString("hex"),
+  );
+  expect(await store.get()).toBe(SECRET);
+});
+
+test("a first save fails clearly when the key keeps changing", async () => {
+  const store = new FileSecretStore(file, swappingKeys(5));
+  const err = await store.set(SECRET).catch((e: unknown) => e);
+  expect(err).toBeInstanceOf(ConfigError);
+  expect((err as Error).message).toMatch(/session key changed while session.enc was being created/);
+  assertNoLeak(err);
+});
+
+test("a later save does not re-read the key", async () => {
+  const keys = fakeKeys();
+  const store = new FileSecretStore(file, keys);
+  await store.set("one");
+  keys.calls.length = 0;
+  await store.set("two");
+  expect(keys.calls).toEqual(["getOrCreateKey"]);
+});
+
+test.each([[2.5], ["2"], ["3.5"], [" 2 "]])(
+  "newer version %p gets the upgrade message",
+  async (v) => {
+    const store = new FileSecretStore(file, fakeKeys());
+    await store.set(SECRET);
+    await tamper((e) => (e["v"] = v));
+    const err = await store.get().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ConfigError);
+    expect((err as Error).message).toMatch(
+      /written by a newer alexactl \(format v[0-9.]+\); upgrade/,
+    );
+    expect((err as Error).message).not.toMatch(/login|replace/);
+  },
+);
+
+test("a string version that is not above 1 is invalid, not newer", async () => {
+  const store = new FileSecretStore(file, fakeKeys());
+  await store.set(SECRET);
+  await tamper((e) => (e["v"] = "1"));
+  await expect(store.get()).rejects.toBeInstanceOf(AuthExpiredError);
+});
+
+test("the size cap applies to the read itself", async () => {
+  const spy = jest.spyOn(fs, "stat").mockResolvedValue({ size: 10 } as never);
+  try {
+    await fs.writeFile(file, " ".repeat(1024 * 1024 + 1));
+    const err = await new FileSecretStore(file, fakeKeys()).get().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AuthExpiredError);
+    expect((err as Error).message).toMatch(/not a valid session file/);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test("no thrown message carries key bytes, the key id or session text", async () => {
+  const cases: ((e: Record<string, unknown>) => void)[] = [
+    (e) => (e["ct"] = flip(e["ct"] as string)),
+    (e) => (e["tag"] = flip(e["tag"] as string)),
+    (e) => (e["iv"] = flip(e["iv"] as string)),
+    (e) => (e["iv"] = "AAAA"),
+    (e) => (e["kid"] = "ffffffffffffffff"),
+    (e) => (e["alg"] = "none"),
+    (e) => (e["v"] = 0),
+    (e) => (e["v"] = 9),
+    (e) => (e["v"] = "SENTINEL-SESSION-VALUE"),
+    (e) => (e["extra"] = SECRET),
+  ];
+  for (const patch of cases) {
+    const store = new FileSecretStore(file, fakeKeys());
+    await store.set(SECRET);
+    await tamper(patch);
+    const err = await store.get().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    assertNoLeak(err);
+  }
 });

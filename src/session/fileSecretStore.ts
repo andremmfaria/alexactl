@@ -85,9 +85,14 @@ export class FileSecretStore implements SecretStore {
       throw this.invalid();
     const obj = parsed as Record<string, unknown>;
     const v = obj["v"];
-    if (typeof v === "number" && Number.isInteger(v) && v > FORMAT_VERSION) {
+    // A numeric string or a fraction above 1 is still "newer": it must not get the replace hint.
+    // Only the parsed number is printed, never the raw string from the file.
+    if (
+      (typeof v === "number" || (typeof v === "string" && v.trim() !== "")) &&
+      Number(v) > FORMAT_VERSION
+    ) {
       throw new ConfigError(
-        `${this.name} was written by a newer alexactl (format v${v}); upgrade alexactl, the file was not touched`,
+        `${this.name} was written by a newer alexactl (format v${Number(v)}); upgrade alexactl, the file was not touched`,
       );
     }
     const keys = Object.keys(obj);
@@ -101,12 +106,29 @@ export class FileSecretStore implements SecretStore {
     return obj as unknown as Envelope;
   }
 
+  // The cap applies to the read itself (cap + 1 bytes), so a file that grows after a stat cannot
+  // be read unbounded.
+  private async readCapped(): Promise<string> {
+    const handle = await fs.open(this.location, "r");
+    try {
+      const buf = Buffer.alloc(MAX_FILE_BYTES + 1);
+      let total = 0;
+      while (total < buf.length) {
+        const { bytesRead } = await handle.read(buf, total, buf.length - total, total);
+        if (bytesRead === 0) break;
+        total += bytesRead;
+      }
+      if (total > MAX_FILE_BYTES) throw this.invalid();
+      return buf.subarray(0, total).toString("utf8");
+    } finally {
+      await handle.close();
+    }
+  }
+
   async get(): Promise<string | null> {
     let raw: string;
     try {
-      const stat = await fs.stat(this.location);
-      if (stat.size > MAX_FILE_BYTES) throw this.invalid();
-      raw = await fs.readFile(this.location, "utf8");
+      raw = await this.readCapped();
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
       throw err;
@@ -155,35 +177,78 @@ export class FileSecretStore implements SecretStore {
   }
 
   // Saves in one process are serialised so overlapping background refreshes cannot interleave.
-  // Across processes the last writer wins.
+  // Across processes the last writer wins, except that a first save verifies the key afterwards
+  // (see write).
   set(value: string): Promise<void> {
     const run = this.chain.then(() => this.write(value));
     this.chain = run.catch(() => undefined);
     return run;
   }
 
+  private encrypt(key: Buffer, value: string): string {
+    const kid = keyId(key);
+    const iv = randomBytes(IV_BYTES);
+    const cipher = createCipheriv(ALG, key, iv, { authTagLength: TAG_BYTES });
+    cipher.setAAD(aad(FORMAT_VERSION, ALG, kid));
+    const ct = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+    const envelope: Envelope = {
+      v: FORMAT_VERSION,
+      alg: ALG,
+      kid,
+      iv: iv.toString("base64"),
+      tag: cipher.getAuthTag().toString("base64"),
+      ct: ct.toString("base64"),
+    };
+    return JSON.stringify(envelope);
+  }
+
+  private async exists(): Promise<boolean> {
+    try {
+      await fs.stat(this.location);
+      return true;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return false;
+      throw err;
+    }
+  }
+
   private async write(value: string): Promise<void> {
     // Key first (created and read back where the provider can), then encrypt, then the atomic
     // write: a crash in between leaves only an unused key, never a file without its key.
+    const first = !(await this.exists());
     const key = await this.keys.getOrCreateKey();
+    let kid: string;
     try {
-      const kid = keyId(key);
-      const iv = randomBytes(IV_BYTES);
-      const cipher = createCipheriv(ALG, key, iv, { authTagLength: TAG_BYTES });
-      cipher.setAAD(aad(FORMAT_VERSION, ALG, kid));
-      const ct = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
-      const envelope: Envelope = {
-        v: FORMAT_VERSION,
-        alg: ALG,
-        kid,
-        iv: iv.toString("base64"),
-        tag: cipher.getAuthTag().toString("base64"),
-        ct: ct.toString("base64"),
-      };
+      kid = keyId(key);
       ensurePrivateDir(path.dirname(this.location));
-      await writeFileAtomic(this.location, JSON.stringify(envelope), this.deps);
+      await writeFileAtomic(this.location, this.encrypt(key, value), this.deps);
     } finally {
       key.fill(0);
     }
+    if (!first) return;
+    // Two processes can both create a key on a first save; the keyring keeps the last one written.
+    // Re-read the active key and, if it is not the one used, encrypt once more with it.
+    const active = await this.keys.getKey();
+    if (active === null) throw this.keyChanged();
+    try {
+      if (keyId(active) === kid) return;
+      await writeFileAtomic(this.location, this.encrypt(active, value), this.deps);
+      kid = keyId(active);
+    } finally {
+      active.fill(0);
+    }
+    const final = await this.keys.getKey();
+    try {
+      if (final === null || keyId(final) !== kid) throw this.keyChanged();
+    } finally {
+      final?.fill(0);
+    }
+  }
+
+  private keyChanged(): ConfigError {
+    return new ConfigError(
+      `The session key changed while ${this.name} was being created (another alexactl process ` +
+        "may have created it at the same time). Run the command again.",
+    );
   }
 }
