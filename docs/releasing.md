@@ -4,7 +4,9 @@ alexactl is published as `@andremmfaria/alexactl` to GitHub Packages (`https://n
 
 ## CI (`ci.yml`)
 
-Runs on every push and pull request, on Node 22 and Node 24: `npm ci`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, then `node dist/index.js --version` as a smoke test. `npm test` does not typecheck, which is why typecheck is its own step. Permissions are `contents: read`. A newer push to the same ref cancels the older run.
+Runs on every push and pull request, and when another workflow calls it (`workflow_call`). It is a matrix of three operating systems (`ubuntu-latest`, `macos-latest`, `windows-latest`) times Node 22 and Node 24, six cells. Each job is named `Gates (<os>, Node <version>)`, for example `Gates (ubuntu-latest, Node 22)`. Every cell runs `npm ci`, `npm test`, `npm run build`, `node dist/index.js --version` as a smoke test, and a pack and global install of the tarball followed by `alexactl --version`. Only the ubuntu cells also run `npm run typecheck`, `npm run lint` and `npm run format:check`. `npm test` does not typecheck, which is why typecheck is its own step. Steps use bash on every OS. Permissions are `contents: read`. A newer push to the same ref cancels the older run.
+
+The macOS and Windows cells have `continue-on-error`, so they cannot block a merge yet. GitHub may still draw such a cell red, so read its log instead of the icon. Remove `continue-on-error` only after both have been green twice in a row. If you add a branch protection rule, require the two ubuntu names, `Gates (ubuntu-latest, Node 22)` and `Gates (ubuntu-latest, Node 24)`. The old names `Gates (Node 22)` and `Gates (Node 24)` no longer report, so a rule that requires them must be updated first.
 
 ## Release (`release.yml`)
 
@@ -31,7 +33,7 @@ The job needs `contents: write`. Tags pushed with the built-in `GITHUB_TOKEN` do
 
 ### Publish job (`main` only)
 
-Runs after the tag job and only when the ref is `refs/heads/main`. Branches other than `main` publish nothing and create no GitHub Release. Steps:
+Runs only when the ref is `refs/heads/main`, after both the tag job (`Tag the pushed commit`) and a `CI` job. The `CI` job calls `ci.yml` through `workflow_call`, so the full matrix runs again on `main` and a version is never published while the ubuntu gates are red. The cost is that CI runs twice on a push to `main`. The macOS and Windows cells do not hold it back while they are `continue-on-error`. Branches other than `main` publish nothing, create no GitHub Release and skip the `CI` job. Steps:
 
 1. `npm ci` on Node 24 with the registry and scope set by `actions/setup-node`.
 2. `npm view @andremmfaria/alexactl@<version>`. If the version is already published, the publish step is skipped.
@@ -44,7 +46,11 @@ If `npm view` fails for a reason other than "not found" (for example a network e
 
 1. Bump `version` in `package.json` and `VERSION` in `src/utils/types.ts` together, and the root entries of `package-lock.json` (`npm install --package-lock-only` does that).
 2. Commit and merge to `main`.
-3. The release workflow tags `<version>`, publishes, and creates the Release.
+3. The release workflow tags `<version>`, runs the CI matrix, publishes, and creates the Release.
+
+Version bump rule: bump the minor version for a change that adds a runtime dependency, changes a default, or renames something users see, such as doctor check names, and bump `package.json` and `VERSION` in the same commit. Put the bump last on a feature branch, after the docs, so the branch tag matches the final version.
+
+Stray branch tags: the tag job creates `<branch>-<version>` the first time a branch is pushed at a given version, for example `cp-docs-0.1.0`, and never moves or deletes it. These tags are harmless. Delete one with `git push origin :refs/tags/<tag>` if it bothers you. Pushing `main` is what publishes, so do not push `main` until the whole feature branch has landed and its matrix is green.
 
 ## Installing a published build
 

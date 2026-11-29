@@ -1,36 +1,27 @@
 # Install
 
-alexactl is published to GitHub Packages as `@andremmfaria/alexactl`. You can install the published build or build from a clone. Either way you also need Node, `pass` and a GPG key, because the captured Amazon session is stored only in `pass`. After installing, follow [login.md](login.md) to capture a session.
+alexactl is published to GitHub Packages as `@andremmfaria/alexactl`. You can install the published build or build from a clone. It runs natively on Windows 11, macOS and Linux and needs only Node. The captured Amazon session is stored encrypted, with the key in your OS keyring, so `pass` and GPG are optional (see "Legacy: pass and GPG" below). After installing, follow [login.md](login.md) to capture a session.
 
 ## Requirements
 
 - **Node 22.18 or newer** (`engines.node` in package.json). `alexactl doctor` checks it.
-- **`pass` and `gpg`** on your PATH, with `pass` initialised with a GPG key. Session storage shells out to the `pass` CLI (`pass show` and `pass insert`), and there is no other store today.
-- Network access to Amazon from the machine that runs alexactl. Login also needs a browser on the same network, and the login proxy listens on port 3350 by default.
+- Network access to Amazon from the machine that runs alexactl. Login also needs a browser, and the login proxy listens on port 3350 by default (on this machine only unless you pass `--lan`, see [login.md](login.md)).
+- A place for the session key: the OS keyring (Windows Credential Manager, macOS Keychain, or a Secret Service such as GNOME Keyring or KWallet on Linux), or a key you supply yourself. See "Where the session is stored" below.
 
-Because session storage needs the `pass` CLI, native Windows is unsupported for now. Windows users run alexactl inside WSL2 (install a Linux distribution, then follow the Linux steps there). Native cross-platform support is planned in [plans/cross-platform.md](plans/cross-platform.md) and tracked in [todo.md](todo.md).
+Native Windows and macOS support is new and has not yet been run on real machines. The steps that depend on it are tracked as manual checks M1 to M18 in [todo.md](todo.md). Windows users who prefer a Linux environment can still use WSL2 and follow the Linux steps there, with or without `pass`, but it is an option and not a requirement.
 
-Install the prerequisites with your package manager:
-
-| Platform | Command |
-|---|---|
-| macOS (Homebrew) | `brew install pass gnupg node` |
-| Debian, Ubuntu (apt) | `sudo apt install pass gnupg nodejs npm` |
-| Fedora (dnf) | `sudo dnf install pass gnupg2 nodejs npm` |
-| Arch (pacman) | `sudo pacman -S pass gnupg nodejs npm` |
-
-Distribution repositories often ship an older Node. Check with `node --version`, and if it is below 22.18 install a current release from nodejs.org, a NodeSource-style repository, or a version manager such as nvm.
+Check Node first with `node --version`. If it is below 22.18, install a current release from nodejs.org, your package manager, or a version manager such as nvm. Distribution repositories often ship an older Node.
 
 ## Install from GitHub Packages
 
-The repository is private, so GitHub Packages requires authentication even to read. Create a classic personal access token with the `read:packages` scope (GitHub, Settings, Developer settings, Personal access tokens) for an account that can read the repository. Then add the scope mapping and the token to `~/.npmrc`:
+The repository is private, so GitHub Packages requires authentication even to read. Create a classic personal access token with the `read:packages` scope (GitHub, Settings, Developer settings, Personal access tokens) for an account that can read the repository. Then add the scope mapping and the token to your user `.npmrc` (`~/.npmrc` on Linux and macOS, `%USERPROFILE%\.npmrc` on Windows):
 
 ```
 @andremmfaria:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=<your GitHub token>
 ```
 
-Keep the token in `~/.npmrc` only. Never commit it, and never put it in a `.npmrc` that lives inside a repository. Restrict the file with `chmod 600 ~/.npmrc`.
+Keep the token in the user `.npmrc` only. Never commit it, and never put it in a `.npmrc` that lives inside a repository. On Linux and macOS restrict the file with `chmod 600 ~/.npmrc`.
 
 Then install:
 
@@ -40,6 +31,15 @@ alexactl --version
 ```
 
 The same `.npmrc` setup is described from the publishing side in [releasing.md](releasing.md).
+
+### Windows notes
+
+Open PowerShell (or a normal Windows Terminal tab) and run the same commands. Two details differ from Linux and macOS.
+
+- The token file is `%USERPROFILE%\.npmrc`, for example `C:\Users\you\.npmrc`. In PowerShell you can open it with `notepad $env:USERPROFILE\.npmrc`. Windows does not use `chmod`, so the file is protected only by your profile's permissions. A user name with a space, such as `C:\Users\First Last`, is expected to work and is on the manual checklist (M13).
+- npm installs a `.cmd` shim named `alexactl` into the global npm prefix. If `alexactl` is not found after install, run `npm config get prefix` and make sure that folder is on your PATH, then open a new terminal.
+
+None of this has been run on a real Windows machine yet (manual checks M1, M13 and M15). If antivirus software blocks the native keyring module on first run, doctor reports the key source as failed and the key file route below still works.
 
 ## Install from source
 
@@ -53,9 +53,53 @@ node dist/index.js --version
 
 `node dist/index.js <command>` runs the CLI. To get an `alexactl` command on your PATH, run `npm link` in the clone. Rebuild with `npm run build` after any source change, because `dist/` is what runs. For tests, linting and the rest of the toolchain, see [development.md](development.md).
 
-## Create a GPG key and initialise pass
+## Where the session is stored
 
-Skip this if `pass ls` already works.
+By default the session is encrypted with AES-256-GCM into `session.enc` in the config directory (see below). The 32 byte key is not in that file. alexactl looks for the key in this order and uses the first one that is set:
+
+1. The `ALEXACTL_SESSION_KEY` environment variable, base64 of exactly 32 bytes. Any process of your user can read it from the environment, so prefer the file variant.
+2. The file named by `ALEXACTL_SESSION_KEY_FILE`, holding the same base64 text.
+3. The OS keyring: service `alexactl`, account `session-key` (or `session-key:` plus eight hex characters derived from the config directory when `ALEXACTL_CONFIG_DIR` is set, so profiles do not share a key). On first save alexactl creates a random key there. On Linux it needs a running Secret Service and a D-Bus session, so a bare SSH session or a container usually has none. A scheduled task that is not logged on, or a Windows service, cannot reach Credential Manager either.
+
+There is no plaintext mode. If no source is available on a new install, `login` stops before it asks you to sign in, with an error that lists these options, and writes nothing. With `secretBackend` set to `file` the first save fails with that error instead. A key file kept next to `session.enc` is equivalent to plaintext, because key and ciphertext travel together in a backup, so keep it somewhere else and expect `doctor` to warn if it sits inside the config directory. See [safety.md](safety.md) for the threat model.
+
+### Create a key file for a headless host
+
+Use this on a server with no keyring, or whenever you want the key outside the OS keyring. `session keygen` writes 32 random bytes as base64 to a new file with owner-only permissions on Linux and macOS, refuses to overwrite an existing file, and never prints the key. Put the file outside the config directory and outside anything you back up with it:
+
+```
+alexactl session keygen --out ~/.alexactl-session-key
+export ALEXACTL_SESSION_KEY_FILE=~/.alexactl-session-key
+alexactl doctor
+alexactl login
+```
+
+Set `ALEXACTL_SESSION_KEY_FILE` in the environment of every later run (a shell profile, a systemd unit `Environment=` line, or a scheduled task). On Windows use `$env:ALEXACTL_SESSION_KEY_FILE = "$env:USERPROFILE\.alexactl-session-key"` for the current PowerShell, or `setx` to persist it. The login step needs a browser, so on a host with no desktop use the SSH port forward described in [login.md](login.md). If you lose the key, `session.enc` cannot be read. Run `alexactl login` again to replace it, which is expected to register one more device on the Amazon account (not verified against a live account).
+
+## Config directory
+
+| Platform | Default config directory |
+|---|---|
+| Linux | `~/.config/alexactl` |
+| macOS | `~/.config/alexactl` |
+| Windows | `%LOCALAPPDATA%\alexactl` (for example `C:\Users\you\AppData\Local\alexactl`), never the roaming profile |
+
+`XDG_CONFIG_HOME` is not read. Set `ALEXACTL_CONFIG_DIR` to an absolute path to use another directory, and everything lives there. A relative value is a `ConfigError`, and `doctor` shows it as a failed `config dir` line. It holds `config.json` (optional, a missing file is fine), `snapshots/`, `audit.jsonl` and `session.enc`. All keys are listed in [usage.md](usage.md). On Windows file permissions are not enforced by alexactl, so `snapshots/` and exports rely on your profile's default access rules. The session file itself is encrypted.
+
+## Legacy: pass and GPG
+
+Earlier versions stored the session only in the `pass` password manager, and that still works on Linux and macOS (never on native Windows). If you already have the entry (default `alexactl/session`), alexactl keeps reading and refreshing it in place with no action from you. `alexactl session migrate` copies it to the encrypted file store when you want to move.
+
+You only need `pass` and `gpg` if you want to keep using that store, or to start with it (set `passEntryName` explicitly, or `secretBackend` to `pass`). Install them with your package manager:
+
+| Platform | Command |
+|---|---|
+| macOS (Homebrew) | `brew install pass gnupg` |
+| Debian, Ubuntu (apt) | `sudo apt install pass gnupg` |
+| Fedora (dnf) | `sudo dnf install pass gnupg2` |
+| Arch (pacman) | `sudo pacman -S pass gnupg` |
+
+Then create a key and initialise pass, skipping this if `pass ls` already works:
 
 1. Create a key: `gpg --full-generate-key`. Accept the defaults and set a passphrase.
 2. Find its id: `gpg --list-secret-keys --keyid-format long`. Use the long key id or the email address you gave.
@@ -63,10 +107,6 @@ Skip this if `pass ls` already works.
 4. Check it: `pass ls` should print `Password Store` with no error.
 
 alexactl creates the entry itself on first login. The default entry name is `alexactl/session`, set by `passEntryName` (`ALEXACTL_PASS_ENTRY_NAME`).
-
-## Config directory
-
-alexactl keeps its files in `~/.config/alexactl`. Set `ALEXACTL_CONFIG_DIR` to use another directory. It holds `config.json` (optional, a missing file is fine), `snapshots/` and `audit.jsonl`. The session itself is not there, it is in `pass`. All keys are listed in [usage.md](usage.md).
 
 ## Verify
 
@@ -81,16 +121,18 @@ alexactl doctor
 |---|---|
 | `config` | The config file and environment loaded. Detail is the active region. `fail` shows why it did not load, for example an unknown key. |
 | `user agent` | The User-Agent values used for API calls and login. Informational. |
+| `platform` | Operating system, architecture and Node version, for example `linux x64, node 22.22.1`. |
+| `config dir` | The directory in use. On Windows it is a `warn` if the directory is not under your home directory, with a note that file permissions are not enforced there. |
 | `node version` | Your Node version against the required minimum. `fail` if it is older than 22.18. |
 | `experimental commands` | Always `warn`. Lists the commands that use request shapes never run against a live account. A `warn` does not make doctor fail. |
-| `pass available` | `pass` ran and answered. |
-| `pass / session` | Replaces the session lines when reading `pass` failed, for example `pass` is not installed or GPG cannot unlock the key. `fail`. |
-| `session present` | A session exists in the `pass` entry. |
+| `secret backend` | Which store holds the session and where, for example `file, <path>\session.enc`, or `pass, entry alexactl/session (legacy, existing entry kept; run "alexactl session migrate" to use the encrypted file store)`. A legacy `pass` store is `ok`, not a defect. If no backend can be chosen it is a `fail` carrying the list of options. |
+| `key source` | File backend only. Names where the key comes from: `env (ALEXACTL_SESSION_KEY)`, `key file (<path>)` or `keyring (service alexactl)`. `fail` with the option list when no key is reachable. `warn` when `ALEXACTL_SESSION_KEY` is set and a keyring key also exists (the environment wins), when the key file is inside the config directory, or on Linux and macOS when the key file is readable by its group or others. |
+| `session present` | A session exists in the active store. |
 | `session age` | When it was captured. Informational, age alone does not mean it expired. |
 | `session region` | The stored session matches the active region. `warn` if no region was recorded, `fail` on a mismatch. |
 | `online: ...` | Skipped unless you run `alexactl doctor --online`, which runs read-only probes against Amazon. |
 
-On a first run with `pass` working but no login yet, expect `ok` for config, user agent, node version and `pass available`, a `warn` for experimental commands, and `[fail] session present: no session in pass entry "alexactl/session"; run "alexactl login"`. Doctor then prints `Problems found.` and exits 1. That is the expected state before login. A `fail` on `pass / session` instead means fix `pass` and GPG first.
+On a first run with a key source working but no login yet, expect `ok` for config, user agent, platform, config dir, node version and secret backend, a `warn` for experimental commands, and `[fail] session present: no session in <location>; run "alexactl login"`. Doctor then prints `Problems found.` and exits 1. That is the expected state before login. A `fail` on `secret backend` or `key source` instead means fix the key source first, using the options in the error text.
 
 ## First login
 
@@ -102,7 +144,7 @@ Run `alexactl login` and follow [login.md](login.md).
 npm install -g @andremmfaria/alexactl@latest
 ```
 
-From a source clone, run `git pull`, `npm ci` and `npm run build`. The stored session and config are kept.
+From a source clone, run `git pull`, `npm ci` and `npm run build`. The stored session and config are kept. An existing `pass` entry keeps working after an upgrade.
 
 ## Uninstall
 
@@ -110,17 +152,20 @@ From a source clone, run `git pull`, `npm ci` and `npm run build`. The stored se
 npm uninstall -g @andremmfaria/alexactl
 ```
 
-If you used `npm link`, run `npm unlink -g @andremmfaria/alexactl` instead. To remove local state, delete the `~/.config/alexactl` directory (or `$ALEXACTL_CONFIG_DIR`) and the session with `pass rm alexactl/session`. Also revoke the device that login registered (default name `alexactl`) in your Amazon account's device list, as described in [login.md](login.md).
+If you used `npm link`, run `npm unlink -g @andremmfaria/alexactl` instead. To remove local state, delete the config directory (see the table above, or `$ALEXACTL_CONFIG_DIR`), which holds `session.enc`. Remove the keyring entry named `alexactl` with your OS keyring tool (Credential Manager on Windows, Keychain Access on macOS, your Secret Service client on Linux), and the key file if you made one. If you used the legacy store, also run `pass rm alexactl/session`. Also revoke the device that login registered (default name `alexactl`) in your Amazon account's device list, as described in [login.md](login.md).
 
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
-| `EACCES` on `npm install -g` | npm cannot write to the global prefix. Do not use `sudo`. Set a user prefix with `npm config set prefix ~/.local` and add `~/.local/bin` to PATH, or use a Node version manager. |
-| `401 Unauthorized` or `403` from `npm.pkg.github.com` | Token missing, expired, or lacking `read:packages`, or the account cannot read the private repository. Check the `~/.npmrc` scope line and token line, and make a new token if needed. |
+| `EACCES` on `npm install -g` | npm cannot write to the global prefix. Do not use `sudo`. Set a user prefix with `npm config set prefix ~/.local` and add `~/.local/bin` to PATH, or use a Node version manager. On Windows the default prefix is in your profile and this does not normally happen. |
+| `401 Unauthorized` or `403` from `npm.pkg.github.com` | Token missing, expired, or lacking `read:packages`, or the account cannot read the private repository. Check the `.npmrc` scope line and token line (`~/.npmrc`, or `%USERPROFILE%\.npmrc` on Windows), and make a new token if needed. |
 | `404 Not Found` for `@andremmfaria/alexactl` | The `@andremmfaria:registry=` line is missing, so npm asks the public registry. Add it. GitHub Packages also returns 404 when the token has no access. |
-| `Failed to run pass: spawn pass ENOENT` or `pass` not found | `pass` is not installed or not on PATH. Install it as above. `doctor` shows this as `[fail] pass / session`. |
-| `pass` says the store is not initialised or `gpg: decryption failed: No secret key` | Run the GPG key and `pass init` steps above, and confirm `pass ls` works in the same shell. |
-| `gpg: public key decryption failed` or `Inappropriate ioctl for device` over SSH, in a container or without a desktop | gpg-agent has no usable pinentry. Run `export GPG_TTY=$(tty)`, then `gpgconf --kill gpg-agent`. Install a terminal pinentry (`pinentry-curses`, or `pinentry-tty`) and set `pinentry-program` in `~/.gnupg/gpg-agent.conf`. For unattended use, a key without a passphrase avoids the prompt but weakens the store. |
+| `alexactl` is not recognised after install on Windows | The global npm prefix is not on PATH. Run `npm config get prefix`, add that folder to PATH and open a new terminal. |
+| `doctor` shows `[fail] key source` or `[fail] secret backend` | No key is reachable. Unlock or start the OS keyring, or create a key file with `alexactl session keygen --out <file>` and set `ALEXACTL_SESSION_KEY_FILE`. Over SSH, in a container or in a scheduled task there is often no keyring. |
+| `session.enc` exists but decrypting fails with a key mismatch | The active key source is not the one that wrote the file. Check for a stale `ALEXACTL_SESSION_KEY`, or restore the right key file or keyring entry. The file is not touched. Run `alexactl login` to replace it only if the key is truly gone. |
+| `Failed to run pass: spawn pass ENOENT` or `pass` not found | You use the legacy `pass` store and `pass` is not installed or not on PATH. Install it as above, or move to the file store with `alexactl session migrate`. `doctor` shows this as a failed `session present` line. |
+| `pass` says the store is not initialised or `gpg: decryption failed: No secret key` | Legacy store only. Run the GPG key and `pass init` steps above, and confirm `pass ls` works in the same shell. |
+| `gpg: public key decryption failed` or `Inappropriate ioctl for device` over SSH, in a container or without a desktop | Legacy store only. gpg-agent has no usable pinentry. Run `export GPG_TTY=$(tty)`, then `gpgconf --kill gpg-agent`. Install a terminal pinentry (`pinentry-curses`, or `pinentry-tty`) and set `pinentry-program` in `~/.gnupg/gpg-agent.conf`. For unattended use, the file store with a key file avoids GPG entirely. |
 | `doctor` says `node version` fails, or syntax errors on start | Node is older than 22.18. Check `node --version` and upgrade. |
-| Login URL does not load, or the proxy cannot bind port 3350 | Another process uses the port or a firewall blocks it. Open the port on the local firewall, or set `proxyPort` or `ALEXACTL_PROXY_PORT` to a free one. Set `proxyOwnIp` if the printed address is not reachable from your browser. In WSL2, use an address your Windows browser can reach. |
+| Login URL does not load, or the proxy cannot bind port 3350 | Another process uses the port or a firewall blocks it. Set `proxyPort` or `ALEXACTL_PROXY_PORT` to a free one. Open exactly the URL that login prints, same host and port, and not `localhost`. To reach it from another device use `--lan` or an SSH forward, see [login.md](login.md). |

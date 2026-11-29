@@ -1,6 +1,6 @@
 # Architecture, as built
 
-alexactl is a short-lived CLI process. It loads config, opens a session stored in `pass`, builds a gateway, runs one command against it, and exits. All Amazon access goes through one interface, `AlexaGateway`, wrapped in policy decorators. Commands never see alexa-remote2, HTTP, or Amazon response shapes.
+alexactl is a short-lived CLI process. It loads config, opens a stored session (an encrypted file, or the legacy `pass` entry), builds a gateway, runs one command against it, and exits. All Amazon access goes through one interface, `AlexaGateway`, wrapped in policy decorators. Commands never see alexa-remote2, HTTP, or Amazon response shapes.
 
 ## Layers
 
@@ -9,8 +9,8 @@ src/index.ts               thin entry with shebang, calls main(process.argv) fro
 src/cli/                   commander wiring, commands, renderer
 src/domain/                pure rules (no I/O)
 src/gateway/               facade composition, decorators, adapters, wire schemas
-src/session/               pass client, session store, login proxy
-src/utils/                 types, errors, config, logging
+src/session/               secret stores, key providers, session store, login proxy
+src/utils/                 types, errors, config, paths, private file helpers, logging
 src/testing/               fake gateway and stateful fake remote (test helpers)
 src/types/                 declare module shim for alexa-cookie2
 ```
@@ -139,20 +139,38 @@ All errors extend `AlexaError`, which carries `code`, `exitCode`, `cause` and an
 
 ## Session and auth flow
 
-The session is a JSON document in the `pass` entry named by `passEntryName` (default `alexactl/session`): the alexa-cookie2 registration data (`cookie`, `localCookie`, `csrf`, `refreshToken` and more) plus `capturedAt` and `region`. `session/pass.ts` runs the `pass` CLI with `spawn`, no shell. The secret goes to `pass insert -m -f` over stdin and comes back from `pass show` over stdout, never through argv or the environment.
+The session is a JSON document: the alexa-cookie2 registration data (`cookie`, `localCookie`, `csrf`, `refreshToken` and more) plus `capturedAt` and `region`. `SessionStore` (`sessionStore.ts`) turns it into a string and hands that to a `SecretStore`, a small port with `probe`, `get` and `set` and no `remove`. Two implementations exist. Which one a run uses is decided once per process by `selectSessionStore`, behind a lazy wrapper so `ProgramDeps.createSessionStore` stays synchronous and doctor, login and the gateway all see the same backend.
+
+`src/session/` holds:
+
+| File | Role |
+|---|---|
+| `secretStore.ts` | The `SecretStore` interface and the `Probe` and `BackendId` types. |
+| `passSecretStore.ts`, `pass.ts` | The legacy backend. `pass.ts` runs the `pass` CLI with `spawn`, no shell. The secret goes to `pass insert -m -f` over stdin and comes back from `pass show` over stdout, never through argv or the environment. The stored text is pretty printed JSON, unchanged from earlier versions. Refused on Windows. |
+| `fileSecretStore.ts` | The default backend. Writes `session.enc` in the config directory as a compact JSON envelope (`v`, `alg`, `kid`, `iv`, `tag`, `ct`), AES-256-GCM with a fresh IV per write, written atomically through `utils/atomicFs.ts` (unique temp file, rename, retries on Windows). The format version, algorithm and key id are bound into the authentication data. Saves in one process are queued. |
+| `keyProvider.ts` | Where the 32 byte key comes from: `ALEXACTL_SESSION_KEY`, then the file in `ALEXACTL_SESSION_KEY_FILE`, then the OS keyring (service `alexactl`) through `@napi-rs/keyring`, imported lazily. `getKey` returns null only when no entry exists, and any other failure throws. `getOrCreateKey` creates and reads back, and is reachable only from the file store's `set`, `session migrate` and nothing else, so a dry run never creates a key. |
+| `selectStore.ts`, `lazySessionStore.ts` | Backend selection and its memo. |
+| `sessionStore.ts` | `SessionStore` on top of a `SecretStore`, with the region and capture time. |
+| `authProxy.ts` | The login proxy, including the address rules. |
+
+Selection with `secretBackend: auto`: an existing `session.enc` wins, then an existing `pass` entry (not on Windows), then `pass` when `ALEXACTL_PASS_ENTRY_NAME` is set in the environment and the `pass` command answers, and otherwise a new install uses the file store if a key source works, or fails with a list of options. `pass` and `file` set explicitly never fall back. Probes never decrypt and are limited to 5 seconds, real `pass` and keyring calls have no timeout because a pinentry or unlock dialog needs a human, and the CLI entry exits explicitly so a hung native call cannot keep the process alive.
+
+Config and data paths come from `src/utils/paths.ts` (`resolvePaths`), which takes the platform, environment and home directory as inputs so every OS can be tested on any host. Files that hold private data are written through `src/utils/privateFs.ts`.
 
 Login (`alexactl login`):
 
-1. `listLanAddresses` picks the first non-internal IPv4 address, or `proxyOwnIp` if set, or 127.0.0.1.
-2. `startLoginProxy` runs alexa-cookie2 with `proxyOnly: true` and `setupProxy: true`, bound to `0.0.0.0` on `proxyPort`. It never receives an email or password option.
+1. `resolveLoginAddress` picks the one address the proxy uses: `127.0.0.1` by default, or with `--lan` the configured `proxyOwnIp` (which must belong to this host) or else the first non internal, non link local IPv4 address. The same string is used to bind and as the Host identity, because alexa-cookie2 compares the browser's Host header with `<proxyOwnIp>:<proxyPort>` by strict string equality.
+2. `startLoginProxy` runs alexa-cookie2 with `proxyOnly: true` and `setupProxy: true`, bound to that one address on `proxyPort`, never `0.0.0.0`. A listen error (port in use, address not available) rejects with a message. It never receives an email or password option.
 3. The command prints `http://<ip>:<port>/`. The human signs in in their own browser. The tool never sees the credentials.
-4. On a result with a `csrf`, the proxy stops, the result is saved with `region`, and the command prints the capture time. A CAPTCHA error stops the proxy and fails with an explanation. It is never solved or bypassed.
+4. On a result with a `csrf`, the proxy stops, the result is saved with `region` through the session store, and the command prints the capture time. A CAPTCHA error stops the proxy and fails with an explanation. It is never solved or bypassed.
+
+`alexactl session migrate` and `alexactl session keygen` (`src/cli/commands/session.ts`) work on the stores and key files directly. They are local commands and never construct a gateway.
 
 Connect (every gateway command):
 
 1. `store.load()`; no entry is `AuthExpiredError`. A session whose `region` differs from the active region is a `ConfigError` with a hint. A session without a region logs a warning.
 2. alexa-remote2 `init` with `formerRegistrationData`, the region bundle, `userAgent`, `apiUserAgentPostfix`, `useWsMqtt: false` and a 12 hour cookie refresh interval.
-3. On a `cookie` event, the refreshed registration data is saved back to `pass`, keeping the recorded region. This happens unless `persistSession` is false. Saves are tracked and awaited by `flushSession()` before exit, and a failed save becomes an `AlexaError` with a hint.
+3. On a `cookie` event, the refreshed registration data is saved back to the active store, keeping the recorded region. This happens unless `persistSession` is false. Saves are tracked and awaited by `flushSession()` before exit, and a failed save becomes an `AlexaError` with a hint.
 
 `persistSession` is false for `--dry-run`, and for a write command given no `--yes`. A read-only command may persist a refreshed cookie.
 

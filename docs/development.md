@@ -62,6 +62,22 @@ Helpers:
 
 Tests never touch the network, a real Alexa account, or `pass`. Fake timers or an injected `sleep` drive the rate limiter, retry and delayed verification.
 
+## Cross-platform code and tests
+
+The suite runs on Linux, macOS and Windows (see the matrix below), so code and tests must not assume POSIX.
+
+- Write files that hold private data through `src/utils/privateFs.ts`: `ensurePrivateDir` (0700), `writePrivateFile` (0600, `exclusive: true` refuses an existing file) and `appendPrivateLine`. The mode arguments are no-ops on Windows. `writeFileAtomic` in `src/utils/atomicFs.ts` writes through a unique temp file and rename, retries the rename on Windows, and takes injectable `fs`, `sleep` and `platform` so tests never wait real time.
+- Build paths with `resolvePaths` in `src/utils/paths.ts`, not by joining `~/.config` by hand. It takes `platform`, `env` and `home` as inputs and uses `path.win32` or `path.posix`, so a Linux host can test the Windows layout.
+- Assert file modes with `expectPrivateMode(path, "file" | "dir")` from `src/testing/fsAssert.ts` (excluded from the build). On POSIX it checks 0600 or 0700 exactly. On Windows it checks only that the path exists, is the right kind and is not a symlink. Do not write raw `mode & 0o777` assertions.
+- Gate a test that needs a real POSIX behaviour with the idiom `const posixOnly = process.platform === "win32" ? test.skip : test;`, and say why in a comment. Prefer an injected `platform` over gating, so the Windows branch is covered everywhere.
+- Do not hard code `/` in expectations on paths, and compare temp paths with care: Windows runners may report short names (`RUNNER~1`). Remove temp dirs with `{ recursive: true, force: true, maxRetries: 3 }`.
+- Keyring tests must never load the real native module by default. Inject the module with the `load` option of `keyringProvider` (`load: async () => fake`), and assert on the options the fake received. The one test that uses the real `@napi-rs/keyring` is gated: `const realKeyring = process.env["ALEXACTL_TEST_KEYRING"] ? test : test.skip;`. Set `ALEXACTL_TEST_KEYRING=1` only where an unlocked OS keyring exists. CI turns it on for Windows only after it has passed there, and never on Linux.
+- Any test that handles a key or a session uses sentinel values and asserts that they never appear in a thrown message, a report or stderr.
+
+### CI matrix
+
+`ci.yml` runs the gates on `ubuntu-latest`, `macos-latest` and `windows-latest` with Node 22 and 24, six cells, named `Gates (<os>, Node <version>)`. Typecheck, lint and format check run on ubuntu only, tests and build run on all six, and each cell smoke tests `node dist/index.js --version` and the packed tarball. The macOS and Windows cells are `continue-on-error` until they have passed twice in a row, so read their logs rather than the icon. See [releasing.md](releasing.md).
+
 ## Conventions
 
 - One composition root: `createGateway`. Commands receive a gateway and a renderer and return data. They never import alexa-remote2.

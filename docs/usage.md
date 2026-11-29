@@ -4,7 +4,7 @@ alexactl manages an Amazon Alexa account from the command line: Echo and smart h
 
 ## Requirements
 
-Node 22.18 or newer, the `pass` password manager on your PATH, and an installed or built copy of alexactl. See [install.md](install.md).
+Node 22.18 or newer and an installed or built copy of alexactl, on Windows 11, macOS or Linux. The session is stored encrypted, with its key in the OS keyring or supplied by you. The `pass` password manager is optional and only for the legacy store. See [install.md](install.md).
 
 ## Login
 
@@ -13,7 +13,20 @@ alexactl login
 alexactl login check
 ```
 
-`login` starts a local proxy, prints a URL, and stores the session in `pass` after you sign in to Amazon in a browser. `login check` reports whether a session exists without printing it. The full flow, region handling, refresh, CAPTCHA behaviour and troubleshooting are in [login.md](login.md).
+`login` starts a local proxy on `127.0.0.1`, prints the URL to open, and stores the session after you sign in to Amazon in a browser. `login --lan` listens on one LAN address instead, so you can sign in from another device, over plain HTTP. `login check` reports whether a session exists without printing it. The full flow, the exact URL rule, region handling, refresh, CAPTCHA behaviour and troubleshooting are in [login.md](login.md).
+
+| Flag | Meaning |
+|---|---|
+| `--lan` | Bind and print one LAN IPv4 address (`proxyOwnIp` if set and local, else the first non loopback, non link local address) instead of `127.0.0.1`. Never `0.0.0.0`. Prints a cleartext warning. Needed whenever `proxyOwnIp` is not a loopback address. |
+
+### Session commands
+
+These work on the session store and key files only. They never call Amazon and never construct a gateway.
+
+| Command | Behavior |
+|---|---|
+| `session migrate [--overwrite] [--remove-source --confirm <entry>] [--yes]` | Copies the session from the legacy `pass` entry to the encrypted file store. A dry run without `--yes` prints the plan and creates no key and no file. With `--yes` it creates or reads the key first, writes `session.enc`, reads it back and compares it, and leaves the `pass` entry alone. It refuses to replace an existing `session.enc` without `--overwrite`. `--remove-source` then runs `pass rm -f` on the old entry, and is refused unless `--confirm` repeats the exact entry name, even with `--yes`. One way only. On Windows it fails with `There is no pass session to migrate on Windows.` |
+| `session keygen --out <file>` | Writes 32 random bytes as base64 to a new file (mode 0600 on Linux and macOS) for `ALEXACTL_SESSION_KEY_FILE`. `--out` is required. Refuses to overwrite. Prints the path and the variable to set, never the key. |
 
 ## Global flags
 
@@ -96,7 +109,7 @@ alexactl doctor
 alexactl doctor --online
 ```
 
-Offline checks (always): config loads, the User-Agent values, Node version, the experimental command list, `pass` answers, a session is present, its age (informational, age alone does not mean expired), and its region matches. `--online` additionally connects with the stored session and runs three read-only probes, validating each response against the zod wire schemas: inventory (`getDevices` plus `getSmarthomeDevicesV2`), groups, routines. Statuses: `ok`, `warn`, `fail`, `skipped`, `drift` (response no longer matches the schema), `auth`, `rejected` (retired endpoint or ambiguous 403) and `error`. The command exits 1 if any check is not ok, warn or skipped. Doctor never calls a write.
+Offline checks (always): config loads, platform and config directory, the User-Agent values, Node version, the experimental command list, which secret backend is in use and where it is, where its key comes from (file backend), a session is present, its age (informational, age alone does not mean expired), and its region matches. Doctor never prints the key or the session. `--online` additionally connects with the stored session and runs three read-only probes, validating each response against the zod wire schemas: inventory (`getDevices` plus `getSmarthomeDevicesV2`), groups, routines. Statuses: `ok`, `warn`, `fail`, `skipped`, `drift` (response no longer matches the schema), `auth`, `rejected` (retired endpoint or ambiguous 403) and `error`. The command exits 1 if any check is not ok, warn or skipped. Doctor never calls a write.
 
 ## Snapshots
 
@@ -112,7 +125,15 @@ For group, device, routine and alarm writes that carry a verifier, the result is
 
 ## Config file
 
-Path: `~/.config/alexactl/config.json`, or `$ALEXACTL_CONFIG_DIR/config.json`. The same directory holds `snapshots/` and `audit.jsonl`. A missing file is fine. Unknown keys fail on purpose (typo protection). The file must contain a JSON object.
+Path, by OS:
+
+| OS | Config directory |
+|---|---|
+| Linux | `~/.config/alexactl` |
+| macOS | `~/.config/alexactl` |
+| Windows | `%LOCALAPPDATA%\alexactl` (falls back to `<home>\AppData\Local\alexactl` if `LOCALAPPDATA` is unset or not absolute) |
+
+`ALEXACTL_CONFIG_DIR` overrides all of them and must be an absolute path; a relative value is a `ConfigError` (`ALEXACTL_CONFIG_DIR must be an absolute path, got "<value>".`). `XDG_CONFIG_HOME` is not read. The config file is `config.json` in that directory, and the same directory holds `snapshots/`, `audit.jsonl` and `session.enc`. A missing file is fine. Unknown keys fail on purpose (typo protection). The file must contain a JSON object.
 
 Precedence, lowest to highest: built-in defaults, region bundle, config file, environment, command-line flags.
 
@@ -121,8 +142,9 @@ Precedence, lowest to highest: built-in defaults, region bundle, config file, en
 | `region` | `amazon.co.uk` | `ALEXACTL_REGION` | Also `--region`. Must be `amazon.co.uk`, `amazon.ie` or `amazon.com`. |
 | `amazonPage`, `baseAmazonPage`, `alexaServiceHost`, `acceptLanguage`, `amazonPageProxyLanguage` | from the region bundle | none | Set together by the region. `amazon.ie` uses the `alexa.amazon.co.uk` service host. Override only if you know why. |
 | `proxyPort` | 3350 | `ALEXACTL_PROXY_PORT` | Login proxy port, 1 to 65535. |
-| `proxyOwnIp` | `null` | `ALEXACTL_PROXY_OWN_IP` | Address printed in the login URL. Default is the first LAN IPv4. |
-| `passEntryName` | `alexactl/session` | `ALEXACTL_PASS_ENTRY_NAME` | The `pass` entry holding the session. |
+| `proxyOwnIp` | `null` | `ALEXACTL_PROXY_OWN_IP` | Address the login proxy uses and prints. Unset means `127.0.0.1`. Must be an IPv4 literal. A non loopback value needs `--lan` and must belong to this host. With `--lan` and no value, the first non loopback, non link local IPv4 address. The browser must type exactly this host and port. |
+| `secretBackend` | `auto` | `ALEXACTL_SECRET_BACKEND` | `auto`, `file` or `pass`. `auto` uses an existing `session.enc`, then an existing `pass` entry (Linux and macOS), then `pass` if `ALEXACTL_PASS_ENTRY_NAME` is set and `pass` answers, else the file store. `file` and `pass` never fall back. |
+| `passEntryName` | `alexactl/session` | `ALEXACTL_PASS_ENTRY_NAME` | The `pass` entry for the legacy store. Setting it explicitly through `ALEXACTL_PASS_ENTRY_NAME` (a value in `config.json` does not count) also makes `auto` choose `pass` for a first login when the `pass` command answers, even if the entry does not exist yet. |
 | `deviceAppName` | `alexactl` | none | Name the login registers for the device. |
 | `minRequestIntervalMs` | 600 | `ALEXACTL_MIN_REQUEST_INTERVAL_MS` | Minimum gap between Amazon calls. Floor 100, so a typo cannot disable throttling. |
 | `userAgent` | `Agent/alexactl` | `ALEXACTL_USER_AGENT` | Used for the login flow. |
@@ -131,6 +153,14 @@ Precedence, lowest to highest: built-in defaults, region bundle, config file, en
 | `retryAttempts` | 3 | none | Read retries, 1 to 10. |
 | `retryBaseMs` | 500 | none | Backoff base for read retries. |
 | `verifyDelayMs` | 3000 | none | Wait before the second verification read. 0 skips the delay. |
+
+Environment variables with no config key:
+
+| Variable | Meaning |
+|---|---|
+| `ALEXACTL_CONFIG_DIR` | Absolute path that replaces the default config directory. A relative path is a `ConfigError`. |
+| `ALEXACTL_SESSION_KEY` | The session key itself, base64 of 32 bytes. Wins over the key file and the keyring. Visible to other processes of your user, so prefer the file variable. |
+| `ALEXACTL_SESSION_KEY_FILE` | Path of a file holding the same base64 key, made with `session keygen`. Used when `ALEXACTL_SESSION_KEY` is not set, and before the keyring. |
 
 Example:
 
@@ -171,7 +201,7 @@ alexactl login check
 alexactl inventory
 ```
 
-`doctor` runs offline checks first and tells you if `pass` or the Node version is the problem. `login` prints a URL; open it in a browser on the same network and sign in. `login check` confirms a session exists without printing it. `inventory` is the first command that talks to Amazon. Run `login` once and reuse the session, because each fresh login can register another device on the account.
+`doctor` runs offline checks first and tells you if the secret backend, its key or the Node version is the problem. `login` prints a URL; open exactly that URL in a browser on the same machine and sign in (use `login --lan` for another device). `login check` confirms a session exists without printing it. `inventory` is the first command that talks to Amazon. Run `login` once and reuse the session, because each fresh login can register another device on the account.
 
 ### Find a device id
 
@@ -277,7 +307,7 @@ alexactl doctor --online
 
 ### Snapshots and the audit log
 
-Snapshots and the audit log live in the config directory (`~/.config/alexactl`, or `$ALEXACTL_CONFIG_DIR`).
+Snapshots and the audit log live in the config directory (`~/.config/alexactl` on Linux and macOS, `%LOCALAPPDATA%\alexactl` on Windows, or `$ALEXACTL_CONFIG_DIR`). The examples below use the Linux and macOS path.
 
 ```
 ls ~/.config/alexactl/snapshots

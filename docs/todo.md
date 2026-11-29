@@ -35,7 +35,7 @@ State as of commit 9745cc2 on branch `ts-rewrite`, plus the documentation commit
 - [ ] Live test in the safe order from the safety review (docs/safety.md): read-only calls, then rename, then group create, update and delete on a throwaway, then `forgetEndpoint` on a throwaway device, routines last: each step needs the previous one clean, and the experimental commands cannot lose their label until they pass.
 - [ ] Verify the `Routines-Version` header (`3.0.264101`) and the sensitive keyword list against real routines: a stale header is the first suspect for "Input failed to validate", and the keyword scan may miss or over-match real actions.
 - [ ] Resolve the reachability source (a separate optional GraphQL query) and room data: reachability is `unknown` and room is empty for every smart home device, which weakens stale detection and the inventory view.
-- [ ] Harden the login proxy: bind to the chosen address instead of `0.0.0.0`, add a timeout (about 10 minutes), warn that the flow is HTTP on the LAN, and refuse to start if the port is taken: the password and OTP cross the LAN in cleartext today with no timeout.
+- [x] Login proxy bind: it now binds `127.0.0.1` by default, `--lan` binds the one printed address and warns about cleartext HTTP, and a taken port is a hard failure with a message. Still open: a timeout (about 10 minutes), since the proxy waits forever.
 - [ ] Extend the log redactor: add `refresh_token`, `access_token`, `Set-Cookie`, `Atna|` and `Atnr|` patterns, and pass top-level error output through it: the current key list is narrower than the safety review asked for.
 - [ ] Add a refresh-token paste login fallback: gives a way in when the proxy flow is blocked, without the tool ever handling a password.
 - [ ] Triage `npm audit` (21 moderate and low vulnerabilities reported): find out which are reachable from a CLI that talks to one host and which are dev-only.
@@ -43,6 +43,19 @@ State as of commit 9745cc2 on branch `ts-rewrite`, plus the documentation commit
 - [ ] Watch alexa-remote2 upgrades (issue 319, the phoenix 403 and the GraphQL migration), pin `alexa-remote2` and `alexa-cookie2` to exact versions, and prepare a drop-in GraphQL adapter for device state: the library is the one dependency Amazon can break without notice.
 - [ ] Decide on pushing to GitHub, private first: nothing is pushed yet and the repo has no remote policy. Pushing also starts the release workflow, which tags every branch push.
 - [ ] Run the new workflows on GitHub for the first time and fix what they turn up: `ci.yml` and `release.yml` were syntax checked and shellchecked offline only, and the pinned action majors (`checkout@v5`, `setup-node@v5`) were not checked against current releases. Also confirm the default branch is `main` and that Actions may write contents and packages.
-- [ ] Add native Windows and macOS support, following [plans/cross-platform.md](plans/cross-platform.md) (phases 0 to 5: CI matrix, portable file layer, paths, secret stores, login proxy, docs). The first step is to create the feature branch `cross-platform`. Research is in [research/cross-platform.md](research/cross-platform.md).
+- [x] Native Windows and macOS support, following [plans/cross-platform.md](plans/cross-platform.md): CI matrix, portable file layer, paths, encrypted file store with keyring or key file, loopback login proxy, docs. Written and tested offline only. Windows and macOS CI results and the manual checks below are still to come. Research is in [research/cross-platform.md](research/cross-platform.md).
+- [ ] Manual verification on real machines, each on a secondary Amazon account (full steps and expected results are in the manual checklist of [plans/cross-platform.md](plans/cross-platform.md)). Until each is answered, the matching doc statements stay UNVERIFIED:
+  - M1 to M3 (Windows, macOS): install the packed tarball, `doctor` shows backend `file` and a keyring key, `login` at `http://127.0.0.1:3350/` works with no firewall prompt, and `--lan` works only at the printed IP.
+  - M4 and M5 (macOS, Linux desktop): a locked keychain or Secret Service gives a clear error within about 6 seconds and the process exits. M5 asks whether other Node programs can read the keychain item without a prompt, which the safety threat table marks UNVERIFIED.
+  - M6 and M7 (Windows): the Credential Manager entry is a short key and `session.enc` is opaque, and deleting the entry gives a clear error with `session.enc` untouched.
+  - M8 and M9 (Windows, macOS): a harmless write leaves a snapshot and audit line under the config directory with colon free names, and PowerShell and cmd output is clean, with `--json` stdout parseable.
+  - M10 (Windows): `ALEXACTL_SESSION_KEY_FILE` from `session keygen` works with no Credential Manager use.
+  - M11 (Linux headless): the SSH forward with equal local ports works, and a different local port visibly misroutes.
+  - M12 and M16 (Linux with pass, WSL2 with pass): an existing entry works unchanged and its bytes are the same after a refresh.
+  - M13 (Windows): install from GitHub Packages with `%USERPROFILE%\.npmrc` under a user name with a space.
+  - M14 (Linux headless): with no keyring and no `pass`, `doctor` and `login` print the options and write nothing.
+  - M15 (Windows): note any antivirus block of the native keyring module.
+  - M17 (Linux with pass): `session migrate` dry run, `--yes`, then `--remove-source --confirm <entry> --yes`, then `doctor`.
+  - M18 (Linux): a stale `ALEXACTL_SESSION_KEY` over a keyring key makes `doctor` warn and the decrypt error names the key mismatch.
 - [ ] Decide cosmiconfig versus a hand-rolled loader: only an explicit path is loaded, so the library mostly adds weight (ADR risk R9 calls it the weakest decision).
 - [ ] Consider `recommendedTypeChecked` ESLint: the default set misses floating and misused promises, and a dropped `await` on a write path can silently skip or apply a call.

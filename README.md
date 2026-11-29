@@ -18,7 +18,7 @@ alexactl login
 alexactl inventory
 ```
 
-The package is on GitHub Packages and needs an `.npmrc` scope line, Node 22.18 or newer and `pass`. See [docs/install.md](docs/install.md).
+The package is on GitHub Packages and needs an `.npmrc` scope line and Node 22.18 or newer. It runs natively on Windows 11, macOS and Linux, and no longer needs `pass` or GPG. See [docs/install.md](docs/install.md).
 
 ## Risk
 
@@ -27,7 +27,7 @@ alexactl uses Amazon's private, undocumented Alexa web API, which Amazon can cha
 ## Documentation
 
 - [docs/README.md](docs/README.md): index of the docs and a status summary.
-- [docs/install.md](docs/install.md): requirements, GitHub Packages setup, building from source, GPG and pass setup, verifying and troubleshooting.
+- [docs/install.md](docs/install.md): requirements, GitHub Packages setup, Windows notes, session key sources, building from source, optional legacy pass setup, verifying and troubleshooting.
 - [docs/login.md](docs/login.md): the proxy login flow, region, refresh, CAPTCHA behaviour and troubleshooting.
 - [docs/usage.md](docs/usage.md): every command, flags, config, exit codes and worked examples.
 - [docs/architecture.md](docs/architecture.md): layers, the gateway, decorators, errors and the write path.
