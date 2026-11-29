@@ -23,10 +23,14 @@ async function harness(
       loadConfig({ env: {}, configFile: "/nonexistent/config.json", overrides }),
     createLogger: () => createLogger({ level: "silent" }),
     createSessionStore: () =>
-      createSessionStore(config.passEntryName, {
-        passShow: async () => passValue,
-        passInsertMultiline: async () => undefined,
-      }),
+      createSessionStore(
+        config.passEntryName,
+        {
+          passShow: async () => passValue,
+          passInsertMultiline: async () => undefined,
+        },
+        { platform: "linux" },
+      ),
     createGateway: async (_c, flags, _l, options) => {
       flagsSeen.push(flags);
       persistSeen.push(options.persistSession);

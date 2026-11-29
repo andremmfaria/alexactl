@@ -54,8 +54,9 @@ export class PassSecretStore implements SecretStore {
     if (!responds) return { available: false, detail: "the pass command is not available" };
     const env = this.deps.env ?? process.env;
     const home = this.deps.home ?? homedir();
-    const storeDir = env["PASSWORD_STORE_DIR"] || path.join(home, ".password-store");
-    const entryFile = path.join(storeDir, `${this.entryName}.gpg`);
+    // pass exists on Unix only (win32 is refused in the constructor), so these are always posix.
+    const storeDir = env["PASSWORD_STORE_DIR"] || path.posix.join(home, ".password-store");
+    const entryFile = path.posix.join(storeDir, `${this.entryName}.gpg`);
     const exists = (this.deps.fileExists ?? existsSync)(entryFile);
     return exists
       ? { available: true, detail: `pass entry ${this.entryName} exists` }

@@ -9,10 +9,14 @@ import { loadConfig } from "../../../utils/config.js";
 
 const render = createRenderer({ json: true, write: () => undefined });
 const storeWith = (value: string | null) =>
-  createSessionStore("alexactl/session", {
-    passShow: async () => value,
-    passInsertMultiline: async () => undefined,
-  });
+  createSessionStore(
+    "alexactl/session",
+    {
+      passShow: async () => value,
+      passInsertMultiline: async () => undefined,
+    },
+    { platform: "linux" },
+  );
 const okLib = (seen: Record<string, unknown>[] = []): AlexaCookie => ({
   generateAlexaCookie: (o, cb) => {
     seen.push(o);
@@ -46,10 +50,14 @@ test("login check reports a present session with only its capture time", async (
 
 test("login records the active region in the stored session", async () => {
   const saved: string[] = [];
-  const store = createSessionStore("alexactl/session", {
-    passShow: async () => null,
-    passInsertMultiline: async (_e, content) => void saved.push(content),
-  });
+  const store = createSessionStore(
+    "alexactl/session",
+    {
+      passShow: async () => null,
+      passInsertMultiline: async (_e, content) => void saved.push(content),
+    },
+    { platform: "linux" },
+  );
   const config = await loadConfig({
     env: {},
     configFile: "/nonexistent/config.json",

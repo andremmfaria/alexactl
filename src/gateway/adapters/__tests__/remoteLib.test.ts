@@ -358,10 +358,14 @@ test("deleteNotification finds by id, deletes the raw object, and errors when mi
 });
 
 test("connect: no stored session is AuthExpiredError", async () => {
-  const store = createSessionStore("alexactl/session", {
-    passShow: async () => null,
-    passInsertMultiline: async () => undefined,
-  });
+  const store = createSessionStore(
+    "alexactl/session",
+    {
+      passShow: async () => null,
+      passInsertMultiline: async () => undefined,
+    },
+    { platform: "linux" },
+  );
   const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
   const logger = createLogger({ level: "silent" });
   await expect(
@@ -370,10 +374,14 @@ test("connect: no stored session is AuthExpiredError", async () => {
 });
 
 test("connect: the Agent User-Agent postfix and login UA reach alexa-remote2 init", async () => {
-  const store = createSessionStore("alexactl/session", {
-    passShow: async () => JSON.stringify({ cookie: "c" }),
-    passInsertMultiline: async () => undefined,
-  });
+  const store = createSessionStore(
+    "alexactl/session",
+    {
+      passShow: async () => JSON.stringify({ cookie: "c" }),
+      passInsertMultiline: async () => undefined,
+    },
+    { platform: "linux" },
+  );
   const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
   let seen: Record<string, unknown> = {};
   class Spy {
@@ -400,10 +408,14 @@ test("connect: the Agent User-Agent postfix and login UA reach alexa-remote2 ini
 
 test("connect: init error is AuthExpiredError and a cookie refresh is persisted", async () => {
   const saved: string[] = [];
-  const store = createSessionStore("alexactl/session", {
-    passShow: async () => JSON.stringify({ cookie: "c" }),
-    passInsertMultiline: async (_e, content) => void saved.push(content),
-  });
+  const store = createSessionStore(
+    "alexactl/session",
+    {
+      passShow: async () => JSON.stringify({ cookie: "c" }),
+      passInsertMultiline: async (_e, content) => void saved.push(content),
+    },
+    { platform: "linux" },
+  );
   const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
   const logger = createLogger({ level: "silent" });
 
@@ -452,10 +464,14 @@ const storeFor = (
   stored: object,
   insert: (e: string, c: string) => Promise<void> = async () => undefined,
 ) =>
-  createSessionStore("alexactl/session", {
-    passShow: async () => JSON.stringify(stored),
-    passInsertMultiline: insert,
-  });
+  createSessionStore(
+    "alexactl/session",
+    {
+      passShow: async () => JSON.stringify(stored),
+      passInsertMultiline: insert,
+    },
+    { platform: "linux" },
+  );
 
 test("connect refuses a session captured for another region", async () => {
   const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });

@@ -24,13 +24,17 @@ import { nodeVersionOk, runDoctor, type DoctorContext } from "../doctor.js";
 const render = createRenderer({ json: true, write: () => undefined });
 const config = () => loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
 const store = (value: string | null | Error) =>
-  createSessionStore("alexactl/session", {
-    passShow: async () => {
-      if (value instanceof Error) throw value;
-      return value;
+  createSessionStore(
+    "alexactl/session",
+    {
+      passShow: async () => {
+        if (value instanceof Error) throw value;
+        return value;
+      },
+      passInsertMultiline: async () => undefined,
     },
-    passInsertMultiline: async () => undefined,
-  });
+    { platform: "linux" },
+  );
 const status = (r: Awaited<ReturnType<typeof runDoctor>>, name: string) =>
   r.checks.find((c) => c.name.startsWith(name))?.status;
 
@@ -195,7 +199,11 @@ let dir: string;
 let paths: Paths;
 beforeEach(() => {
   dir = mkdtempSync(path.join(os.tmpdir(), "alexactl-doctor-"));
-  paths = resolvePaths({ env: { ALEXACTL_CONFIG_DIR: dir }, platform: "linux", home: "/h" });
+  paths = resolvePaths({
+    env: { ALEXACTL_CONFIG_DIR: dir },
+    platform: process.platform,
+    home: "/h",
+  });
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }));
 

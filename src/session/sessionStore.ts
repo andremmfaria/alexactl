@@ -1,6 +1,6 @@
 import { AuthExpiredError } from "../utils/errors.js";
 import { passClient, type PassClient } from "./pass.js";
-import { PassSecretStore } from "./passSecretStore.js";
+import { PassSecretStore, type PassSecretStoreDeps } from "./passSecretStore.js";
 import type { SecretStore } from "./secretStore.js";
 
 // Mirrors alexa-cookie2's "formerRegistrationData" plus a capturedAt timestamp added here.
@@ -54,6 +54,7 @@ export function createSessionStoreFrom(
 export function createSessionStore(
   passEntryName: string,
   pass: PassClient = passClient,
+  deps: PassSecretStoreDeps = {},
 ): SessionStore {
-  return createSessionStoreFrom(new PassSecretStore(passEntryName, pass));
+  return createSessionStoreFrom(new PassSecretStore(passEntryName, pass, deps));
 }
