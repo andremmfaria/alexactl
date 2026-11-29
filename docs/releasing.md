@@ -45,7 +45,7 @@ Runs only when the ref is `refs/heads/main`, after both the tag job (`Tag the pu
 2. `npm view @andremmfaria/alexactl@<version>`. If the version is already published, the publish step is skipped.
 3. `npm publish` with `GITHUB_TOKEN` as `NODE_AUTH_TOKEN`. `prepublishOnly` runs typecheck, lint, test and build first, so a red gate blocks the upload. Permissions are `packages: write` and `contents: write`.
 4. `gh release create <tag> --verify-tag --generate-notes`, unless a release for that tag already exists.
-5. Download the `packages-*` artifacts of the `CI` job (same run), check there are two `.deb` and two `.rpm` for the version, write `sha256sums.txt` and run `gh release upload <tag> --clobber` for them. This step runs on every pass, including a re-run where the release already exists, and only touches the release of the current tag. Releases of older versions are never modified.
+5. Download the `packages-*` artifacts of the `CI` job (same run), check there are two `.deb` and two `.rpm` for the version, write `sha256sums.txt` and run `gh release upload <tag> --clobber` for them. This step runs on every pass, including a re-run where the release already exists, and only when the tag points at the pushed commit, so a push that leaves the version unchanged never modifies an older release (the check is `git rev-list -n1 <tag>` against the run's commit). Releases of older versions are never modified.
 
 If `npm view` fails for a reason other than "not found" (for example a network error), the job treats the version as unpublished and `npm publish` then fails loudly with a conflict if it was in fact published. Nothing is overwritten either way, because GitHub Packages does not allow republishing a version.
 

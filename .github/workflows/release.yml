@@ -151,6 +151,14 @@ jobs:
           TAG: ${{ needs.tag.outputs.tag }}
           VERSION: ${{ needs.tag.outputs.version }}
         run: |
+          # Only the release of the tag this commit created. Later pushes that leave the version
+          # unchanged (tag stays on an older commit) must not touch an already published release.
+          git fetch --depth=1 origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          tag_sha="$(git rev-list -n1 "${TAG}")"
+          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
+            echo "Tag ${TAG} points at ${tag_sha}, not ${GITHUB_SHA}; leaving release ${TAG} alone."
+            exit 0
+          fi
           cd packages
           ls -l
           # Fail if a package for this version is missing (one deb and one rpm per architecture).
