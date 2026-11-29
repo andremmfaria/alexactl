@@ -103,3 +103,29 @@ test("invalid JSON message names the file location for a file store", async () =
     .catch((e: unknown) => e);
   expect((err as Error).message).toMatch(/file "\/tmp\/session\.enc" is not valid JSON/);
 });
+
+const SENTINEL = "SENTINEL-SESSION-TEXT-9f3a";
+
+test("invalid JSON from the pass store never puts stored text in the message", async () => {
+  const store = createSessionStore("e", {
+    passShow: async () => SENTINEL,
+    passInsertMultiline: async () => undefined,
+  });
+  const err = await store.load().catch((e: unknown) => e);
+  expect(err).toBeInstanceOf(AuthExpiredError);
+  expect((err as Error).message).toMatch(/not valid JSON/);
+  expect((err as Error).message).not.toContain(SENTINEL);
+  expect((err as Error).message).not.toMatch(/Unexpected|token/);
+});
+
+test("invalid JSON from the file store never puts stored text in the message", async () => {
+  const secret = memoryStore("file", "/tmp/session.enc");
+  secret.value = `{"a": "${SENTINEL}" nope`;
+  const err = await createSessionStoreFrom(secret, { compact: true })
+    .load()
+    .catch((e: unknown) => e);
+  expect(err).toBeInstanceOf(AuthExpiredError);
+  expect((err as Error).message).not.toContain(SENTINEL);
+  expect((err as Error).message).not.toMatch(/Unexpected|token|position/);
+  expect((err as Error).cause).toBeInstanceOf(SyntaxError);
+});

@@ -34,9 +34,11 @@ export function createSessionStoreFrom(
       try {
         return JSON.parse(raw) as Session;
       } catch (err) {
+        // JSON.parse messages quote a snippet of the input, which is session text, so the message
+        // stays static and the parse error only travels as the cause (nothing prints causes).
         throw new AuthExpiredError(
           `Stored session at ${where} "${secret.location}" is not valid JSON. ` +
-            `Re-run "alexactl login" to recapture it. (${(err as Error).message})`,
+            'Re-run "alexactl login" to recapture it.',
           err,
         );
       }
