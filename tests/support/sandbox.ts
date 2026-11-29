@@ -11,6 +11,7 @@ const distDir = path.join(repoRoot, "dist");
 const cliEntry = path.join(distDir, "index.js");
 const preload = path.join(repoRoot, "tests", "support", "networkMock.mjs");
 const seeder = path.join(repoRoot, "tests", "support", "seedSession.mjs");
+const reader = path.join(repoRoot, "tests", "support", "readSession.mjs");
 
 const TIMEOUT_MS = 60_000;
 
@@ -42,6 +43,8 @@ export interface Sandbox {
   // Asserts the run sent nothing that could change an account: only GETs, the alexa-cookie2 token
   // refresh, and GraphQL POSTs that are queries (the read routes use POST for GraphQL).
   expectReadOnly(run: CliRun): void;
+  // Decrypts session.enc through the built FileSecretStore and returns the stored session.
+  readSession(): Promise<Record<string, unknown>>;
 }
 
 function childEnv(sandboxDir: string, extra: Record<string, string | undefined>) {
@@ -99,6 +102,8 @@ export interface SandboxOptions {
   seed?: boolean;
   // Create the key file but store no session.
   keyOnly?: boolean;
+  // Replaces the seeded session (default: seedSession()).
+  session?: Record<string, unknown>;
 }
 
 function requireBuild(): void {
@@ -146,6 +151,14 @@ export async function withSandbox(
         expect(run.stderr).not.toContain(secret);
       }
     },
+    async readSession() {
+      const read = await exec(process.execPath, [reader, distDir, configDir, keyFile], {
+        env: childEnv(dir, {}),
+        cwd: dir,
+      });
+      expect(read.code).toBe(0);
+      return JSON.parse(read.stdout) as Record<string, unknown>;
+    },
     expectReadOnly(run) {
       expect(run.requests.filter((r) => r.kind === "write")).toEqual([]);
       for (const r of run.requests) {
@@ -166,7 +179,7 @@ export async function withSandbox(
     if (seed) {
       const seeded = await exec(
         process.execPath,
-        [seeder, distDir, configDir, keyFile, JSON.stringify(seedSession())],
+        [seeder, distDir, configDir, keyFile, JSON.stringify(options.session ?? seedSession())],
         { env: childEnv(dir, {}), cwd: dir },
       );
       expect(seeded.stderr).toBe("");
