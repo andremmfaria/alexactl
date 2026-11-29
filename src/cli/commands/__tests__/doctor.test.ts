@@ -306,11 +306,18 @@ test("a key file inside the config dir and readable by others warns twice", asyn
   const keyFile = path.join(dir, "key.txt");
   writeFileSync(keyFile, SENTINEL_KEY_B64);
   const report = await runDoctor(
-    await fileCtx({ ALEXACTL_SESSION_KEY_FILE: keyFile }, { keyFileMode: () => 0o644 }),
+    // The real temp dir has host-style separators, so the host platform picks the path flavour.
+    await fileCtx(
+      { ALEXACTL_SESSION_KEY_FILE: keyFile },
+      { keyFileMode: () => 0o644, platform: process.platform },
+    ),
   );
   expect(status(report, "key source")).toBe("warn");
   expect(detail(report, "key source")).toMatch(/inside the config dir/);
-  expect(detail(report, "key source")).toMatch(/readable by group or others/);
+  // The mode check is skipped on win32, where POSIX mode bits do not exist.
+  if (process.platform !== "win32") {
+    expect(detail(report, "key source")).toMatch(/readable by group or others/);
+  }
   expect(JSON.stringify(report)).not.toContain(SENTINEL_KEY_B64);
   expect(report.ok).toBe(true);
 });

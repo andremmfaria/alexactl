@@ -243,7 +243,8 @@ test("keygen writes a 32 byte base64 key, prints only the path and the variable,
     expect(parseKey(text, "test")).toHaveLength(32);
     expect(result).toEqual({ created: true, path: keyFile, env: "ALEXACTL_SESSION_KEY_FILE" });
     const shown = out.join("") + err.join("");
-    expect(shown).toContain(keyFile);
+    // The renderer prints JSON, which escapes the backslashes of a Windows path.
+    expect(shown).toContain(JSON.stringify(keyFile).slice(1, -1));
     expect(shown).toContain("ALEXACTL_SESSION_KEY_FILE");
     expect(shown).not.toContain(text.trim());
   } finally {
