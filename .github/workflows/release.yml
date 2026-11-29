@@ -1,0 +1,120 @@
+name: Release
+
+# Tag follows the version in package.json at the tip of each branch.
+# main: tag is "<version>". Any other branch: "<branch>-<version>" with "/" in the branch name replaced by "-".
+# An existing tag is never moved. Publishing to GitHub Packages happens on main only.
+
+on:
+  push:
+    branches:
+      - "**"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag the pushed commit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.compute.outputs.tag }}
+      version: ${{ steps.compute.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Compute tag from package.json and branch
+        id: compute
+        shell: bash
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$BRANCH" = "main" ]; then
+            tag="$version"
+          else
+            tag="${BRANCH//\//-}-${version}"
+          fi
+          if ! git check-ref-format "refs/tags/${tag}"; then
+            echo "::error::Computed tag '${tag}' is not a valid git ref name"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Branch '${BRANCH}' with version '${version}' maps to tag '${tag}'"
+
+      - name: Create the tag if it does not exist
+        shell: bash
+        env:
+          TAG: ${{ steps.compute.outputs.tag }}
+          SHA: ${{ github.sha }}
+        run: |
+          # ls-remote exits 0 when the ref exists and 2 when it does not.
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" > /dev/null; then
+            remote_sha="$(git ls-remote --tags origin "refs/tags/${TAG}^{}" "refs/tags/${TAG}" | tail -n1 | cut -f1)"
+            echo "Tag ${TAG} already exists (${remote_sha}); not moving it. Bump the version in package.json to get a new tag for ${SHA}."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${TAG}" -m "${TAG}" "${SHA}"
+          # No force: if another run created the tag in the meantime, fail instead of moving it.
+          git push origin "refs/tags/${TAG}"
+          echo "Created tag ${TAG} at ${SHA}"
+
+  publish:
+    name: Publish to GitHub Packages (main only)
+    needs: tag
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@andremmfaria"
+
+      - run: npm ci
+
+      - name: Check whether this version is already published
+        id: published
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          name="$(node -p "require('./package.json').name")"
+          if npm view "${name}@${VERSION}" version > /dev/null 2>&1; then
+            echo "${name}@${VERSION} is already published; skipping publish."
+            echo "already=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "${name}@${VERSION} is not published yet."
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # prepublishOnly runs typecheck, lint, test and build before the upload.
+      - name: Publish
+        if: steps.published.outputs.already == 'false'
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create the GitHub Release if missing
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.tag.outputs.tag }}
+        run: |
+          if gh release view "${TAG}" > /dev/null 2>&1; then
+            echo "Release ${TAG} already exists; leaving it alone."
+          else
+            gh release create "${TAG}" --verify-tag --title "${TAG}" --generate-notes
+          fi
