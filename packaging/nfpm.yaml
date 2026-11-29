@@ -13,14 +13,17 @@ description: |
 vendor: andremmfaria
 homepage: https://github.com/andremmfaria/alexactl
 license: MIT
+# pass is a hard dependency because the shipped /etc/alexactl/config.json selects it as the
+# secret backend. gnupg stays a recommendation (pass itself pulls in gpg).
 depends:
   - nodejs (>= 22.18)
+  - pass
 overrides:
   rpm:
     depends:
       - nodejs >= 22.18
+      - pass
 recommends:
-  - pass
   - gnupg
 contents:
   - src: build/pkg/dist
@@ -35,6 +38,13 @@ contents:
     dst: /usr/bin/alexactl
     file_info:
       mode: 0755
+  # System default config: selects the pass backend. A conffile (deb) and %config(noreplace) (rpm),
+  # so local edits survive upgrades. Users override it with ~/.config/alexactl/config.json.
+  - src: packaging/config.json
+    dst: /etc/alexactl/config.json
+    type: config|noreplace
+    file_info:
+      mode: 0644
   - src: LICENSE
     dst: /usr/share/doc/alexactl/LICENSE
   - src: README.md
