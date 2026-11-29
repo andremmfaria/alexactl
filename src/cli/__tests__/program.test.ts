@@ -63,7 +63,7 @@ test("the command surface is unchanged", async () => {
       .sort();
   expect(sub("groups")).toEqual(["create", "delete", "list", "set-members"]);
   expect(sub("routines")).toEqual(["delete", "edit", "export", "import", "list", "trigger"]);
-  expect(sub("session")).toEqual(["migrate"]);
+  expect(sub("session")).toEqual(["keygen", "migrate"]);
   expect(sub("settings")).toEqual(["alarms-timers", "announce", "dnd", "speak", "volume"]);
 });
 

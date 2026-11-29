@@ -252,6 +252,23 @@ export function buildProgram(deps: ProgramDeps): Command {
       },
     );
 
+  session
+    .command("keygen")
+    .description("Create a random session key file for headless hosts (never prints the key)")
+    .requiredOption("--out <file>", "where to write the key (0600, refuses to overwrite)")
+    .action(async (options: { out: string }) => {
+      const { config } = await setup();
+      sessionCmd.keygen(
+        {
+          config,
+          paths: deps.paths ?? resolvePaths(),
+          render: renderer(),
+          writeErr: (text) => deps.writeErr?.(text),
+        },
+        options.out,
+      );
+    });
+
   // doctor (no gateway unless --online: it must work with a missing or broken session)
   program
     .command("doctor")

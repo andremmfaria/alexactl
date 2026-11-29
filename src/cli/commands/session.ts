@@ -1,7 +1,14 @@
+import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
+import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { FileSecretStore } from "../../session/fileSecretStore.js";
-import { chooseKeyProvider, type KeyProvider } from "../../session/keyProvider.js";
+import {
+  ENV_KEY_FILE_VAR,
+  SESSION_KEY_BYTES,
+  chooseKeyProvider,
+  type KeyProvider,
+} from "../../session/keyProvider.js";
 import { passClient, passRemover, type PassClient, type PassRemover } from "../../session/pass.js";
 import type { AtomicFsDeps } from "../../utils/atomicFs.js";
 import type { Config } from "../../utils/config.js";
@@ -11,6 +18,7 @@ import {
   UsageError,
   VerificationFailedError,
 } from "../../utils/errors.js";
+import { ensurePrivateDir, writePrivateFile } from "../../utils/privateFs.js";
 import type { Paths } from "../../utils/paths.js";
 import type { Renderer } from "../render.js";
 
@@ -142,6 +150,45 @@ export async function migrateSession(
         ? "The pass entry was removed."
         : "The pass entry was kept; remove it later with --remove-source --confirm <entry> --yes.",
     );
+  });
+  return result;
+}
+export interface KeygenResult {
+  created: boolean;
+  path: string;
+  env: string;
+}
+
+// Writes a fresh random session key for headless hosts. The key goes only into the file (0600,
+// exclusive, never overwritten) and is never printed: the output names the path and the variable
+// to set.
+export function keygen(ctx: SessionCommandContext, out: string): KeygenResult {
+  const { paths, render, writeErr } = ctx;
+  const file = path.resolve(out);
+  const key = randomBytes(SESSION_KEY_BYTES);
+  try {
+    ensurePrivateDir(path.dirname(file));
+    writePrivateFile(file, `${key.toString("base64")}\n`, { exclusive: true });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "EEXIST") {
+      throw new ConfigError(`${file} already exists; keygen never overwrites a key file.`);
+    }
+    throw new ConfigError(`Could not write the key file ${file}.`, err);
+  } finally {
+    key.fill(0);
+  }
+  const rel = path.relative(paths.configDir, file);
+  if (rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel)) {
+    writeErr(
+      "alexactl: the key file is inside the config dir, so key and ciphertext would travel " +
+        "together (plaintext equivalent); keep it elsewhere\n",
+    );
+  }
+  const result: KeygenResult = { created: true, path: file, env: ENV_KEY_FILE_VAR };
+  render.print(result, (data, line) => {
+    line(`Wrote a new session key to ${data.path} (owner only).`);
+    line(`Use it with: export ${data.env}=${data.path}`);
+    line("The key is not shown. Anyone who can read this file can read your session file.");
   });
   return result;
 }

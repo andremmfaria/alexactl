@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { promises as nodeFs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,12 +8,13 @@ import type { KeyProvider } from "../../../session/keyProvider.js";
 import type { PassClient, PassRemover } from "../../../session/pass.js";
 import type { AtomicFsDeps } from "../../../utils/atomicFs.js";
 import { loadConfig, type Config } from "../../../utils/config.js";
+import { parseKey } from "../../../session/keyProvider.js";
 import { ConfigError, UsageError, VerificationFailedError } from "../../../utils/errors.js";
 import { createLogger } from "../../../utils/logging.js";
 import { resolvePaths, type Paths } from "../../../utils/paths.js";
 import { buildProgram, type ProgramDeps } from "../../program.js";
 import { createRenderer } from "../../render.js";
-import { migrateSession, type SessionCommandDeps } from "../session.js";
+import { keygen, migrateSession, type SessionCommandDeps } from "../session.js";
 
 const KEY = Buffer.alloc(32, 7);
 const SESSION = { cookie: "SENTINEL-COOKIE", region: "amazon.co.uk", refreshToken: "RT" };
@@ -226,4 +227,67 @@ test("session migrate through the program never constructs a gateway", async () 
   expect(gateways).toEqual([]);
   expect(existsSync(paths.sessionFile)).toBe(true);
   expect(JSON.parse(out.join(""))).toMatchObject({ applied: true });
+});
+const posixOnly = process.platform === "win32" ? test.skip : test;
+
+test("keygen writes a 32 byte base64 key, prints only the path and the variable, never the key", () => {
+  const keyFile = path.join(os.tmpdir(), `alexactl-keygen-${process.pid}-${Date.now()}.key`);
+  try {
+    const result = keygen(ctx(), keyFile);
+    const text = readFileSync(keyFile, "utf8");
+    expect(text.trim()).toHaveLength(44);
+    expect(parseKey(text, "test")).toHaveLength(32);
+    expect(result).toEqual({ created: true, path: keyFile, env: "ALEXACTL_SESSION_KEY_FILE" });
+    const shown = out.join("") + err.join("");
+    expect(shown).toContain(keyFile);
+    expect(shown).toContain("ALEXACTL_SESSION_KEY_FILE");
+    expect(shown).not.toContain(text.trim());
+  } finally {
+    rmSync(keyFile, { force: true });
+  }
+});
+
+test("keygen refuses to overwrite an existing file and leaves it untouched", () => {
+  const keyFile = path.join(dir, "elsewhere", "key.txt");
+  keygen(ctx(), keyFile);
+  const first = readFileSync(keyFile, "utf8");
+  expect(() => keygen(ctx(), keyFile)).toThrow(/already exists/);
+  expect(readFileSync(keyFile, "utf8")).toBe(first);
+});
+
+test("two keygen runs produce different keys", () => {
+  const a = path.join(dir, "elsewhere", "a.key");
+  const b = path.join(dir, "elsewhere", "b.key");
+  keygen(ctx(), a);
+  keygen(ctx(), b);
+  expect(readFileSync(a, "utf8")).not.toBe(readFileSync(b, "utf8"));
+});
+
+posixOnly("keygen creates the key file with mode 0600", () => {
+  const keyFile = path.join(dir, "elsewhere", "m.key");
+  keygen(ctx(), keyFile);
+  expect(statSync(keyFile).mode & 0o777).toBe(0o600);
+});
+
+test("keygen warns on stderr when the key file is inside the config dir", () => {
+  keygen(ctx(), path.join(dir, "inside.key"));
+  expect(err.join("")).toMatch(/inside the config dir/);
+});
+
+test("session keygen through the program never constructs a gateway or a session store", async () => {
+  const { program, gateways } = programWith({});
+  const keyFile = path.join(dir, "elsewhere", "p.key");
+  await program.parseAsync(["node", "alexactl", "--json", "session", "keygen", "--out", keyFile]);
+  expect(gateways).toEqual([]);
+  expect(existsSync(keyFile)).toBe(true);
+  expect(JSON.parse(out.join(""))).toMatchObject({ created: true, path: keyFile });
+  expect(out.join("") + err.join("")).not.toContain(readFileSync(keyFile, "utf8").trim());
+});
+
+test("session keygen declares --out as mandatory", () => {
+  const { program } = programWith({});
+  const keygenCmd = program.commands
+    .find((c) => c.name() === "session")!
+    .commands.find((c) => c.name() === "keygen")!;
+  expect(keygenCmd.options.find((o) => o.long === "--out")?.mandatory).toBe(true);
 });
