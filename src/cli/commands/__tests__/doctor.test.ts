@@ -392,3 +392,53 @@ test("on win32 doctor notes that permissions are not enforced and warns outside 
   expect(status(warn, "config dir")).toBe("warn");
   expect(detail(warn, "config dir")).toMatch(/outside your home directory/);
 });
+
+test("doctor warns when an existing session, snapshot dir or config dir is wider than 0600 or 0700", async () => {
+  await seedFile(SENTINEL_KEY);
+  const modes = new Map<string, number>([
+    [paths.configDir, 0o755],
+    [paths.snapshotsDir, 0o750],
+    [paths.sessionFile, 0o644],
+    [paths.auditFile, 0o600],
+  ]);
+  const report = await runDoctor(
+    await fileCtx(
+      { ALEXACTL_SESSION_KEY: SENTINEL_KEY_B64 },
+      { pathMode: (t) => modes.get(t) ?? null },
+    ),
+  );
+  expect(status(report, "permissions")).toBe("warn");
+  const text = detail(report, "permissions") ?? "";
+  expect(text).toContain(`${paths.configDir} is 755`);
+  expect(text).toContain(`${paths.snapshotsDir} is 750`);
+  expect(text).toContain(`${paths.sessionFile} is 644`);
+  expect(text).toMatch(/chmod 700 on this directory/);
+  expect(text).toMatch(/chmod 600 on this file/);
+  expect(text).not.toContain(paths.auditFile);
+  expect(report.ok).toBe(true);
+});
+
+test("doctor reports owner only permissions as ok and says nothing when no path exists", async () => {
+  const tight = new Map<string, number>([
+    [paths.configDir, 0o700],
+    [paths.sessionFile, 0o600],
+  ]);
+  const ok = await runDoctor(
+    await fileCtx(
+      { ALEXACTL_SESSION_KEY: SENTINEL_KEY_B64 },
+      { pathMode: (t) => tight.get(t) ?? null },
+    ),
+  );
+  expect(status(ok, "permissions")).toBe("ok");
+  const none = await runDoctor(
+    await fileCtx({ ALEXACTL_SESSION_KEY: SENTINEL_KEY_B64 }, { pathMode: () => null }),
+  );
+  expect(none.checks.some((c) => c.name === "permissions")).toBe(false);
+});
+
+test("doctor skips the permission check on win32", async () => {
+  const report = await runDoctor(
+    await ctx({ platform: "win32", pathMode: () => 0o777, home: "C:\\Users\\u" }),
+  );
+  expect(report.checks.some((c) => c.name === "permissions")).toBe(false);
+});

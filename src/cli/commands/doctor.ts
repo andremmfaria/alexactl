@@ -96,6 +96,8 @@ export interface DoctorContext {
   // True when the OS keyring already holds a session key (used to flag env shadowing it).
   keyringHasKey?: () => Promise<boolean>;
   keyFileMode?: (file: string) => number;
+  // Mode bits of an existing path, or null when it does not exist.
+  pathMode?: (target: string) => number | null;
 }
 
 const KEY_PROBE_TIMEOUT_MS = 5000;
@@ -171,8 +173,54 @@ function environmentChecks(ctx: DoctorContext): Check[] {
     });
   } else {
     checks.push({ name: "config dir", status: CheckStatus.Ok, detail: paths.configDir });
+    checks.push(...permissionChecks(ctx, paths));
   }
   return checks;
+}
+
+function statMode(target: string): number | null {
+  try {
+    return fs.statSync(target).mode;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw err;
+  }
+}
+
+// Modes are applied only when a file or directory is created, so ones that already existed can be
+// wider than 0600 and 0700. Report them; nothing is changed.
+function permissionChecks(ctx: DoctorContext, paths: Paths): Check[] {
+  const mode = ctx.pathMode ?? statMode;
+  const targets: Array<[string, string, string]> = [
+    [paths.configDir, "700", "directory"],
+    [paths.snapshotsDir, "700", "directory"],
+    [paths.sessionFile, "600", "file"],
+    [paths.auditFile, "600", "file"],
+  ];
+  const wide: string[] = [];
+  let present = 0;
+  for (const [target, want, kind] of targets) {
+    let bits: number | null;
+    try {
+      bits = mode(target);
+    } catch {
+      continue; // unreadable: not worth a failure, doctor must not crash on a stat error
+    }
+    if (bits === null) continue;
+    present++;
+    if ((bits & 0o077) !== 0) {
+      wide.push(
+        `${target} is ${(bits & 0o777).toString(8).padStart(3, "0")}, readable or writable by ` +
+          `group or others; run chmod ${want} on this ${kind}`,
+      );
+    }
+  }
+  if (present === 0) return [];
+  return [
+    wide.length > 0
+      ? { name: "permissions", status: CheckStatus.Warn, detail: wide.join("; ") }
+      : { name: "permissions", status: CheckStatus.Ok, detail: "owner only" },
+  ];
 }
 
 // File backend only. Never prints key material: names the source, a path, or a warning.
