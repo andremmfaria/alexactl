@@ -64,9 +64,18 @@ jobs:
           git push origin "refs/tags/${TAG}"
           echo "Created tag ${TAG} at ${SHA}"
 
+  # Runs the full CI matrix again so a version is never published while its gates are red.
+  # The windows and macos cells are non-blocking (continue-on-error), so they do not hold this back.
+  ci:
+    name: CI
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   publish:
     name: Publish to GitHub Packages (main only)
-    needs: tag
+    needs: [tag, ci]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
