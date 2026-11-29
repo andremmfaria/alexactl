@@ -133,7 +133,7 @@ export async function selectSessionStore(
     ((entry: string): SecretStore => new PassSecretStore(entry, passClient, { platform }));
   const makeKeys = deps.makeKeys ?? (() => chooseKeyProvider(env, paths.configDir));
 
-  const passSelection = (reason: string): StoreSelection => {
+  const passSelection = (reason: string, legacy = true): StoreSelection => {
     const secret = makePass(config.passEntryName);
     return {
       store: createSessionStoreFrom(secret),
@@ -141,7 +141,7 @@ export async function selectSessionStore(
         backend: "pass",
         location: secret.location,
         reason,
-        legacy: true,
+        legacy,
         notes: [],
       },
     };
@@ -166,7 +166,7 @@ export async function selectSessionStore(
   };
 
   const mode = config.secretBackend;
-  if (mode === "pass") return passSelection("secretBackend is pass");
+  if (mode === "pass") return passSelection("secretBackend is pass", false);
   if (mode === "file") return fileSelection("secretBackend is file", makeKeys());
 
   // auto

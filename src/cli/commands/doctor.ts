@@ -11,7 +11,7 @@ import {
 import { isLazySessionStore } from "../../session/lazySessionStore.js";
 import { probeWithTimeout, type StoreSelectionInfo } from "../../session/selectStore.js";
 import { resolvePaths, type Paths } from "../../utils/paths.js";
-import type { Config } from "../../utils/config.js";
+import { configSources, type Config } from "../../utils/config.js";
 import {
   AmbiguousForbiddenError,
   AuthExpiredError,
@@ -142,6 +142,22 @@ function resolvePathsSafe(ctx: DoctorContext): { paths?: Paths; error?: string }
   } catch (err) {
     return { error: errorMessage(err) };
   }
+}
+
+// Names the config files in play and whether each exists; never reads or prints their contents.
+function configFilesCheck(ctx: DoctorContext): Check {
+  const env = ctx.env ?? process.env;
+  const platform = ctx.platform ?? process.platform;
+  const { paths, error } = resolvePathsSafe(ctx);
+  if (!paths) return { name: "config files", status: CheckStatus.Skipped, detail: error ?? "n/a" };
+  const sources = configSources(env, platform, paths.configFile);
+  return {
+    name: "config files",
+    status: CheckStatus.Ok,
+    detail: sources
+      .map((s) => `${s.layer} ${s.file} (${s.present ? "present" : "absent"})`)
+      .join("; "),
+  };
 }
 
 function environmentChecks(ctx: DoctorContext): Check[] {
@@ -313,7 +329,9 @@ async function sessionChecks(ctx: DoctorContext): Promise<Check[]> {
       status: CheckStatus.Ok,
       detail:
         info.backend === "pass"
-          ? `pass, entry ${info.location} (legacy, existing entry kept; run "alexactl session migrate" to use the encrypted file store)`
+          ? info.legacy
+            ? `pass, entry ${info.location} (legacy, existing entry kept; run "alexactl session migrate" to use the encrypted file store)`
+            : `pass, entry ${info.location} (${info.reason})`
           : `file, ${info.location}`,
     });
     if (info.backend === "file") {
@@ -430,6 +448,7 @@ export async function runDoctor(ctx: DoctorContext): Promise<DoctorReport> {
       detail: `API postfix "${ctx.config.apiUserAgentPostfix}", login "${ctx.config.userAgent}"`,
     });
   }
+  checks.push(configFilesCheck(ctx));
   checks.push(...environmentChecks(ctx));
   const node = ctx.nodeVersion ?? process.versions.node;
   checks.push({

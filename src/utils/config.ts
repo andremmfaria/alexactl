@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { cosmiconfig } from "cosmiconfig";
 import { z } from "zod";
 import { ConfigError } from "./errors.js";
@@ -56,6 +57,38 @@ export function configPath(env: NodeJS.ProcessEnv = process.env): string {
   return resolvePaths({ env }).configFile;
 }
 
+export const SYSTEM_CONFIG_LINUX = "/etc/alexactl/config.json";
+
+// Lowest-precedence file layer, shipped by the deb and rpm. ALEXACTL_SYSTEM_CONFIG overrides the
+// location (tests, unusual layouts). Only Linux has a default; elsewhere there is no system file.
+export function systemConfigPath(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): string | undefined {
+  const override = env["ALEXACTL_SYSTEM_CONFIG"];
+  if (override) return override;
+  return platform === "linux" ? SYSTEM_CONFIG_LINUX : undefined;
+}
+
+export interface ConfigSource {
+  layer: "system" | "user";
+  file: string;
+  present: boolean;
+}
+
+// Which config files exist, in precedence order from lowest. Paths only, never contents.
+export function configSources(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+  userFile: string = configPath(env),
+): ConfigSource[] {
+  const out: ConfigSource[] = [];
+  const system = systemConfigPath(env, platform);
+  if (system) out.push({ layer: "system", file: system, present: existsSync(system) });
+  out.push({ layer: "user", file: userFile, present: existsSync(userFile) });
+  return out;
+}
+
 const ENV_MAP: Record<string, { key: keyof Config; number?: boolean }> = {
   ALEXACTL_REGION: { key: "region" },
   ALEXACTL_LOG_LEVEL: { key: "logLevel" },
@@ -101,23 +134,45 @@ async function readConfigFile(file: string): Promise<Record<string, unknown>> {
   }
 }
 
+// The system file gets the same strictness as the user file, and its errors name it.
+async function readSystemConfig(file: string): Promise<Record<string, unknown>> {
+  const config = await readConfigFile(file);
+  const parsed = configSchema.partial().safeParse(config);
+  if (!parsed.success) {
+    const keys = parsed.error.issues
+      .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
+      .join("; ");
+    throw new ConfigError(`Invalid system config file ${file}: ${keys}`, parsed.error);
+  }
+  return config;
+}
+
 export interface LoadConfigOptions {
   // Highest precedence, normally CLI flags. Undefined values are ignored.
   overrides?: Record<string, unknown>;
   configFile?: string;
   env?: NodeJS.ProcessEnv;
+  // Lowest-precedence file; defaults to systemConfigPath(env). Pass null to skip it.
+  systemConfigFile?: string | null;
 }
 
-// Precedence, lowest to highest: built-in defaults, region bundle, config file, environment
-// (ALEXACTL_*), CLI flags.
+// Precedence, lowest to highest: built-in defaults, region bundle, system config file, user config
+// file, environment (ALEXACTL_*), CLI flags.
 export async function loadConfig(options: LoadConfigOptions = {}): Promise<Config> {
   const env = options.env ?? process.env;
+  const systemFile =
+    options.systemConfigFile === undefined ? systemConfigPath(env) : options.systemConfigFile;
+  const systemConfig = systemFile ? await readSystemConfig(systemFile) : {};
   const fileConfig = await readConfigFile(options.configFile ?? configPath(env));
   const envConfig = readEnvConfig(env);
   const overrides = stripUndefined(options.overrides ?? {});
 
   const region = String(
-    overrides["region"] ?? envConfig["region"] ?? fileConfig["region"] ?? DEFAULT_REGION,
+    overrides["region"] ??
+      envConfig["region"] ??
+      fileConfig["region"] ??
+      systemConfig["region"] ??
+      DEFAULT_REGION,
   );
   const bundle = REGIONS[region];
   if (!bundle) {
@@ -141,6 +196,7 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<Confi
     retryAttempts: DEFAULT_RETRY_ATTEMPTS,
     retryBaseMs: DEFAULT_RETRY_BASE_MS,
     verifyDelayMs: DEFAULT_VERIFY_DELAY_MS,
+    ...systemConfig,
     ...fileConfig,
     ...envConfig,
     ...overrides,

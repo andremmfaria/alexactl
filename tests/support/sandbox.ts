@@ -57,6 +57,8 @@ function childEnv(sandboxDir: string, extra: Record<string, string | undefined>)
   env["USERPROFILE"] = sandboxDir;
   env["LOCALAPPDATA"] = path.join(sandboxDir, "localappdata");
   env["NODE_OPTIONS"] = `--import=${pathToFileURL(preload).href}`;
+  // Keep a real /etc/alexactl/config.json out of the tests too.
+  env["ALEXACTL_SYSTEM_CONFIG"] = path.join(sandboxDir, "no-system-config.json");
   env["ALEXACTL_SECRET_BACKEND"] = "file";
   env["ALEXACTL_MIN_REQUEST_INTERVAL_MS"] = "100";
   return { ...env, ...extra };

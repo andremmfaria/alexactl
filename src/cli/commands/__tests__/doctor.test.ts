@@ -457,3 +457,37 @@ test("doctor skips the permission check on win32", async () => {
   );
   expect(report.checks.some((c) => c.name === "permissions")).toBe(false);
 });
+
+test("config files check names the system and user files without reading them", async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "alexactl-doc-"));
+  try {
+    const system = path.join(dir, "system.json");
+    writeFileSync(system, JSON.stringify({ secretBackend: "pass" }));
+    const report = await runDoctor(
+      await ctx({ env: { ALEXACTL_SYSTEM_CONFIG: system }, platform: "linux", paths }),
+    );
+    const found = report.checks.find((c) => c.name === "config files");
+    expect(found?.status).toBe("ok");
+    expect(found?.detail).toBe(`system ${system} (present); user ${paths.configFile} (absent)`);
+    expect(JSON.stringify(report)).not.toContain("secretBackend");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("pass chosen by config is not called legacy", async () => {
+  const lazy = createLazySessionStore(async () => ({
+    store: store(JSON.stringify({ cookie: "x", capturedAt: "t", region: "amazon.co.uk" })),
+    info: {
+      backend: "pass",
+      location: "alexactl/session",
+      reason: "secretBackend is pass",
+      legacy: false,
+      notes: [],
+    },
+  }));
+  const report = await runDoctor(await ctx({ store: lazy }));
+  expect(report.checks.find((c) => c.name === "secret backend")?.detail).toBe(
+    "pass, entry alexactl/session (secretBackend is pass)",
+  );
+});
