@@ -7,7 +7,7 @@ import type { SessionStore } from "../session/sessionStore.js";
 import { loadConfig, type Config } from "../utils/config.js";
 import { AlexaError, errorMessage } from "../utils/errors.js";
 import { createLogger, type Logger } from "../utils/logging.js";
-import { resolvePaths } from "../utils/paths.js";
+import { resolvePaths, type Paths } from "../utils/paths.js";
 import {
   EXPERIMENTAL_COMMANDS,
   VERSION,
@@ -21,6 +21,7 @@ import * as groups from "./commands/groups.js";
 import * as inventory from "./commands/inventory.js";
 import * as loginCmd from "./commands/login.js";
 import * as routines from "./commands/routines.js";
+import * as sessionCmd from "./commands/session.js";
 import * as settings from "./commands/settings.js";
 import { createRenderer, type CommandContext, type Renderer } from "./render.js";
 
@@ -41,6 +42,9 @@ export interface ProgramDeps {
   // Warnings and notices (stderr), kept off stdout so --json output stays parseable.
   writeErr?(text: string): void;
   setExitCode(code: number): void;
+  // Local session commands only. Default to the real paths and the real pass, keyring and files.
+  paths?: Paths;
+  sessionDeps?: sessionCmd.SessionCommandDeps;
 }
 
 export function defaultDeps(): ProgramDeps {
@@ -89,6 +93,7 @@ export function defaultDeps(): ProgramDeps {
     setExitCode: (code) => {
       process.exitCode = code;
     },
+    paths,
   };
 }
 
@@ -212,6 +217,40 @@ export function buildProgram(deps: ProgramDeps): Command {
       const result = await loginCmd.loginCheck({ store: deps.createSessionStore(config), render });
       if (!result.present && !render.json) deps.setExitCode(1);
     });
+
+  // session: local commands, never the gateway (nothing here talks to Amazon).
+  const session = program
+    .command("session")
+    .description("Local session storage commands (no Amazon calls)");
+  session
+    .command("migrate")
+    .description(
+      "Copy the session from the pass entry to the encrypted file store (dry run unless --yes)",
+    )
+    .option("--yes", "apply the migration")
+    .option("--overwrite", "replace an existing session.enc")
+    .option("--remove-source", "afterwards remove the pass entry (needs --confirm <entry>)")
+    .option("--confirm <entry>", "the exact pass entry name, required with --remove-source")
+    .action(
+      async (options: {
+        yes?: boolean;
+        overwrite?: boolean;
+        removeSource?: boolean;
+        confirm?: string;
+      }) => {
+        const { config } = await setup();
+        await sessionCmd.migrateSession(
+          {
+            config,
+            paths: deps.paths ?? resolvePaths(),
+            render: renderer(),
+            writeErr: (text) => deps.writeErr?.(text),
+          },
+          options,
+          deps.sessionDeps,
+        );
+      },
+    );
 
   // doctor (no gateway unless --online: it must work with a missing or broken session)
   program

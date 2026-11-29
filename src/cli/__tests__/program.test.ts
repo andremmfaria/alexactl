@@ -53,6 +53,7 @@ test("the command surface is unchanged", async () => {
     "login",
     "rename-device",
     "routines",
+    "session",
     "settings",
   ]);
   const sub = (n: string) =>
@@ -62,6 +63,7 @@ test("the command surface is unchanged", async () => {
       .sort();
   expect(sub("groups")).toEqual(["create", "delete", "list", "set-members"]);
   expect(sub("routines")).toEqual(["delete", "edit", "export", "import", "list", "trigger"]);
+  expect(sub("session")).toEqual(["migrate"]);
   expect(sub("settings")).toEqual(["alarms-timers", "announce", "dnd", "speak", "volume"]);
 });
 
