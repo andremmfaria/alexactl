@@ -27,7 +27,8 @@ What the tool does about it:
 - The base app User-Agent is built into alexa-remote2 and cannot be removed, so requests still present the app's identity as well as the agent token.
 - The rate limiter (`minRequestIntervalMs`, default 600 ms, floor 100 ms) is courtesy throttling. It is not meant to look human. alexactl adds no jitter to imitate human timing and says it is automation.
 - A CAPTCHA is never solved or bypassed. Treat a CAPTCHA, a burst of 403s or an Amazon security email as a signal to stop and sign in manually through the official app.
-- Use a secondary household account dedicated to automation, not the account you shop or stream with.
+- Use a secondary household account dedicated to automation, not the account you shop or stream with. A mistake or a revoked session then does not affect the account you actually use.
+- Never type or paste your Amazon password or a one-time passcode into alexactl, into any prompt that claims to collect it on the tool's behalf, or into chat with an AI agent operating the tool. The login flow only ever needs a browser you control. See [login.md](login.md).
 
 ## Secrets
 

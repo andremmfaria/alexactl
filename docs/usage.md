@@ -4,9 +4,7 @@ alexactl manages an Amazon Alexa account from the command line: Echo and smart h
 
 ## Requirements
 
-- Node 22.18 or newer (`engines.node`). `alexactl doctor` checks it.
-- The `pass` password manager, backed by GPG, on your PATH. The session lives only there.
-- A build: run `npm install` and `npm run build`, then `node dist/index.js` runs the CLI (or `alexactl` once installed or linked). Rebuild after any source change.
+Node 22.18 or newer, the `pass` password manager on your PATH, and an installed or built copy of alexactl. See [install.md](install.md).
 
 ## Login
 
@@ -15,9 +13,7 @@ alexactl login
 alexactl login check
 ```
 
-`login` starts a local proxy (default port 3350), prints `http://<lan-ip>:3350/`, and waits. Open that URL in a browser on the same network and sign in to Amazon, including any 2FA. alexactl never sees the email, password or passcode. When Amazon redirects back, the session is stored in the `pass` entry (default `alexactl/session`) with the region it was captured for, and the proxy stops. The proxy listens on all interfaces over plain HTTP and has no timeout, so use a trusted network and Ctrl+C if you change your mind. A CAPTCHA is never solved or bypassed: the command fails and tells you to retry later or sign in through the official Alexa app first.
-
-`login check` reports whether a session exists and when it was captured, and never prints its contents. With no session it exits 1 (human mode) and tells you to run `alexactl login`. Avoid logging in repeatedly: each fresh login can register another device on the account.
+`login` starts a local proxy, prints a URL, and stores the session in `pass` after you sign in to Amazon in a browser. `login check` reports whether a session exists without printing it. The full flow, region handling, refresh, CAPTCHA behaviour and troubleshooting are in [login.md](login.md).
 
 ## Global flags
 

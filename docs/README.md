@@ -6,6 +6,8 @@ alexactl is an unofficial TypeScript command-line tool for an Amazon Alexa accou
 
 | Page | Read it when |
 |---|---|
+| [install.md](install.md) | You want to install alexactl from GitHub Packages or build it from source, set up GPG and `pass`, and know the requirements. |
+| [login.md](login.md) | You want to log in, understand the region and refresh behaviour, or fix a login problem. |
 | [usage.md](usage.md) | You want to run a command, set config, or understand `--yes`, `--confirm`, snapshots, the audit log and exit codes. |
 | [safety.md](safety.md) | You want to know what can go wrong, which commands are experimental, and the order to test them on a real account. |
 | [architecture.md](architecture.md) | You want the layers, the `AlexaGateway` facade, the decorator order, errors, the login and session flow, and how a write travels. |
