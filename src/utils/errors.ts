@@ -116,6 +116,20 @@ export class ConfigError extends AlexaError {
   }
 }
 
+// The OS keyring failed (locked, unreachable, access denied). Distinct from "no entry", which is
+// a null key. Never carries key material.
+export class KeyringError extends AlexaError {
+  constructor(message: string, cause?: unknown) {
+    super(message, {
+      code: ErrorCode.Config,
+      cause,
+      hint:
+        "The OS keyring could not be used. Unlock it, or run alexactl session keygen --out <file> " +
+        "and set ALEXACTL_SESSION_KEY_FILE.",
+    });
+  }
+}
+
 export class UsageError extends AlexaError {
   constructor(message: string) {
     super(message, { code: ErrorCode.Usage, hint: "Run with --help for usage." });

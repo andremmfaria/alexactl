@@ -3,6 +3,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { writeFileAtomic, type AtomicFsDeps } from "../utils/atomicFs.js";
 import { AuthExpiredError, ConfigError } from "../utils/errors.js";
+import { ensurePrivateDir } from "../utils/privateFs.js";
 import type { KeyProvider } from "./keyProvider.js";
 import type { Probe, SecretStore } from "./secretStore.js";
 
@@ -179,7 +180,7 @@ export class FileSecretStore implements SecretStore {
         tag: cipher.getAuthTag().toString("base64"),
         ct: ct.toString("base64"),
       };
-      await fs.mkdir(path.dirname(this.location), { recursive: true, mode: 0o700 });
+      ensurePrivateDir(path.dirname(this.location));
       await writeFileAtomic(this.location, JSON.stringify(envelope), this.deps);
     } finally {
       key.fill(0);

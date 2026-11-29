@@ -18,6 +18,8 @@ import {
   REGIONS,
 } from "./types.js";
 
+const SECRET_BACKENDS = ["auto", "pass", "file"] as const;
+
 // Unknown keys fail on purpose (typo protection).
 export const configSchema = z.strictObject({
   region: z.string(),
@@ -29,6 +31,8 @@ export const configSchema = z.strictObject({
   proxyPort: z.number().int().min(1).max(65535),
   proxyOwnIp: z.string().nullable(),
   passEntryName: z.string().min(1),
+  // auto keeps an existing pass entry or session.enc; pass and file never fall back.
+  secretBackend: z.enum(SECRET_BACKENDS),
   deviceAppName: z.string().min(1),
   minRequestIntervalMs: z.number().int().min(MIN_REQUEST_INTERVAL_FLOOR_MS),
   // Used by the alexa-cookie2 login flow.
@@ -56,6 +60,7 @@ const ENV_MAP: Record<string, { key: keyof Config; number?: boolean }> = {
   ALEXACTL_REGION: { key: "region" },
   ALEXACTL_LOG_LEVEL: { key: "logLevel" },
   ALEXACTL_PASS_ENTRY_NAME: { key: "passEntryName" },
+  ALEXACTL_SECRET_BACKEND: { key: "secretBackend" },
   ALEXACTL_USER_AGENT: { key: "userAgent" },
   ALEXACTL_API_USER_AGENT_POSTFIX: { key: "apiUserAgentPostfix" },
   ALEXACTL_PROXY_PORT: { key: "proxyPort", number: true },
@@ -127,6 +132,7 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<Confi
     proxyPort: DEFAULT_PROXY_PORT,
     proxyOwnIp: null,
     passEntryName: DEFAULT_PASS_ENTRY,
+    secretBackend: "auto",
     deviceAppName: "alexactl",
     minRequestIntervalMs: DEFAULT_MIN_REQUEST_INTERVAL_MS,
     userAgent: DEFAULT_LOGIN_USER_AGENT,

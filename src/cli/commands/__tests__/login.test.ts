@@ -1,6 +1,7 @@
 import type os from "node:os";
 import { expect, test } from "@jest/globals";
 import type { AlexaCookie } from "alexa-cookie2";
+import { createLazySessionStore } from "../../../session/lazySessionStore.js";
 import { createSessionStore } from "../../../session/sessionStore.js";
 import { createRenderer } from "../../render.js";
 import { login, loginCheck } from "../login.js";
@@ -86,6 +87,20 @@ test("login defaults to loopback: prints the 127.0.0.1 URL on stdout and warns n
   expect(text).toContain("same host and port; localhost will not work");
   expect(text).not.toContain("on your LAN");
   expect(warned).toEqual([]);
+});
+
+test("login prints one stderr line naming the selected backend and location", async () => {
+  const warned: string[] = [];
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  const lazy = createLazySessionStore(async () => ({
+    store: storeWith(null),
+    info: { backend: "file", location: "/c/session.enc", reason: "r", legacy: false, notes: [] },
+  }));
+  await login(
+    { config, store: lazy, render },
+    { alexaCookie: okLib(), interfaces, warn: (t) => void warned.push(t) },
+  );
+  expect(warned).toEqual(["alexactl: storing the session in the file backend: /c/session.enc\n"]);
 });
 
 test("login --lan binds one address, prints it and warns on stderr only", async () => {

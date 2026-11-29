@@ -16,6 +16,9 @@ const SECRET_KEYS = [
   "x-amzn-csrf",
   "adp_token",
   "device_private_key",
+  // The session key env var, and the key id field of the encrypted file envelope.
+  "ALEXACTL_SESSION_KEY",
+  "kid",
 ];
 
 export const REDACT_PATHS: string[] = SECRET_KEYS.flatMap((key) => {

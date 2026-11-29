@@ -1,7 +1,9 @@
 import { Command, Option } from "commander";
 import { createGateway } from "../gateway/createGateway.js";
 import { RemoteLibAdapter } from "../gateway/adapters/remoteLib.js";
-import { createSessionStore, type SessionStore } from "../session/sessionStore.js";
+import { createLazySessionStore, type LazySessionStore } from "../session/lazySessionStore.js";
+import { selectSessionStore } from "../session/selectStore.js";
+import type { SessionStore } from "../session/sessionStore.js";
 import { loadConfig, type Config } from "../utils/config.js";
 import { AlexaError, errorMessage } from "../utils/errors.js";
 import { createLogger, type Logger } from "../utils/logging.js";
@@ -43,20 +45,25 @@ export interface ProgramDeps {
 
 export function defaultDeps(): ProgramDeps {
   let adapter: RemoteLibAdapter | undefined;
+  // One lazy store per process: doctor, login and the gateway all see the same backend, and the
+  // selection (which may probe pass or the keyring) runs once, on first use.
+  let sessionStore: LazySessionStore | undefined;
+  const paths = resolvePaths();
+  const lazyStore = (config: Config): LazySessionStore =>
+    (sessionStore ??= createLazySessionStore(() => selectSessionStore(config, paths)));
   return {
     loadConfig: (overrides) => loadConfig({ overrides }),
     createLogger: (level) => createLogger({ level }),
-    createSessionStore: (config) => createSessionStore(config.passEntryName),
+    createSessionStore: (config) => lazyStore(config),
     async createGateway(config, flags, logger, options) {
       const connected = await RemoteLibAdapter.connect(
         config,
-        createSessionStore(config.passEntryName),
+        lazyStore(config),
         logger,
         undefined,
         options,
       );
       adapter = connected;
-      const paths = resolvePaths();
       return createGateway(config, {
         adapter: connected,
         plan: connected.plan,

@@ -5,6 +5,7 @@ import {
   type LoginProxyDeps,
   type NetworkInterfaces,
 } from "../../session/authProxy.js";
+import { isLazySessionStore } from "../../session/lazySessionStore.js";
 import type { SessionStore } from "../../session/sessionStore.js";
 import type { Renderer } from "../render.js";
 
@@ -25,6 +26,12 @@ export interface LoginDeps extends Omit<LoginProxyDeps, "listenBind"> {
 // in their own browser. This module never sees an email, password or OTP.
 export async function login({ config, store, render, lan }: LoginContext, deps: LoginDeps = {}) {
   const { interfaces, warn = (text) => void process.stderr.write(text), ...proxyDeps } = deps;
+  // Select the backend before the human signs in, so a selection error surfaces first and nobody
+  // learns where the session went only from doctor weeks later.
+  if (isLazySessionStore(store)) {
+    const info = await store.describe();
+    warn(`alexactl: storing the session in the ${info.backend} backend: ${info.location}\n`);
+  }
   const address = resolveLoginAddress({ proxyOwnIp: config.proxyOwnIp, lan }, interfaces);
   const url = `http://${address.proxyOwnIp}:${config.proxyPort}/`;
 

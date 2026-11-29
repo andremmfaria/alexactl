@@ -24,6 +24,23 @@ test("defaults: region amazon.co.uk, rate limit 600ms, pass entry, API UA postfi
   expect(config.proxyPort).toBe(3350);
 });
 
+test("secretBackend defaults to auto, comes from the env, and rejects unknown values", async () => {
+  expect((await loadConfig({ configFile: tmpConfig(), env: {} })).secretBackend).toBe("auto");
+  const fromEnv = await loadConfig({
+    configFile: tmpConfig(JSON.stringify({ secretBackend: "pass" })),
+    env: { ALEXACTL_SECRET_BACKEND: "file" },
+  });
+  expect(fromEnv.secretBackend).toBe("file");
+  const fromFile = await loadConfig({
+    configFile: tmpConfig(JSON.stringify({ secretBackend: "pass" })),
+    env: {},
+  });
+  expect(fromFile.secretBackend).toBe("pass");
+  await expect(
+    loadConfig({ configFile: tmpConfig(), env: { ALEXACTL_SECRET_BACKEND: "keychain" } }),
+  ).rejects.toThrow(/secretBackend/);
+});
+
 test("region bundle is applied atomically", async () => {
   const config = await loadConfig({
     configFile: tmpConfig(),

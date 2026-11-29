@@ -1,7 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
-import { AlexaError, ConfigError, errorMessage } from "../utils/errors.js";
-import { ErrorCode } from "../utils/types.js";
+import { ConfigError, KeyringError, errorMessage } from "../utils/errors.js";
 import type { Probe } from "./secretStore.js";
 
 export const SESSION_KEY_BYTES = 32;
@@ -97,20 +96,6 @@ export function keyFileProvider(env: NodeJS.ProcessEnv = process.env): KeyProvid
       return parseKey(text, source);
     },
   };
-}
-
-// The OS keyring failed (locked, unreachable, access denied). Distinct from "no entry", which is
-// a null key. Never carries key material.
-export class KeyringError extends AlexaError {
-  constructor(message: string, cause?: unknown) {
-    super(message, {
-      code: ErrorCode.Config,
-      cause,
-      hint:
-        "The OS keyring could not be used. Unlock it, or run alexactl session keygen --out <file> " +
-        "and set ALEXACTL_SESSION_KEY_FILE.",
-    });
-  }
 }
 
 // Minimal surface of @napi-rs/keyring that this module uses, so tests inject a fake and the real
@@ -266,11 +251,17 @@ export function keyringProvider(opts: KeyringProviderOptions = {}): KeyProvider 
   };
 }
 
-// env, then key file, then keyring.
-export function chooseKeyProvider(env: NodeJS.ProcessEnv = process.env): KeyProvider {
+// env, then key file, then keyring. `configDir` is the resolved config directory; it only
+// changes the keyring account when ALEXACTL_CONFIG_DIR is set, so default installs keep the
+// plain account.
+export function chooseKeyProvider(
+  env: NodeJS.ProcessEnv = process.env,
+  configDir?: string,
+): KeyProvider {
+  const override = env["ALEXACTL_CONFIG_DIR"];
   return (
     envKeyProvider(env) ??
     keyFileProvider(env) ??
-    keyringProvider({ account: keyringAccountFor(env["ALEXACTL_CONFIG_DIR"]) })
+    keyringProvider({ account: keyringAccountFor(override ? (configDir ?? override) : undefined) })
   );
 }

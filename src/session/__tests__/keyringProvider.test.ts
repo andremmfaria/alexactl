@@ -4,10 +4,9 @@ import {
   chooseKeyProvider,
   keyringAccountFor,
   keyringProvider,
-  KeyringError,
   type KeyringModule,
 } from "../keyProvider.js";
-import { ConfigError } from "../../utils/errors.js";
+import { ConfigError, KeyringError } from "../../utils/errors.js";
 
 interface Seen {
   service: string;

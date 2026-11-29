@@ -44,6 +44,23 @@ test("logger redacts cookie, csrf, refresh token and nested session secrets", ()
   expect(out).toContain("hello");
 });
 
+test("logger redacts the session key env var and the envelope key id", () => {
+  const { lines, stream } = capture();
+  createLogger({ level: "info", stream }).info(
+    {
+      ALEXACTL_SESSION_KEY: "KEY-SECRET",
+      env: { ALEXACTL_SESSION_KEY: "NESTED-KEY-SECRET" },
+      envelope: { kid: "KID-SECRET" },
+      kid: "TOP-KID-SECRET",
+    },
+    "x",
+  );
+  const out = lines.join("");
+  for (const secret of ["KEY-SECRET", "NESTED-KEY-SECRET", "KID-SECRET", "TOP-KID-SECRET"]) {
+    expect(out).not.toContain(secret);
+  }
+});
+
 test("logger keeps non-secret fields", () => {
   const { lines, stream } = capture();
   createLogger({ level: "info", stream }).info({ op: "listDevices" }, "x");

@@ -17,7 +17,8 @@ export interface PassSecretStoreDeps {
   fileExists?: (file: string) => boolean;
 }
 
-function defaultPassResponds(): Promise<boolean> {
+// True when `pass --version` answers within the probe timeout (the child is killed after it).
+export function passResponds(): Promise<boolean> {
   return new Promise((resolve) => {
     execFile("pass", ["--version"], { timeout: PASS_PROBE_TIMEOUT_MS }, (err) =>
       resolve(err === null),
@@ -49,7 +50,7 @@ export class PassSecretStore implements SecretStore {
   // Presence only: pass answers --version and the entry file exists. Never runs `pass show`, so
   // it cannot trigger a pinentry prompt.
   async probe(): Promise<Probe> {
-    const responds = await (this.deps.passResponds ?? defaultPassResponds)();
+    const responds = await (this.deps.passResponds ?? passResponds)();
     if (!responds) return { available: false, detail: "the pass command is not available" };
     const env = this.deps.env ?? process.env;
     const home = this.deps.home ?? homedir();
