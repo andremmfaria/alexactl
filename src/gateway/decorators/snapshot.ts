@@ -39,6 +39,21 @@ const COLLECTORS: Partial<Record<OperationName, Collector>> = {
     const groups = (await gateway.listGroups()).filter((g) => g.memberIds.some((m) => ids.has(m)));
     return { target, groups };
   },
+  // An Echo or app device is recorded with the groups that list it. The device type code the
+  // caller passes must be the one of the freshly read record, so a stale or wrong code never runs.
+  deregisterDevice: async (gateway, args) => {
+    const serial = String(args[0]);
+    const target = (await gateway.listDevices()).find((d) => d.kind === "echo" && d.id === serial);
+    if (!target)
+      throw new UsageError(`No Echo device found with serial "${serial}"; nothing deleted.`);
+    if (target.echo?.deviceType !== String(args[1])) {
+      throw new UsageError(
+        `Device type "${String(args[1])}" does not match the record of ${serial}; nothing deleted.`,
+      );
+    }
+    const groups = (await gateway.listGroups()).filter((g) => g.memberIds.includes(serial));
+    return { target, groups };
+  },
   // A member change is not destructive, but a wrong REPLACE degrades the group, so the group as it
   // stands is recorded first (a restore is a REPLACE from this record).
   setGroupMembers: async (gateway, args) => {

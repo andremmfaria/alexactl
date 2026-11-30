@@ -163,6 +163,13 @@ function route(method, host, urlPath, body) {
     if (device) device.accountName = data.accountName;
     return { kind: "write", res: json({}) };
   }
+  // Deregistration of an Echo or app device (alexa-remote2 deleteDevice). UNVERIFIED answer shape.
+  const deregister = /^\/api\/devices\/device\/([^/]+)$/.exec(p);
+  if (method === "DELETE" && deregister) {
+    const serial = decodeURIComponent(deregister[1]);
+    devices.devices = devices.devices.filter((d) => d.serialNumber !== serial);
+    return { kind: "write", res: json({}) };
+  }
   return null;
 }
 

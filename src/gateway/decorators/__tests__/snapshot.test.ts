@@ -184,3 +184,52 @@ test("under the dry-run guard a skipped delete writes no snapshot", async () => 
   expect(fs.existsSync(dir)).toBe(false);
   expect(fake.calls).toEqual([]);
 });
+
+const dot: Device = {
+  kind: "echo",
+  id: "S1",
+  name: "Old Dot",
+  type: "ECHO",
+  reachability: "offline",
+  room: null,
+  echo: {
+    softwareVersion: undefined,
+    macAddress: undefined,
+    deviceType: "A3S5BH2HU6VAYF",
+    deviceTypeFriendlyName: undefined,
+    capabilities: [],
+    clusterMembers: [],
+    parentClusters: [],
+  },
+};
+
+test("deregisterDevice snapshots the Echo record and its groups before deleting", async () => {
+  const seen: string[] = [];
+  const fake = createFakeGateway({
+    listDevices: () => [dot],
+    listGroups: () => [{ id: "g3", name: "Dots", memberIds: ["S1"], source: "graphql" }, groups[1]],
+  });
+  const gateway = withSnapshot(fake, { dir: tmp(), onSnapshot: (f) => void seen.push(f) });
+  await gateway.deregisterDevice("S1", "A3S5BH2HU6VAYF");
+  expect(fake.calls.map(([op]) => op)).toEqual(["listDevices", "listGroups", "deregisterDevice"]);
+  const doc = JSON.parse(fs.readFileSync(seen[0]!, "utf8"));
+  expect(doc).toMatchObject({
+    operation: "deregisterDevice",
+    args: ["S1", "A3S5BH2HU6VAYF"],
+    target: { id: "S1", name: "Old Dot" },
+  });
+  expect(doc.groups.map((g: { id: string }) => g.id)).toEqual(["g3"]);
+});
+
+test("deregisterDevice with an unknown serial or a type code that differs from the record is refused", async () => {
+  const fake = createFakeGateway({ listDevices: () => [dot, lamp], listGroups: () => [] });
+  const gateway = withSnapshot(fake, { dir: tmp() });
+  await expect(gateway.deregisterDevice("nope", "A3S5BH2HU6VAYF")).rejects.toBeInstanceOf(
+    UsageError,
+  );
+  await expect(gateway.deregisterDevice("amzn1.alexa.endpoint.1", "X")).rejects.toThrow(
+    /No Echo device/,
+  );
+  await expect(gateway.deregisterDevice("S1", "OTHER")).rejects.toThrow(/does not match/);
+  expect(fake.calls.map(([op]) => op)).not.toContain("deregisterDevice");
+});

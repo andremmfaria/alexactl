@@ -16,6 +16,7 @@ import {
   type LogLevel,
   type WriteFlags,
 } from "../utils/types.js";
+import * as devicesCmd from "./commands/devices.js";
 import * as doctor from "./commands/doctor.js";
 import * as groups from "./commands/groups.js";
 import * as inventory from "./commands/inventory.js";
@@ -176,11 +177,11 @@ export function buildProgram(deps: ProgramDeps): Command {
   }
 
   // Wires a command that talks to the gateway. Errors propagate to the top-level handler.
-  function gatewayAction<Args extends string[]>(
+  function gatewayHandler<Args extends string[]>(
     cmd: Command,
     run: (ctx: CommandContext, args: Args, flags: CommandFlags) => Promise<unknown>,
-  ): Command {
-    return cmd.action(async (...actionArgs: unknown[]) => {
+  ): (...actionArgs: unknown[]) => Promise<void> {
+    return async (...actionArgs: unknown[]) => {
       const flags = actionArgs[actionArgs.length - 2] as CommandFlags;
       const args = actionArgs.slice(0, -2) as Args;
       const { config, logger } = await setup();
@@ -211,7 +212,14 @@ export function buildProgram(deps: ProgramDeps): Command {
         throw err;
       }
       await deps.flushSession();
-    });
+    };
+  }
+
+  function gatewayAction<Args extends string[]>(
+    cmd: Command,
+    run: (ctx: CommandContext, args: Args, flags: CommandFlags) => Promise<unknown>,
+  ): Command {
+    return cmd.action(gatewayHandler(cmd, run));
   }
 
   // login (no gateway: no session exists before it)
@@ -358,38 +366,57 @@ export function buildProgram(deps: ProgramDeps): Command {
       if (!report.ok) deps.setExitCode(1);
     });
 
-  // inventory
+  // inventory: the overview (devices and groups)
   const inv = program
     .command("inventory")
-    .description("List Echo devices, smart home devices, and groups");
+    .description("Overview of Echo devices, smart home devices, and groups");
   gatewayAction(inv, (ctx) => inventory.listInventory(ctx));
-  gatewayAction(
-    inv
-      .command("show <idOrName>")
-      .description("Show the full record of one device and its groups (read-only)"),
-    (ctx, [idOrName]) => inventory.showDevice(ctx, idOrName),
-  );
   gatewayAction(
     inv
       .command("stale")
       .description("Report duplicate and possibly stale smart home devices (read-only)"),
     (ctx) => inventory.staleReport(ctx),
   );
+
+  // devices: one noun for listing, showing, renaming and deleting a device. "devices <id|name>"
+  // is shorthand for "devices show <id|name>".
+  const dev = program
+    .command("devices")
+    .description("List, show, rename and delete devices (devices <id|name> shows one)")
+    .argument("[idOrName]", "shorthand for: devices show <id|name>");
+  const showShorthand = gatewayHandler(dev, (ctx, [idOrName]) =>
+    devicesCmd.showDevice(ctx, idOrName!),
+  );
+  dev.action(async (...actionArgs: unknown[]) => {
+    if (actionArgs[0] === undefined) {
+      throw new UsageError(
+        "Missing device. Use: devices list | show <id|name> | rename <device> <newName> | delete <device> (or devices <id|name>); see alexactl devices --help.",
+      );
+    }
+    await showShorthand(...actionArgs);
+  });
+  gatewayAction(dev.command("list").description("List Echo and smart home devices"), (ctx) =>
+    devicesCmd.listDevices(ctx),
+  );
   gatewayAction(
-    addWriteFlags(
-      program.command("rename-device <deviceId> <newName>").description("Rename an Echo device"),
-    ),
-    (ctx, [deviceId, newName]) => inventory.renameDevice(ctx, deviceId, newName),
+    dev
+      .command("show <idOrName>")
+      .description("Show the full record of one device and its groups (read-only)"),
+    (ctx, [idOrName]) => devicesCmd.showDevice(ctx, idOrName),
+  );
+  gatewayAction(
+    addWriteFlags(dev.command("rename <device> <newName>").description("Rename an Echo device")),
+    (ctx, [device, newName]) => devicesCmd.renameDevice(ctx, device, newName),
   );
   gatewayAction(
     addDeleteFlags(
-      program
-        .command("delete-smarthome-device <deviceId>")
+      dev
+        .command("delete <device>")
         .description(
-          "Forget a smart home device by endpoint id, as shown by inventory (destructive, EXPERIMENTAL)",
+          "Delete a device by id or name that matches exactly one device: smart home devices are forgotten, Echo and app devices are deregistered (destructive, EXPERIMENTAL)",
         ),
     ),
-    (ctx, [deviceId]) => inventory.deleteSmarthomeDevice(ctx, deviceId),
+    (ctx, [device]) => devicesCmd.deleteDevice(ctx, device),
   );
 
   // groups

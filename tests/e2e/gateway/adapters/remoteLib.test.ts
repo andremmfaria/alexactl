@@ -81,14 +81,21 @@ test("a fresh session is not refreshed or rewritten", async () => {
 test("a dry run leaves session.enc byte-identical even when the cookie is refreshed", async () => {
   await withSandbox({ seed: true, session: staleSession() }, async (sb) => {
     const before = readFileSync(sb.sessionFile);
-    const run = await sb.run(["rename-device", "G000FAKE1", "Renamed Echo", "--json"]);
+    const run = await sb.run(["devices", "rename", "G000FAKE1", "Renamed Echo", "--json"]);
     expect(run.code).toBe(0);
     expect(authRequests(run).length).toBeGreaterThan(0);
     sb.expectReadOnly(run);
     sb.expectClean(run);
     expect(readFileSync(sb.sessionFile).equals(before)).toBe(true);
 
-    const dry = await sb.run(["rename-device", "G000FAKE1", "Renamed Echo", "--dry-run", "--json"]);
+    const dry = await sb.run([
+      "devices",
+      "rename",
+      "G000FAKE1",
+      "Renamed Echo",
+      "--dry-run",
+      "--json",
+    ]);
     expect(dry.code).toBe(0);
     expect(readFileSync(sb.sessionFile).equals(before)).toBe(true);
   });

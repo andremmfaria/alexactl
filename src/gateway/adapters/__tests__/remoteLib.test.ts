@@ -292,6 +292,35 @@ test("forgetEndpoint surfaces an HTML 403 as ambiguous and a GraphQL error on 20
   );
 });
 
+test("deregisterDevice sends the deleteDevice request with the given type code, once, and plans the same", async () => {
+  const seen: Array<{ path: string; flags: Record<string, unknown> }> = [];
+  const remote = fakeRemote({
+    httpsGet: (path: string, cb: Cb, flags: Record<string, unknown>) => {
+      seen.push({ path, flags });
+      cb(null, {});
+    },
+  });
+  const adapter = new RemoteLibAdapter(remote);
+  await expect(adapter.deregisterDevice("S 1", "A3S5BH2HU6VAYF")).resolves.toEqual({
+    applied: true,
+    result: undefined,
+  });
+  expect(seen).toHaveLength(1);
+  expect(seen[0]!.path).toBe("/api/devices/device/S%201?deviceType=A3S5BH2HU6VAYF");
+  expect(seen[0]!.flags).toMatchObject({ method: "DELETE", isRetry: true });
+  expect(JSON.parse(seen[0]!.flags["data"] as string)).toEqual({ deviceType: "A3S5BH2HU6VAYF" });
+  expect(adapter.plan("deregisterDevice", ["S 1", "A3S5BH2HU6VAYF"])).toEqual([
+    {
+      method: "DELETE",
+      path: "/api/devices/device/S%201?deviceType=A3S5BH2HU6VAYF",
+      data: JSON.stringify({ deviceType: "A3S5BH2HU6VAYF" }),
+      experimental: true,
+    },
+  ]);
+  await expect(adapter.deregisterDevice("", "T")).rejects.toBeInstanceOf(UsageError);
+  await expect(adapter.deregisterDevice("S1", " ")).rejects.toBeInstanceOf(UsageError);
+});
+
 test("speak maps announce to the announcement sequence command", async () => {
   const sendSequenceCommand = jest.fn((...args: unknown[]) =>
     (args[args.length - 1] as Cb)(null, {}),

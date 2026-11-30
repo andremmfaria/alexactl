@@ -94,6 +94,63 @@ test("forget: a success answer that changed nothing is reported as VerificationF
   expect(t.audit().map((e) => e["outcome"])).toEqual(["verification_failed"]);
 });
 
+const DOT = { serial: "G000DOT1", name: "Old Dot", deviceType: "A3S5BH2HU6VAYF" };
+
+test("deregister: an Echo device is removed by serial, verified by re-read, snapshotted and audited", async () => {
+  const t = setup("applies", { yes: true, confirm: DOT.serial });
+  t.sim.echoes.push(DOT, { serial: "G000KEEP", name: "Keep", deviceType: "A3S5BH2HU6VAYF" });
+  await expect(t.gateway.deregisterDevice(DOT.serial, DOT.deviceType)).resolves.toEqual({
+    applied: true,
+    result: undefined,
+  });
+  expect(t.sim.echoes.map((e) => e.serial)).toEqual(["G000KEEP"]);
+  expect(t.sim.writes).toEqual([
+    [
+      "DELETE",
+      "/api/devices/device/G000DOT1?deviceType=A3S5BH2HU6VAYF",
+      { deviceType: "A3S5BH2HU6VAYF" },
+    ],
+  ]);
+  expect(t.snapshots()).toHaveLength(1);
+  expect(t.audit().map((e) => [e["operation"], e["target"], e["outcome"]])).toEqual([
+    ["deregisterDevice", DOT.serial, "applied"],
+  ]);
+});
+
+test("deregister: a success answer that changed nothing is VerificationFailed, and a wrong confirm sends nothing", async () => {
+  const noop = setup("noop", { yes: true, confirm: DOT.serial });
+  noop.sim.echoes.push(DOT);
+  const err = await noop.gateway
+    .deregisterDevice(DOT.serial, DOT.deviceType)
+    .catch((e: unknown) => e);
+  expect(err).toBeInstanceOf(VerificationFailedError);
+  expect(noop.audit().map((e) => e["outcome"])).toEqual(["verification_failed"]);
+
+  const unconfirmed = setup("applies", { yes: true, confirm: "wrong" });
+  unconfirmed.sim.echoes.push(DOT);
+  await expect(
+    unconfirmed.gateway.deregisterDevice(DOT.serial, DOT.deviceType),
+  ).resolves.toMatchObject({ applied: false, reason: "destructive_needs_confirm" });
+  expect(unconfirmed.sim.writes).toEqual([]);
+  expect(unconfirmed.snapshots()).toEqual([]);
+});
+
+test("deregister: the dry run previews the DELETE request and sends nothing", async () => {
+  const t = setup("applies", { yes: true, dryRun: true, confirm: DOT.serial });
+  t.sim.echoes.push(DOT);
+  await expect(t.gateway.deregisterDevice(DOT.serial, DOT.deviceType)).resolves.toMatchObject({
+    applied: false,
+    preview: [
+      {
+        method: "DELETE",
+        path: "/api/devices/device/G000DOT1?deviceType=A3S5BH2HU6VAYF",
+        experimental: true,
+      },
+    ],
+  });
+  expect(t.sim.writes).toEqual([]);
+});
+
 test("dry run and a missing --yes skip every write: no request, snapshot or audit entry", async () => {
   for (const flags of [{}, { dryRun: true, yes: true, confirm: E1 }]) {
     const t = setup("applies", flags);

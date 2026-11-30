@@ -39,9 +39,9 @@ test("inventory stale --json flags the duplicate smart home name", async () => {
   });
 });
 
-test("rename-device without --yes is a dry run and sends no write", async () => {
+test("devices rename without --yes is a dry run and sends no write", async () => {
   await withSandbox({ seed: true }, async (sb) => {
-    const run = await sb.run(["rename-device", "G000FAKE1", "Renamed Echo", "--json"]);
+    const run = await sb.run(["devices", "rename", "G000FAKE1", "Renamed Echo", "--json"]);
     expect(run.code).toBe(0);
     expect(parseJson<{ applied: boolean }>(run.stdout).applied).toBe(false);
     sb.expectReadOnly(run);
@@ -49,9 +49,16 @@ test("rename-device without --yes is a dry run and sends no write", async () => 
   });
 });
 
-test("rename-device --dry-run sends no write", async () => {
+test("devices rename --dry-run sends no write", async () => {
   await withSandbox({ seed: true }, async (sb) => {
-    const run = await sb.run(["rename-device", "G000FAKE1", "Renamed Echo", "--dry-run", "--json"]);
+    const run = await sb.run([
+      "devices",
+      "rename",
+      "G000FAKE1",
+      "Renamed Echo",
+      "--dry-run",
+      "--json",
+    ]);
     expect(run.code).toBe(0);
     expect(parseJson<{ applied: boolean }>(run.stdout).applied).toBe(false);
     sb.expectReadOnly(run);
@@ -59,9 +66,9 @@ test("rename-device --dry-run sends no write", async () => {
   });
 });
 
-test("rename-device --yes sends exactly one PUT to the mock", async () => {
+test("devices rename --yes sends exactly one PUT to the mock", async () => {
   await withSandbox({ seed: true }, async (sb) => {
-    const run = await sb.run(["rename-device", "G000FAKE1", "Renamed Echo", "--yes", "--json"]);
+    const run = await sb.run(["devices", "rename", "G000FAKE1", "Renamed Echo", "--yes", "--json"]);
     expect(run.code).toBe(0);
     expect(parseJson<{ applied: boolean; newName: string }>(run.stdout)).toMatchObject({
       applied: true,
@@ -75,9 +82,9 @@ test("rename-device --yes sends exactly one PUT to the mock", async () => {
   });
 });
 
-test("delete-smarthome-device --dry-run previews the request and sends no write", async () => {
+test("devices delete --dry-run previews the request and sends no write", async () => {
   await withSandbox({ seed: true }, async (sb) => {
-    const run = await sb.run(["delete-smarthome-device", ENDPOINT_2, "--dry-run", "--json"]);
+    const run = await sb.run(["devices", "delete", ENDPOINT_2, "--dry-run", "--json"]);
     expect(run.code).toBe(0);
     const out = parseJson<{ applied: boolean; request?: unknown }>(run.stdout);
     expect(out.applied).toBe(false);
@@ -87,9 +94,9 @@ test("delete-smarthome-device --dry-run previews the request and sends no write"
   });
 });
 
-test("delete-smarthome-device --yes without --confirm is refused and sends no write", async () => {
+test("devices delete --yes without --confirm is refused and sends no write", async () => {
   await withSandbox({ seed: true }, async (sb) => {
-    const run = await sb.run(["delete-smarthome-device", ENDPOINT_2, "--yes", "--json"]);
+    const run = await sb.run(["devices", "delete", ENDPOINT_2, "--yes", "--json"]);
     expect(run.code).toBe(0);
     expect(parseJson<{ applied: boolean }>(run.stdout).applied).toBe(false);
     sb.expectReadOnly(run);

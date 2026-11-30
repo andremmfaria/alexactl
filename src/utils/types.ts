@@ -145,7 +145,7 @@ export interface SmartHomeDetails {
   dmsBacked: boolean;
 }
 
-// Extra getDevices fields kept for `inventory show`. Every field is optional because Amazon sends
+// Extra getDevices fields kept for `devices show`. Every field is optional because Amazon sends
 // null or omits them per device family.
 export interface EchoDetails {
   softwareVersion: string | undefined;
@@ -304,6 +304,8 @@ export interface DeviceCapability {
   setDoNotDisturb(id: DeviceId, on: boolean): Promise<WriteOutcome<void>>;
   speak(id: DeviceId, text: string, mode: "speak" | "announce"): Promise<WriteOutcome<void>>;
   forgetEndpoint(id: EndpointId): Promise<WriteOutcome<void>>;
+  // Deregisters an Echo or app device by serial. `deviceType` is the type code of its Echo record.
+  deregisterDevice(serial: DeviceId, deviceType: string): Promise<WriteOutcome<void>>;
 }
 
 export interface SmartHomeCapability {
@@ -357,6 +359,11 @@ export const OPERATIONS = {
     verify: VerifyKind.DeviceAbsent,
     experimental: true,
   },
+  deregisterDevice: {
+    kind: OpKind.Destructive,
+    verify: VerifyKind.DeviceAbsent,
+    experimental: true,
+  },
   listGroups: { kind: OpKind.Read },
   createGroup: { kind: OpKind.Write, verify: VerifyKind.GroupMembership, experimental: true },
   setGroupMembers: {
@@ -402,7 +409,7 @@ export interface WriteFlags {
 // against a live account. They print an EXPERIMENTAL warning on stderr and `doctor` lists them. A
 // test keeps this list, the command help text and OPERATIONS[*].experimental in step.
 export const EXPERIMENTAL_COMMANDS = [
-  "delete-smarthome-device",
+  "devices delete",
   "groups create",
   "groups set-members",
   "groups delete",

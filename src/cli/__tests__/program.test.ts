@@ -50,12 +50,11 @@ test("the command surface is unchanged", async () => {
   const { program } = await harness();
   const names = program.commands.map((c) => c.name()).sort();
   expect(names).toEqual([
-    "delete-smarthome-device",
+    "devices",
     "doctor",
     "groups",
     "inventory",
     "login",
-    "rename-device",
     "routines",
     "session",
     "settings",
@@ -65,15 +64,26 @@ test("the command surface is unchanged", async () => {
       .find((c) => c.name() === n)!
       .commands.map((c) => c.name())
       .sort();
+  expect(sub("devices")).toEqual(["delete", "list", "rename", "show"]);
+  expect(sub("inventory")).toEqual(["stale"]);
   expect(sub("groups")).toEqual(["create", "delete", "list", "set-members"]);
   expect(sub("routines")).toEqual(["delete", "edit", "export", "import", "list", "trigger"]);
   expect(sub("session")).toEqual(["export", "keygen", "migrate"]);
   expect(sub("settings")).toEqual(["alarms-timers", "announce", "dnd", "speak", "volume"]);
 });
 
-test("rename-device passes --yes to the gateway factory and calls renameDevice", async () => {
+test("devices rename passes --yes to the gateway factory and calls renameDevice", async () => {
   const h = await harness();
-  await h.program.parseAsync(["node", "alexactl", "--json", "rename-device", "S1", "New", "--yes"]);
+  await h.program.parseAsync([
+    "node",
+    "alexactl",
+    "--json",
+    "devices",
+    "rename",
+    "S1",
+    "New",
+    "--yes",
+  ]);
   expect(h.flagsSeen).toEqual([{ yes: true, dryRun: undefined }]);
   expect(h.gateway.calls[0]).toEqual(["renameDevice", ["S1", "New"]]);
   expect(JSON.parse(h.out.join(""))).toEqual({ applied: true, deviceId: "S1", newName: "New" });
@@ -144,10 +154,10 @@ test("session persistence is off for dry runs and write commands without --yes",
     await h.program.parseAsync(["node", "alexactl", ...args]);
     return h.persistSeen[0];
   };
-  expect(await run("rename-device", "S1", "N")).toBe(false);
-  expect(await run("rename-device", "S1", "N", "--dry-run")).toBe(false);
-  expect(await run("rename-device", "S1", "N", "--yes", "--dry-run")).toBe(false);
-  expect(await run("rename-device", "S1", "N", "--yes")).toBe(true);
+  expect(await run("devices", "rename", "S1", "N")).toBe(false);
+  expect(await run("devices", "rename", "S1", "N", "--dry-run")).toBe(false);
+  expect(await run("devices", "rename", "S1", "N", "--yes", "--dry-run")).toBe(false);
+  expect(await run("devices", "rename", "S1", "N", "--yes")).toBe(true);
   expect(await run("groups", "list")).toBe(true);
 });
 
@@ -197,7 +207,7 @@ test("experimental commands warn on stderr, stable ones do not, and stdout stays
   expect(h.out.join("")).not.toContain("EXPERIMENTAL");
   const stable = await harness();
   await stable.program.parseAsync(["node", "alexactl", "groups", "list"]);
-  await stable.program.parseAsync(["node", "alexactl", "rename-device", "S1", "N"]);
+  await stable.program.parseAsync(["node", "alexactl", "devices", "rename", "S1", "N"]);
   expect(stable.err).toEqual([]);
 });
 
@@ -232,6 +242,7 @@ test("the experimental command list, the help text and OPERATIONS agree", async 
       "createGroup",
       "deleteGroup",
       "deleteRoutine",
+      "deregisterDevice",
       "forgetEndpoint",
       "saveRoutine",
       "setGroupMembers",
@@ -247,11 +258,44 @@ test("every delete command accepts --confirm", async () => {
       program,
     );
   for (const cmd of [
-    find("delete-smarthome-device"),
+    find("devices", "delete"),
     find("groups", "delete"),
     find("routines", "delete"),
     find("settings", "alarms-timers", "delete"),
   ]) {
     expect(cmd.options.some((o) => o.long === "--confirm")).toBe(true);
+  }
+});
+
+test("devices <id|name> is shorthand for devices show and reads only", async () => {
+  const h = await harness();
+  h.gateway.listDevices = async () =>
+    [
+      { kind: "echo", id: "S1", name: "Dot", type: "ECHO", reachability: "online", room: null },
+    ] as never;
+  await h.program.parseAsync(["node", "alexactl", "--json", "devices", "dot"]);
+  expect(JSON.parse(h.out.join("")).device.id).toBe("S1");
+  expect(h.flagsSeen).toEqual([{ yes: undefined, dryRun: undefined, confirm: undefined }]);
+});
+
+test("devices without an argument is a usage error before any gateway is built", async () => {
+  const h = await harness();
+  await expect(h.program.parseAsync(["node", "alexactl", "devices"])).rejects.toThrow(
+    /Missing device/,
+  );
+  expect(h.flagsSeen).toEqual([]);
+});
+
+test("devices delete warns as EXPERIMENTAL and the old command names are gone", async () => {
+  const h = await harness();
+  await h.program
+    .parseAsync(["node", "alexactl", "--json", "devices", "delete", "nope"])
+    .catch(() => undefined);
+  expect(h.err.join("")).toMatch(/EXPERIMENTAL: "devices delete"/);
+  for (const old of ["rename-device", "delete-smarthome-device"]) {
+    const gone = await harness();
+    await expect(gone.program.parseAsync(["node", "alexactl", old, "x"])).rejects.toThrow(
+      /unknown command/,
+    );
   }
 });

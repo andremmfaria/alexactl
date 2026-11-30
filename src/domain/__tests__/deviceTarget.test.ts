@@ -1,7 +1,12 @@
 import { expect, test } from "@jest/globals";
 import { UsageError } from "../../utils/errors.js";
 import type { Device } from "../../utils/types.js";
-import { isEndpointId, resolveDevice, resolveForgetTarget } from "../deviceTarget.js";
+import {
+  isEndpointId,
+  resolveDeleteTarget,
+  resolveDevice,
+  resolveForgetTarget,
+} from "../deviceTarget.js";
 
 const smart = (id: string, applianceId: string, dmsBacked = false): Device => ({
   kind: "smarthome",
@@ -78,4 +83,19 @@ test("resolveDevice refuses an ambiguous name with the candidate ids, and an unk
     /2 devices are named "Lamp".*endpoint\.1.*endpoint\.2/,
   );
   expect(() => resolveDevice(devices, "nope")).toThrow(UsageError);
+});
+
+test("resolveDeleteTarget takes an id of either kind, or a name that matches exactly one device", () => {
+  expect(resolveDeleteTarget(devices, "G000")).toBe(echo);
+  expect(resolveDeleteTarget(devices, "amzn1.alexa.endpoint.1")).toBe(lamp);
+  expect(resolveDeleteTarget([echo], " echo ")).toBe(echo);
+});
+
+test("resolveDeleteTarget refuses an ambiguous name with every candidate, an applianceId and an unknown input", () => {
+  expect(() => resolveDeleteTarget(devices, "lamp")).toThrow(/2 devices are named "lamp"/);
+  expect(() => resolveDeleteTarget(devices, "lamp")).toThrow(/amzn1\.alexa\.endpoint\.2/);
+  expect(() => resolveDeleteTarget(devices, "SKILL_x#lamp")).toThrow(
+    /applianceId.*amzn1\.alexa\.endpoint\.1/,
+  );
+  expect(() => resolveDeleteTarget(devices, "nope")).toThrow(/nothing deleted/);
 });

@@ -5,6 +5,7 @@ An unofficial command-line tool for an Amazon Alexa account: Echo and smart home
 ## Features
 
 - Inventory of Echo and smart home devices, plus a stale and duplicate report.
+- Devices: `devices list`, `devices <id|name>` (show one), `devices rename`, `devices delete`.
 - Groups: list, create, change members, delete.
 - Routines: list, export, import, edit, delete, trigger.
 - Echo settings: volume, Do Not Disturb, speak, announce, alarms and timers.

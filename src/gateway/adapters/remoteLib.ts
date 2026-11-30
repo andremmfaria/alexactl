@@ -60,6 +60,18 @@ const rawObjects = z.array(z.looseObject({}));
 
 const done: WriteOutcome<void> = { applied: true, result: undefined };
 
+// The request alexa-remote2's deleteDevice sends. Both parts are required: an empty serial would
+// turn the path into a collection delete.
+function deregisterRequest(serial: string, deviceType: string): { path: string; data: string } {
+  if (serial.trim() === "" || deviceType.trim() === "") {
+    throw new UsageError("deregisterDevice needs the device serial and its device type code.");
+  }
+  return {
+    path: `/api/devices/device/${encodeURIComponent(serial)}?deviceType=${encodeURIComponent(deviceType)}`,
+    data: JSON.stringify({ deviceType }),
+  };
+}
+
 function toRawList(value: unknown, endpoint: string): Raw[] {
   if (!Array.isArray(value)) return [];
   const parsed = rawObjects.safeParse(value);
@@ -349,6 +361,21 @@ export class RemoteLibAdapter implements AlexaGateway {
     return this.graphql.forgetEndpoint(id);
   }
 
+  // EXPERIMENTAL: DELETE /api/devices/device/<serial>?deviceType=<type>, the request behind
+  // alexa-remote2's deleteDevice. It is sent with the type code from the inventory record instead
+  // of the library's own lookup by serial or name, so the target is exactly what the operator saw.
+  async deregisterDevice(serial: string, deviceType: string): Promise<WriteOutcome<void>> {
+    const request = deregisterRequest(serial, deviceType);
+    // isRetry: alexa-remote2 must not replay a delete on a 503 or throttle answer.
+    await this.raw(request.path, {
+      method: "DELETE",
+      data: request.data,
+      timeout: 30000,
+      isRetry: true,
+    });
+    return done;
+  }
+
   // ---- SmartHomeCapability ----
 
   // Read route (ADR: GraphQL first, legacy REST only as a read fallback). The legacy phoenix
@@ -465,6 +492,10 @@ export class RemoteLibAdapter implements AlexaGateway {
   // Pure description of the raw requests a write would send (printed before --yes).
   plan = (op: OperationName, args: unknown[]): PlannedRequest[] => {
     switch (op) {
+      case "deregisterDevice": {
+        const request = deregisterRequest(String(args[0]), String(args[1]));
+        return [{ method: "DELETE", ...request, experimental: true }];
+      }
       case "forgetEndpoint":
       case "createGroup":
       case "setGroupMembers":

@@ -145,19 +145,19 @@ test("inventory --wide matches the plain output when stdout is not a terminal", 
   });
 });
 
-test("inventory show on the recorded account prints the Echo detail fields", async () => {
+test("devices show on the recorded account prints the Echo detail fields", async () => {
   await withSandbox({ seed: true }, async (sb) => {
-    const run = await sb.run(["inventory", "show", "ECHO-SERIAL-1"], RECORDED);
+    const run = await sb.run(["devices", "show", "ECHO-SERIAL-1"], RECORDED);
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(/device type code\s+A3C9PE6TNYLTCH/);
     expect(run.stdout).toMatch(/software version\s+version-2/);
     expect(run.stdout).toMatch(/capabilities\s+APPLE_MUSIC/);
-    const json = await sb.run(["--json", "inventory", "show", "ECHO-SERIAL-1"], RECORDED);
+    const json = await sb.run(["--json", "devices", "show", "ECHO-SERIAL-1"], RECORDED);
     const detail = parseJson<{ device: { echo: { deviceType: string } }; groups: unknown[] }>(
       json.stdout,
     );
     expect(detail.device.echo.deviceType).toBe("A3C9PE6TNYLTCH");
-    const dup = await sb.run(["inventory", "show", "echo-8"], RECORDED);
+    const dup = await sb.run(["devices", "show", "echo-8"], RECORDED);
     expect(dup.code).not.toBe(0);
     expect(dup.stderr).toMatch(/devices are named "echo-8"/);
     sb.expectReadOnly(run);

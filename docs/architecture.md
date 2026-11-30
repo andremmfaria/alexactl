@@ -32,7 +32,7 @@ The dependency rules, kept by convention and review:
 
 | Port | Operations |
 |---|---|
-| `DeviceCapability` | `listDevices`, `renameDevice`, `setVolume`, `setDoNotDisturb`, `speak` (mode `speak` or `announce`), `forgetEndpoint` |
+| `DeviceCapability` | `listDevices`, `renameDevice`, `setVolume`, `setDoNotDisturb`, `speak` (mode `speak` or `announce`), `forgetEndpoint`, `deregisterDevice` |
 | `SmartHomeCapability` | `listGroups`, `createGroup`, `setGroupMembers`, `deleteGroup` |
 | `RoutineCapability` | `listRoutines`, `getRoutine`, `triggerRoutine`, `saveRoutine` (create without id, full replace with id), `deleteRoutine` |
 | `NotificationCapability` | `listAlarmsAndTimers`, `createNotification`, `deleteNotification` |
@@ -49,9 +49,9 @@ Current classification:
 |---|---|
 | read | `listDevices`, `listGroups`, `listRoutines`, `getRoutine`, `listAlarmsAndTimers` |
 | write | `renameDevice`, `setVolume`, `setDoNotDisturb`, `speak`, `triggerRoutine`, `createNotification`, `createGroup`, `setGroupMembers`, `saveRoutine` |
-| destructive | `forgetEndpoint`, `deleteGroup`, `deleteRoutine`, `deleteNotification` |
+| destructive | `forgetEndpoint`, `deregisterDevice`, `deleteGroup`, `deleteRoutine`, `deleteNotification` |
 
-Verifiers: `forgetEndpoint` (device absent), `createGroup` and `setGroupMembers` (group membership), `deleteGroup` (group absent), `saveRoutine` (routine saved with intended name and status), `deleteRoutine` (routine absent), `deleteNotification` (notification absent). Experimental: `forgetEndpoint`, `createGroup`, `setGroupMembers`, `deleteGroup`, `saveRoutine`, `deleteRoutine`. Snapshot flag on non-destructive writes: `setGroupMembers`, `saveRoutine`.
+Verifiers: `forgetEndpoint` and `deregisterDevice` (device absent), `createGroup` and `setGroupMembers` (group membership), `deleteGroup` (group absent), `saveRoutine` (routine saved with intended name and status), `deleteRoutine` (routine absent), `deleteNotification` (notification absent). Experimental: `forgetEndpoint`, `deregisterDevice`, `createGroup`, `setGroupMembers`, `deleteGroup`, `saveRoutine`, `deleteRoutine`. Snapshot flag on non-destructive writes: `setGroupMembers`, `saveRoutine`.
 
 ## Decorators and their order
 
@@ -97,6 +97,7 @@ All three implement or sit behind the gateway and are built per process by `Remo
 |---|---|
 | `listDevices` | `getDevices` and `getSmarthomeDevicesV2` together |
 | `renameDevice` | `renameDevice` |
+| `deregisterDevice` | raw DELETE `/api/devices/device/<serial>?deviceType=<type>`, the request behind `deleteDevice`, sent with `isRetry` so the library never replays it |
 | `setVolume`, `setDoNotDisturb`, `speak` | `sendSequenceCommand` with `volume`, `deviceDoNotDisturb`, `speak` or `announcement` |
 | `listGroups` | raw POST `listDeviceGroups` on `/nexus/v1/graphql`, with `getSmarthomeGroups` (phoenix) as a read-only fallback |
 | `listRoutines`, `getRoutine` | `getAutomationRoutines` (`getRoutine` is a find on the list) |
@@ -215,7 +216,7 @@ sequenceDiagram
 
 If the user omits `--yes`, `DryRunGuard` returns `{ applied: false, reason, preview }` straight away. The request preview comes from `RemoteLibAdapter.plan`, which delegates to `GraphqlAdapter.plan` or `BehaviorsAdapter.plan`. Nothing past the guard runs, nothing is written to disk, and the session is not rewritten.
 
-Commands that need a fresh read before the gateway call (`delete-smarthome-device`, `groups create`, `groups set-members`, `routines import`, `routines edit`) do it in the command layer, so a bad id is refused with a `UsageError` even in a dry run.
+Commands that need a fresh read before the gateway call (`devices delete`, `groups create`, `groups set-members`, `routines import`, `routines edit`) do it in the command layer, so a bad id is refused with a `UsageError` even in a dry run.
 
 ## CLI layer
 

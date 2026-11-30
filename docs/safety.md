@@ -6,7 +6,7 @@ alexactl can rename devices, speak on speakers, delete smart home devices, group
 
 | Risk | Defence in code | Residual risk |
 |---|---|---|
-| Wrong target deleted | Deletes need `--yes` and `--confirm <exact id>`. Device delete accepts only the endpoint id that `inventory` prints and refuses applianceIds, Echo devices and Amazon-registered endpoints. One target per call. Groups and member ids are checked against a fresh read. | An endpoint id of the wrong but valid device still goes through. |
+| Wrong target deleted | Deletes need `--yes` and `--confirm <exact id>`. `devices delete` resolves its argument through the inventory: an id or a name must match exactly one device, an ambiguous name is refused with the candidate ids, applianceIds and Amazon-registered endpoints are refused, and the route (forget or deregister) follows the kind of the record. An Echo deregistration sends the device type code of the record and the snapshot step refuses a code that differs from a fresh read. One target per call. Groups and member ids are checked against a fresh read. | An endpoint id of the wrong but valid device still goes through. |
 | A write that does nothing, reported as success | The result is re-read twice (immediately and after `verifyDelayMs`). A 200 or a `{"success":true}` is never evidence. A GraphQL `errors` list is a failure. | A change that reverts later (Amazon has been reported to restore deleted skill devices) can pass both reads. |
 | Duplicated write | Writes are never retried by alexactl, and every non-GET request sets `isRetry` so alexa-remote2 does not replay it. A routine create is never retried. | A lost answer after a successful write leaves the outcome unknown. The audit log records `error` and the hint says to check a list command. |
 | Lossy edit or delete | A snapshot of the target is written before every delete, group member change and routine edit. No snapshot, no write. | A snapshot is a record, not a restore. Recreated objects get new ids and references are not restored. |
@@ -76,7 +76,8 @@ These reach Amazon through request shapes taken from other projects' source. The
 
 | Command | Operation | Request |
 |---|---|---|
-| `delete-smarthome-device` | `forgetEndpoint` | GraphQL `forgetEndpoint` on `/nexus/v1/graphql` with the endpoint id |
+| `devices delete` (smart home device) | `forgetEndpoint` | GraphQL `forgetEndpoint` on `/nexus/v1/graphql` with the endpoint id |
+| `devices delete` (Echo or app device) | `deregisterDevice` | DELETE `/api/devices/device/<serial>?deviceType=<type>` (alexa-remote2 `deleteDevice`), type code from the device record |
 | `groups create` | `createGroup` | GraphQL `createDeviceGroup` |
 | `groups set-members` | `setGroupMembers` | GraphQL `updateDeviceGroup`, ADD or REMOVE one id per call, REPLACE only on request |
 | `groups delete` | `deleteGroup` | GraphQL `deleteDeviceGroup` |
@@ -95,10 +96,10 @@ From the safety review (docs/decisions/fix-review-safety.md). Run each step only
 3. Read only: `doctor --online`, `inventory`, `groups list`, `routines list`. Record scrubbed baselines and replace the UNVERIFIED fixtures. Compare against what you know about your devices.
 4. `inventory stale`, read only. Check every flagged row by hand.
 5. `routines export` of real routines (read only on Amazon), check which are convertible. The converter needs real exports from the real account, not the secondary one.
-6. Non-experimental writes: `rename-device` on a throwaway device name, then rename it back. Then settings (volume, DND) on one device.
+6. Non-experimental writes: `devices rename` on a throwaway device name, then rename it back. Then settings (volume, DND) on one device.
 7. Groups on a throwaway: `groups create` with one sacrificial virtual device, verify, `set-members` add, remove, then `groups delete`, verifying each step by re-read. Only then touch a real group, starting with a no-op `replace` of its current membership to prove Echo members carry through.
 8. Routines writes: import a harmless routine (it arrives DISABLED), list it, `routines edit` its name, `routines delete` it. Then clone a real routine under a new name, edit the clone, delete the clone. Never edit or delete an original until a clone has round-tripped.
-9. `delete-smarthome-device` last: forget one sacrificial endpoint (for example a virtual switch from the Home Assistant skill, which can be rediscovered). Verify immediately, after the delay and after a rediscovery cycle, and note whether Amazon restores it. Only then consider one real stale device, with a snapshot and with removal at the source for native devices.
+9. `devices delete` last: forget one sacrificial endpoint (for example a virtual switch from the Home Assistant skill, which can be rediscovered). Verify immediately, after the delay and after a rediscovery cycle, and note whether Amazon restores it. Only then consider one real stale device, with a snapshot and with removal at the source for native devices.
 10. Routines that trigger real actions (`routines trigger`, anything with locks or doors) are tested last and only with the device and routine you intend to run.
 
 A secondary account has its own devices and routines. Tests there prove the call shapes, not behavior against your real devices.

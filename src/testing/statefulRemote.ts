@@ -22,6 +22,7 @@ interface Vars {
 export interface StatefulRemote {
   remote: RemoteLike;
   endpoints: string[];
+  echoes: Array<{ serial: string; name: string; deviceType: string }>;
   groups: Array<{ id: string; name: string; members: string[] }>;
   routines: Array<{ automationId: string; name: string; status: string }>;
   // Every non-read request: [method, path, parsed body].
@@ -33,6 +34,7 @@ export function statefulRemote(behaviour: Behaviour = "applies"): StatefulRemote
   const state: StatefulRemote = {
     remote: undefined as unknown as RemoteLike,
     endpoints: [],
+    echoes: [],
     groups: [],
     routines: [],
     writes: [],
@@ -121,6 +123,16 @@ export function statefulRemote(behaviour: Behaviour = "applies"): StatefulRemote
         );
       }
     }
+    const deregister = /^\/api\/devices\/device\/([^?]+)\?deviceType=(.+)$/.exec(path);
+    if (method === "DELETE" && deregister) {
+      state.writes.push([method, path, body]);
+      if (state.behaviour === "graphql-error") return cb(new Error("403 Forbidden"));
+      const serial = decodeURIComponent(deregister[1]!);
+      if (state.behaviour === "applies") {
+        state.echoes = state.echoes.filter((e) => e.serial !== serial);
+      }
+      return cb(null, {});
+    }
     if (path === "/api/behaviors/operation/validate") {
       const b = body as { operationPayload: string };
       return cb(null, { result: "VALID", operationPayload: JSON.parse(b.operationPayload) });
@@ -157,7 +169,16 @@ export function statefulRemote(behaviour: Behaviour = "applies"): StatefulRemote
     init: (_c: unknown, cb: (e?: unknown) => void) => cb(),
     on: () => undefined,
     httpsGet,
-    getDevices: (cb: Cb) => cb(null, { devices: [] }),
+    getDevices: (cb: Cb) =>
+      cb(null, {
+        devices: state.echoes.map((e) => ({
+          serialNumber: e.serial,
+          accountName: e.name,
+          deviceFamily: "ECHO",
+          deviceType: e.deviceType,
+          online: true,
+        })),
+      }),
     getSmarthomeDevicesV2: (cb: Cb) =>
       cb(
         null,

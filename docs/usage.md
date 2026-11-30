@@ -69,9 +69,9 @@ Every command that changes state accepts `--dry-run` and `--yes`. Delete command
 | delete with `--yes` and no matching `--confirm <id>` | Nothing is sent. `Destructive operation requires --confirm <id>, typing the exact target id.` |
 | delete with `--yes --confirm <id>` where the id equals the target | Applied. |
 
-A skipped write exits 0. The output has `"applied": false` and a `reason`. A dry run still connects to Amazon to read, so a command that resolves its target first (for example `delete-smarthome-device`) refuses a bad id even without `--yes`. It does not rewrite the stored session: the session is saved back only for read-only commands and for writes given `--yes` without `--dry-run`.
+A skipped write exits 0. The output has `"applied": false` and a `reason`. A dry run still connects to Amazon to read, so a command that resolves its target first (for example `devices delete`) refuses a bad id even without `--yes`. It does not rewrite the stored session: the session is saved back only for read-only commands and for writes given `--yes` without `--dry-run`.
 
-The delete commands are `delete-smarthome-device`, `groups delete`, `routines delete` and `settings alarms-timers delete`. The confirm value is the same id you pass as the argument, for example `groups delete <id> --yes --confirm <id>`.
+The delete commands are `devices delete`, `groups delete`, `routines delete` and `settings alarms-timers delete`. The confirm value is the same id you pass as the argument, for example `groups delete <id> --yes --confirm <id>`.
 
 ## Filter expressions
 
@@ -110,10 +110,18 @@ IDs: `inventory` prints Echo serials and smart home endpoint ids (`amzn1.alexa.e
 | Command | Behavior |
 |---|---|
 | `inventory` | Prints one aligned table per kind (Echo devices, smart home devices, groups). Columns are id, name, type, status and room, plus manufacturer and model for smart home devices and members for groups. On a terminal, long ids and names are cut with an ellipsis to fit the width; `--wide` disables that, and `--json` only gains new fields. Entries of the Alexa phone app (device family `VOX`, or named `This Device`) are labelled `VOX (Alexa app)` in the type column instead of looking like speakers; in `--json` each Echo entry gains `appDevice` (true for those) and `typeLabel`, while `type` keeps the raw family. `VOX_ACCESSORY` is a different family and is not labelled. Smart home reachability comes from `applianceNetworkState.reachability` (only `REACHABLE` has been observed; the `UNREACHABLE` to offline mapping is an unverified guess; any other value is `unknown`). Room is not populated. |
-| `inventory show <idOrName>` | Read-only. Prints the full record of one device: id, kind, name, type, status, room and the groups that list it as a member. `<idOrName>` is an exact id (Echo serial or endpoint id), a smart home applianceId, or a device name (case-insensitive); a name shared by several devices is refused with the candidate ids. Echo devices add serial, device type code (`deviceType`, which a later Echo delete needs), software version, MAC address, cluster members and capabilities from `getDevices`; fields Amazon leaves out show as `-`. Smart home devices add applianceId, manufacturer, model, connection and enablement. `--json` returns `{ device, groups }`. Current smart home state (on or off, open or closed) is not shown: it needs a GraphQL state query that has never run against a live account, so there is no `--state` option yet. |
 | `inventory stale` | Read-only heuristic report (a table with a reasons column) of duplicate and possibly stale smart home devices. Each row has its reasons and a confidence (`likely`, `possible`, `info`). Capped at 50 rows. Never a deletion list. |
-| `rename-device <deviceId> <newName>` | Renames an Echo device. |
-| `delete-smarthome-device <deviceId>` | EXPERIMENTAL, destructive. `<deviceId>` must be the endpoint id from `inventory`. An applianceId, an Echo device and an Amazon-registered endpoint are refused. Uses GraphQL `forgetEndpoint`. |
+
+### Devices
+
+Noun first: one command word for everything about a single device. `devices <idOrName>` is shorthand for `devices show <idOrName>`. A device whose name is exactly `list`, `show`, `rename` or `delete` must be shown with `devices show`.
+
+| Command | Behavior |
+|---|---|
+| `devices list [--filter <expression>]` | The Echo and smart home tables of `inventory` without the groups table. `--json` returns `{ echoDevices, smarthomeDevices }` with the same fields as `inventory`. `--filter` is described under Filter expressions. |
+| `devices show <idOrName>`, `devices <idOrName>` | Read-only. Prints the full record of one device: id, kind, name, type, status, room and the groups that list it as a member. `<idOrName>` is an exact id (Echo serial or endpoint id), a smart home applianceId, or a device name (case-insensitive); a name shared by several devices is refused with the candidate ids. Echo devices add serial, device type code (`deviceType`, which an Echo delete needs), software version, MAC address, cluster members and capabilities from `getDevices`; fields Amazon leaves out show as `-`. Smart home devices add applianceId, manufacturer, model, connection and enablement. `--json` returns `{ device, groups }`. Current smart home state (on or off, open or closed) is not shown: it needs a GraphQL state query that has never run against a live account, so there is no `--state` option yet. |
+| `devices rename <device> <newName>` | Renames an Echo device. `<device>` is a serial or a device name, handed to alexa-remote2. Dry run unless `--yes`. |
+| `devices delete <device>` | EXPERIMENTAL, destructive. `<device>` is an id or a name and must match exactly one device of the inventory (names compare case-insensitively); an ambiguous name is refused with every candidate id, and an applianceId is refused with a pointer to the endpoint id. The kind comes from the inventory record, never from the shape of the id. A smart home device is forgotten with GraphQL `forgetEndpoint` (an Amazon-registered Echo class endpoint is refused). An Echo or app device is deregistered by serial with `DELETE /api/devices/device/<serial>?deviceType=<type>`, using the device type code of its record (the library call is `deleteDevice`); a record without a type code is refused. Dry run unless `--yes`, and `--yes` also needs `--confirm <id>` with the exact id of the resolved device (the serial or endpoint id that `devices show` prints, also when you passed a name). A snapshot of the record and its groups is written first and the result is verified by re-reading the inventory. |
 
 ### Groups
 
@@ -278,8 +286,8 @@ Read-only. Each row has reasons and a confidence of `likely`, `possible` or `inf
 Every write is a dry run until you pass `--yes`.
 
 ```
-alexactl rename-device G090LF0000000000 "Living Room Echo"
-alexactl rename-device G090LF0000000000 "Living Room Echo" --yes
+alexactl devices rename G090LF0000000000 "Living Room Echo"
+alexactl devices rename G090LF0000000000 "Living Room Echo" --yes
 alexactl inventory
 ```
 
@@ -304,15 +312,19 @@ alexactl groups delete <groupId> --yes --confirm <groupId>
 
 `set-members` adds by default, one id per call. `--operation replace` is refused if it would drop a current member unless you add `--allow-removal`. A change that does nothing prints `Nothing to change.` and sends nothing. The result is verified by re-reading the group, and a disagreement exits 6. A delete needs both `--yes` and `--confirm` with the exact group id.
 
-### Delete a smart home device (EXPERIMENTAL, destructive)
+### Delete a device (EXPERIMENTAL, destructive)
 
 ```
 alexactl inventory stale
-alexactl delete-smarthome-device amzn1.alexa.endpoint.<id>
-alexactl delete-smarthome-device amzn1.alexa.endpoint.<id> --yes --confirm amzn1.alexa.endpoint.<id>
+alexactl devices delete amzn1.alexa.endpoint.<id>
+alexactl devices delete amzn1.alexa.endpoint.<id> --yes --confirm amzn1.alexa.endpoint.<id>
+alexactl devices delete "Old Echo Dot"
+alexactl devices delete "Old Echo Dot" --yes --confirm G090LF0000000000
 ```
 
-The first command picks a candidate. The second is a dry run that already refuses an Echo device, an applianceId or an Amazon-registered endpoint. The third deletes, after writing a snapshot of the device and its group memberships (see Snapshots below). Omit `--confirm` and nothing is sent.
+The first command picks a candidate. The second is a dry run that already refuses an ambiguous name, an applianceId or an Amazon-registered endpoint, and prints the request it would send. The third deletes, after writing a snapshot of the device and its group memberships (see Snapshots below). Omit `--confirm` and nothing is sent. When the device is given by name, `--confirm` still takes its id, the serial of an Echo device or the endpoint id of a smart home device.
+
+Which route runs depends on the kind in the inventory record, never on the id: a smart home device is forgotten with `forgetEndpoint`, an Echo or Alexa app device is deregistered with `DELETE /api/devices/device/<serial>?deviceType=<type>`. Both routes are EXPERIMENTAL and have never run against a live account.
 
 ### Routines: list, export, import
 
@@ -377,14 +389,14 @@ A snapshot is written before every applied delete, `groups set-members` and `rou
 alexactl --json inventory | jq '.groups'
 alexactl --json groups list | jq -r '.[] | "\(.id)\t\(.name)\t\(.memberIds | length)"'
 alexactl --json routines list | jq -r '.[] | select(.status == "ENABLED") | .name'
-alexactl --json rename-device G090LF0000000000 "Kitchen Echo" | jq '{applied, reason}'
+alexactl --json devices rename G090LF0000000000 "Kitchen Echo" | jq '{applied, reason}'
 alexactl --json inventory 2>/dev/null | jq '.smarthomeDevices | length'
 ```
 
 A skipped write exits 0 with `"applied": false`, so a script that needs to know a write really happened must check `.applied`:
 
 ```
-alexactl --json rename-device G090LF0000000000 "Kitchen Echo" --yes | jq -e '.applied' > /dev/null || echo "not applied"
+alexactl --json devices rename G090LF0000000000 "Kitchen Echo" --yes | jq -e '.applied' > /dev/null || echo "not applied"
 ```
 
 Exit codes are documented above. A script can branch on `2` (log in again), `4` (rate limited) and `6` (verification failed).

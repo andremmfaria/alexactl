@@ -13,7 +13,7 @@ export const echoDeviceSchema = z.looseObject({
   deviceFamily: z.unknown(),
   online: z.boolean().nullish(),
   deviceLocationName: z.string().nullish(),
-  // Detail fields for `inventory show`. Each one falls back to undefined on a wrong type, so an
+  // Detail fields for `devices show`. Each one falls back to undefined on a wrong type, so an
   // unexpected value in one of them can never fail the whole inventory.
   softwareVersion: optional(z.string()),
   macAddress: optional(z.string()),

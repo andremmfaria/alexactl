@@ -86,6 +86,8 @@ test("doctor lists the experimental commands and operations as a warning, not a 
   expect(check.detail).toContain("groups set-members");
   expect(check.detail).toContain("routines import");
   expect(check.detail).toContain("forgetEndpoint");
+  expect(check.detail).toContain("deregisterDevice");
+  expect(check.detail).toContain("devices delete");
   expect(report.ok).toBe(true);
 });
 
