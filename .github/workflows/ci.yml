@@ -319,6 +319,8 @@ jobs:
           tap="$(brew --repository local/alexactl)"
           packaging/homebrew/update-formula.sh --local --file "build/desktop/out/alexactl-${version}.tgz" \
             --version "$version" --out "$tap/Formula/alexactl.rb"
+          # Homebrew 6 refuses to load formulae from a tap that is not trusted.
+          brew trust --formula local/alexactl/alexactl
 
       - name: Audit the formula
         run: brew audit --strict --formula local/alexactl/alexactl
@@ -345,6 +347,7 @@ jobs:
           packaging/homebrew/update-formula.sh --tag 0.2.1 --repo "$GITHUB_REPOSITORY" \
             --file "$RUNNER_TEMP/alexactl_0.2.1_amd64.deb" --out "$tap/Formula/alexactl.rb"
           # brew fetch downloads through the strategy and checks the sha256.
+          brew trust --formula local/probe/alexactl
           brew fetch --formula local/probe/alexactl
 
       - uses: actions/upload-artifact@v7
