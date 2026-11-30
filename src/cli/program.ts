@@ -333,6 +333,12 @@ export function buildProgram(deps: ProgramDeps): Command {
   gatewayAction(inv, (ctx) => inventory.listInventory(ctx));
   gatewayAction(
     inv
+      .command("show <idOrName>")
+      .description("Show the full record of one device and its groups (read-only)"),
+    (ctx, [idOrName]) => inventory.showDevice(ctx, idOrName),
+  );
+  gatewayAction(
+    inv
       .command("stale")
       .description("Report duplicate and possibly stale smart home devices (read-only)"),
     (ctx) => inventory.staleReport(ctx),

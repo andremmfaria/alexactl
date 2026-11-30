@@ -65,7 +65,7 @@ function fakeRemote(overrides: Record<string, unknown> = {}): RemoteLike {
 
 test("listDevices maps echo devices and V2 smart home endpoints to the domain shape", async () => {
   const devices = await new RemoteLibAdapter(fakeRemote()).listDevices();
-  expect(devices[0]).toEqual({
+  expect(devices[0]).toMatchObject({
     kind: "echo",
     id: "S1",
     name: "Echo 1",

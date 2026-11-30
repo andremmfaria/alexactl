@@ -1,7 +1,7 @@
 import { expect, test } from "@jest/globals";
 import { UsageError } from "../../utils/errors.js";
 import type { Device } from "../../utils/types.js";
-import { isEndpointId, resolveForgetTarget } from "../deviceTarget.js";
+import { isEndpointId, resolveDevice, resolveForgetTarget } from "../deviceTarget.js";
 
 const smart = (id: string, applianceId: string, dmsBacked = false): Device => ({
   kind: "smarthome",
@@ -59,4 +59,23 @@ test("Echo devices, Amazon registered endpoints and unknown ids are refused", ()
 
 test("a device whose id is not an endpoint id is refused", () => {
   expect(() => resolveForgetTarget([smart("a1", "SKILL_z")], "a1")).toThrow(/not an endpoint id/);
+});
+
+test("resolveDevice finds a device by id, applianceId or case-insensitive name", () => {
+  const lamp = smart("amzn1.alexa.endpoint.1", "SKILL_a");
+  const devices = [lamp, echo];
+  expect(resolveDevice(devices, "G000")).toBe(echo);
+  expect(resolveDevice(devices, "SKILL_a")).toBe(lamp);
+  expect(resolveDevice(devices, " lamp ")).toBe(lamp);
+});
+
+test("resolveDevice refuses an ambiguous name with the candidate ids, and an unknown one", () => {
+  const devices = [
+    smart("amzn1.alexa.endpoint.1", "SKILL_a"),
+    smart("amzn1.alexa.endpoint.2", "SKILL_b"),
+  ];
+  expect(() => resolveDevice(devices, "Lamp")).toThrow(
+    /2 devices are named "Lamp".*endpoint\.1.*endpoint\.2/,
+  );
+  expect(() => resolveDevice(devices, "nope")).toThrow(UsageError);
 });

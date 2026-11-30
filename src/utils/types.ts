@@ -145,6 +145,20 @@ export interface SmartHomeDetails {
   dmsBacked: boolean;
 }
 
+// Extra getDevices fields kept for `inventory show`. Every field is optional because Amazon sends
+// null or omits them per device family.
+export interface EchoDetails {
+  softwareVersion: string | undefined;
+  macAddress: string | undefined;
+  // Amazon's device type code (for example A3C9PE6TNYLTCH), needed to deregister a device.
+  deviceType: string | undefined;
+  deviceTypeFriendlyName: string | undefined;
+  capabilities: string[];
+  // Serials of the other devices in a speaker group or stereo pair, as getDevices reports them.
+  clusterMembers: string[];
+  parentClusters: string[];
+}
+
 export interface Device {
   kind: "echo" | "smarthome";
   id: DeviceId;
@@ -153,6 +167,7 @@ export interface Device {
   reachability: Reachability;
   room: string | null | undefined;
   smarthome?: SmartHomeDetails | undefined;
+  echo?: EchoDetails | undefined;
 }
 
 export const GroupSource = {

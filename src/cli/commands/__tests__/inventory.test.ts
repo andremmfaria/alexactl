@@ -33,6 +33,85 @@ test("listInventory splits echo and smart home devices and counts group members"
   expect(text).toMatch(/id\s+name\s+members\s+g1\s+Kitchen\s+2/);
 });
 
+test("showDevice prints the Echo record with detail fields and group membership, read-only", async () => {
+  const echo = {
+    kind: "echo",
+    id: "S1",
+    name: "Kitchen Echo",
+    type: "ECHO",
+    reachability: "online",
+    room: null,
+    echo: {
+      softwareVersion: "1234",
+      macAddress: "AA:BB:CC:DD:EE:FF",
+      deviceType: "A3S5BH2HU6VAYF",
+      deviceTypeFriendlyName: undefined,
+      capabilities: ["AUDIO_PLAYER", "MICROPHONE"],
+      clusterMembers: [],
+      parentClusters: [],
+    },
+  };
+  const gateway = createFakeGateway({
+    listDevices: () => [echo],
+    listGroups: () => [
+      { id: "g1", name: "Kitchen", memberIds: ["S1"], source: "graphql" },
+      { id: "g2", name: "Other", memberIds: ["x"], source: "graphql" },
+    ],
+  });
+  const out: string[] = [];
+  const result = await inventory.showDevice(
+    { gateway, render: createRenderer({ json: false, write: (t) => void out.push(t) }) },
+    "kitchen echo",
+  );
+  expect(gateway.calls.map(([op]) => op).sort()).toEqual(["listDevices", "listGroups"]);
+  expect(result.groups).toEqual([{ id: "g1", name: "Kitchen" }]);
+  const text = out.join("");
+  expect(text).toMatch(/device type code\s+A3S5BH2HU6VAYF/);
+  expect(text).toMatch(/software version\s+1234/);
+  expect(text).toMatch(/mac address\s+AA:BB:CC:DD:EE:FF/);
+  expect(text).toMatch(/capabilities\s+AUDIO_PLAYER, MICROPHONE/);
+  expect(text).toMatch(/groups\s+Kitchen \(g1\)/);
+
+  const json: string[] = [];
+  await inventory.showDevice(
+    { gateway, render: createRenderer({ json: true, write: (t) => void json.push(t) }) },
+    "S1",
+  );
+  expect(JSON.parse(json.join("")).device.echo.deviceType).toBe("A3S5BH2HU6VAYF");
+});
+
+test("showDevice prints smart home details", async () => {
+  const gateway = createFakeGateway({
+    listDevices: () => [
+      {
+        kind: "smarthome",
+        id: "amzn1.alexa.endpoint.1",
+        name: "Lamp",
+        type: "LIGHT",
+        reachability: "online",
+        room: null,
+        smarthome: {
+          endpointId: "amzn1.alexa.endpoint.1",
+          applianceId: "SKILL_a",
+          manufacturerName: "Acme",
+          modelName: "M1",
+          connectedVia: undefined,
+          enablement: "ENABLED",
+          dmsBacked: false,
+        },
+      },
+    ],
+    listGroups: () => [],
+  });
+  const out: string[] = [];
+  await inventory.showDevice(
+    { gateway, render: createRenderer({ json: false, write: (t) => void out.push(t) }) },
+    "Lamp",
+  );
+  expect(out.join("")).toMatch(/manufacturer\s+Acme/);
+  expect(out.join("")).toMatch(/appliance id\s+SKILL_a/);
+});
+
 test("staleReport only reads, prints a heuristic report, and supports JSON", async () => {
   const out: string[] = [];
   const dup = (id: string) => ({

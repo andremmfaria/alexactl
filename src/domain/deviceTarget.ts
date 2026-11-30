@@ -7,6 +7,28 @@ export function isEndpointId(id: string): boolean {
   return id.startsWith(ENDPOINT_ID_PREFIX);
 }
 
+// Resolves what the operator typed for a read-only lookup: an exact id (Echo serial or endpoint
+// id), a smart home applianceId, or a device name (case-insensitive). A name shared by several
+// devices is refused with the candidate ids, never guessed. Pure.
+export function resolveDevice(devices: Device[], idOrName: string): Device {
+  const wanted = idOrName.trim();
+  const byId =
+    devices.find((d) => d.id === wanted) ??
+    devices.find((d) => d.kind === "smarthome" && d.smarthome?.applianceId === wanted);
+  if (byId) return byId;
+  const lower = wanted.toLowerCase();
+  const byName = devices.filter((d) => d.name !== undefined && d.name.toLowerCase() === lower);
+  if (byName.length === 1) return byName[0]!;
+  if (byName.length > 1) {
+    throw new UsageError(
+      `${byName.length} devices are named "${wanted}"; pass one of these ids: ${byName
+        .map((d) => d.id)
+        .join(", ")}`,
+    );
+  }
+  throw new UsageError(`No device found with id or name "${wanted}".`);
+}
+
 // Resolves what the operator typed to the one smart home device a forget may target. Pure.
 // The accepted input is the endpoint id that `inventory` prints. The applianceId and the display
 // name are different identifiers and are refused with a pointer to the right one, and Echo class

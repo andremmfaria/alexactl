@@ -1,4 +1,4 @@
-import { resolveForgetTarget } from "../../domain/deviceTarget.js";
+import { resolveDevice, resolveForgetTarget } from "../../domain/deviceTarget.js";
 import { findStaleDevices, type StaleFinding } from "../../domain/staleness.js";
 import { printOutcome, type CommandContext, type TableColumn } from "../render.js";
 import type { Device } from "../../utils/types.js";
@@ -54,6 +54,56 @@ export async function listInventory({ gateway, render }: CommandContext) {
     line("");
     line(`Groups: ${data.groups.length}`);
     if (data.groups.length > 0) render.table(GROUP_COLUMNS, data.groups);
+  });
+  return result;
+}
+
+export interface DeviceDetail {
+  device: Device;
+  // Groups that list this device's id among their members.
+  groups: Array<{ id: string; name: string | undefined }>;
+}
+
+// Read-only. Prints the whole record of one device, plus the groups it belongs to.
+export async function showDevice({ gateway, render }: CommandContext, idOrName: string) {
+  const [devices, groups] = await Promise.all([gateway.listDevices(), gateway.listGroups()]);
+  const device = resolveDevice(devices, idOrName);
+  const result: DeviceDetail = {
+    device,
+    groups: groups
+      .filter((g) => g.memberIds.includes(device.id))
+      .map((g) => ({ id: g.id, name: g.name })),
+  };
+  render.print(result, (data, line) => {
+    const field = (label: string, value: unknown) =>
+      line(
+        `${label.padEnd(18)}${value === undefined || value === null || value === "" ? "-" : String(value)}`,
+      );
+    const d = data.device;
+    field("id", d.id);
+    field("kind", d.kind === "echo" ? "Echo device" : "Smart home device");
+    field("name", d.name);
+    field("type", typeof d.type === "string" ? d.type : undefined);
+    field("status", d.reachability);
+    field("room", d.room);
+    if (d.echo) {
+      field("serial", d.id);
+      field("device type code", d.echo.deviceType);
+      field("software version", d.echo.softwareVersion);
+      field("mac address", d.echo.macAddress);
+      field("cluster members", d.echo.clusterMembers.join(", "));
+      field("parent clusters", d.echo.parentClusters.join(", "));
+      field("capabilities", d.echo.capabilities.join(", "));
+    }
+    if (d.smarthome) {
+      field("appliance id", d.smarthome.applianceId);
+      field("manufacturer", d.smarthome.manufacturerName);
+      field("model", d.smarthome.modelName);
+      field("connected via", d.smarthome.connectedVia);
+      field("enablement", d.smarthome.enablement);
+      field("amazon registered", d.smarthome.dmsBacked ? "yes" : "no");
+    }
+    field("groups", data.groups.map((g) => (g.name ? `${g.name} (${g.id})` : g.id)).join(", "));
   });
   return result;
 }

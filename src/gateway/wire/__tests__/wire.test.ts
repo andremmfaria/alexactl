@@ -189,3 +189,54 @@ test("recorded echo devices: all 17 parse, none carries a room, online flag maps
   expect(devices.filter((d) => d.reachability === "online")).toHaveLength(9);
   expect(devices.filter((d) => d.reachability === "offline")).toHaveLength(8);
 });
+
+test("recorded echo devices keep software version, device type code, capabilities and clusters", () => {
+  const devices = parseEchoDevices(readFixture("recorded/devices.json"), "getDevices");
+  const first = devices[0]!;
+  expect(first.echo).toMatchObject({
+    deviceType: "A3C9PE6TNYLTCH",
+    softwareVersion: "version-2",
+    macAddress: undefined,
+  });
+  expect(first.echo?.capabilities).toContain("AUDIO_PLAYER");
+  expect(first.echo?.clusterMembers).toHaveLength(4);
+  expect(devices.every((d) => d.echo?.deviceType)).toBe(true);
+});
+
+test("echo detail fields are tolerant: absent, null or wrongly typed values never fail the parse", () => {
+  const devices = parseEchoDevices(
+    {
+      devices: [
+        { serialNumber: "S1", accountName: "A", deviceFamily: "ECHO" },
+        {
+          serialNumber: "S2",
+          deviceFamily: "ECHO",
+          capabilities: "nope",
+          macAddress: 5,
+          softwareVersion: null,
+        },
+      ],
+    },
+    "getDevices",
+  );
+  expect(devices.map((d) => d.echo)).toEqual([
+    {
+      softwareVersion: undefined,
+      macAddress: undefined,
+      deviceType: undefined,
+      deviceTypeFriendlyName: undefined,
+      capabilities: [],
+      clusterMembers: [],
+      parentClusters: [],
+    },
+    {
+      softwareVersion: undefined,
+      macAddress: undefined,
+      deviceType: undefined,
+      deviceTypeFriendlyName: undefined,
+      capabilities: [],
+      clusterMembers: [],
+      parentClusters: [],
+    },
+  ]);
+});
