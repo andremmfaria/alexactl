@@ -10,7 +10,7 @@ alexactl never asks for, sees, or stores your Amazon email, password, or one-tim
 4. Amazon redirects back through the proxy. alexactl captures the resulting session (cookie, CSRF token, refresh token) and stores it encrypted in the active secret store (see "Where the session is stored" below). Before it asks you to sign in, login prints one line on stderr, `alexactl: storing the session in the <backend> backend: <location>`, where the backend is `file` or `pass` and the location is the `session.enc` path or the `pass` entry name.
 5. The proxy shuts down once the session is captured.
 
-The proxy listens over plain HTTP on one address only (loopback by default, the single `--lan` address otherwise, never all interfaces) and has no timeout. Press Ctrl+C if you change your mind. With `--lan`, your Amazon password and passcode cross the LAN in cleartext between your browser and the proxy, so use a trusted network; this is why [safety.md](safety.md) recommends a dedicated secondary account.
+The proxy listens over plain HTTP on one address only (loopback by default, the single `--lan` address otherwise, never all interfaces) and gives up after `proxyTimeoutMs` (`ALEXACTL_PROXY_TIMEOUT_MS`, default 600000 ms, 10 minutes): it stops the proxy, frees the port and exits with a `Login timed out` error, and nothing is stored. Press Ctrl+C sooner if you change your mind. With `--lan`, your Amazon password and passcode cross the LAN in cleartext between your browser and the proxy, so use a trusted network; this is why [safety.md](safety.md) recommends a dedicated secondary account.
 
 The proxy accepts one concrete IPv4 host address and nothing else. `0.0.0.0` (all interfaces), the broadcast address `255.255.255.255` and multicast addresses (`224.0.0.0` to `239.255.255.255`) are rejected, and so is any non loopback address unless `--lan` is given. `--lan` together with a loopback `proxyOwnIp` is plain loopback: it is not treated as a LAN listener.
 
@@ -94,6 +94,7 @@ If Amazon shows a CAPTCHA during the proxy flow, alexactl does not attempt to so
 | The page after opening the URL looks like Amazon but is wrong | The host or port in the address bar is not exactly the printed one (`localhost`, a host name, or an SSH forward on a different local port). Use the printed URL unchanged. |
 | An error about the session key, keyring or `session.enc` | The file store cannot get its key. Run `alexactl doctor`, then see the key sources in [install.md](install.md). A key mismatch means a stale `ALEXACTL_SESSION_KEY` or the wrong key file, and the file is left untouched. |
 | `pass` errors during login or check | Legacy store only. Make sure `pass` is installed, initialised and that gpg-agent can unlock the key, or move to the file store with `session migrate`. |
+| `Login timed out after 600 seconds` | Nobody finished the sign-in in time. Run `alexactl login` again, or raise `proxyTimeoutMs`. |
 | CAPTCHA | See above. Do not retry in a loop. |
 
 `alexactl doctor` is the first thing to run for any of these. It checks the config, the secret backend and key source, whether a session exists, its age and its region, all offline. `alexactl doctor --online` also runs read-only probes against Amazon.

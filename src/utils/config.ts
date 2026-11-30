@@ -10,6 +10,7 @@ import {
   DEFAULT_MIN_REQUEST_INTERVAL_MS,
   DEFAULT_PASS_ENTRY,
   DEFAULT_PROXY_PORT,
+  DEFAULT_PROXY_TIMEOUT_MS,
   DEFAULT_REGION,
   DEFAULT_RETRY_ATTEMPTS,
   DEFAULT_RETRY_BASE_MS,
@@ -31,6 +32,8 @@ export const configSchema = z.strictObject({
   amazonPageProxyLanguage: z.string().min(1),
   proxyPort: z.number().int().min(1).max(65535),
   proxyOwnIp: z.string().nullable(),
+  // How long `login` waits for the browser sign-in before stopping the proxy.
+  proxyTimeoutMs: z.number().int().min(1000),
   passEntryName: z.string().min(1),
   // auto keeps an existing pass entry or session.enc; pass and file never fall back.
   secretBackend: z.enum(SECRET_BACKENDS),
@@ -98,6 +101,7 @@ const ENV_MAP: Record<string, { key: keyof Config; number?: boolean }> = {
   ALEXACTL_API_USER_AGENT_POSTFIX: { key: "apiUserAgentPostfix" },
   ALEXACTL_PROXY_PORT: { key: "proxyPort", number: true },
   ALEXACTL_PROXY_OWN_IP: { key: "proxyOwnIp" },
+  ALEXACTL_PROXY_TIMEOUT_MS: { key: "proxyTimeoutMs", number: true },
   ALEXACTL_MIN_REQUEST_INTERVAL_MS: { key: "minRequestIntervalMs", number: true },
 };
 
@@ -186,6 +190,7 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<Confi
     ...bundle,
     proxyPort: DEFAULT_PROXY_PORT,
     proxyOwnIp: null,
+    proxyTimeoutMs: DEFAULT_PROXY_TIMEOUT_MS,
     passEntryName: DEFAULT_PASS_ENTRY,
     secretBackend: "auto",
     deviceAppName: "alexactl",

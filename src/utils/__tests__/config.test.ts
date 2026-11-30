@@ -24,6 +24,18 @@ test("defaults: region amazon.co.uk, rate limit 600ms, pass entry, API UA postfi
   expect(config.proxyPort).toBe(3350);
 });
 
+test("proxyTimeoutMs defaults to 10 minutes, comes from the env, and has a floor", async () => {
+  expect((await loadConfig({ configFile: tmpConfig(), env: {} })).proxyTimeoutMs).toBe(600_000);
+  const fromEnv = await loadConfig({
+    configFile: tmpConfig(),
+    env: { ALEXACTL_PROXY_TIMEOUT_MS: "120000" },
+  });
+  expect(fromEnv.proxyTimeoutMs).toBe(120_000);
+  await expect(
+    loadConfig({ configFile: tmpConfig(), env: { ALEXACTL_PROXY_TIMEOUT_MS: "5" } }),
+  ).rejects.toThrow(/proxyTimeoutMs/);
+});
+
 test("secretBackend defaults to auto, comes from the env, and rejects unknown values", async () => {
   expect((await loadConfig({ configFile: tmpConfig(), env: {} })).secretBackend).toBe("auto");
   const fromEnv = await loadConfig({

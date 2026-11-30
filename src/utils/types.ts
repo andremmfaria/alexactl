@@ -97,6 +97,7 @@ export const REGIONS: Record<string, RegionBundle> = {
 export const DEFAULT_REGION = "amazon.co.uk";
 export const DEFAULT_PASS_ENTRY = "alexactl/session";
 export const DEFAULT_PROXY_PORT = 3350;
+export const DEFAULT_PROXY_TIMEOUT_MS = 600_000;
 export const DEFAULT_MIN_REQUEST_INTERVAL_MS = 600;
 // Floor so a typo cannot disable rate limiting.
 export const MIN_REQUEST_INTERVAL_FLOOR_MS = 100;

@@ -177,18 +177,35 @@ export async function startLoginProxy(
     };
 
     let settled = false;
+    // Without a deadline an abandoned login would hold the port and the process forever.
+    const deadline = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cookieLib.stopProxyServer();
+      reject(
+        new AlexaError(
+          `Login timed out after ${Math.round(config.proxyTimeoutMs / 1000)} seconds without a ` +
+            "completed sign-in; the login proxy was stopped.",
+          {
+            hint: 'Run "alexactl login" again and finish the sign-in sooner, or raise proxyTimeoutMs (ALEXACTL_PROXY_TIMEOUT_MS).',
+          },
+        ),
+      );
+    }, config.proxyTimeoutMs);
     cookieLib.generateAlexaCookie(proxyConfig, (err, result) => {
       if (settled) return;
       // The first callback is the "please open this URL" notice, not a real error. Settle only
       // on a usable result or a terminal failure such as CAPTCHA, which is never bypassed.
       if (result && result.csrf) {
         settled = true;
+        clearTimeout(deadline);
         cookieLib.stopProxyServer();
         resolve(result);
         return;
       }
       if (err && /captcha/i.test(String(err))) {
         settled = true;
+        clearTimeout(deadline);
         cookieLib.stopProxyServer();
         reject(
           new AlexaError(
@@ -203,6 +220,7 @@ export async function startLoginProxy(
       // received a null server); without this the promise would wait forever.
       if (err && /could not be initialized/i.test(String(err))) {
         settled = true;
+        clearTimeout(deadline);
         reject(
           new AlexaError(
             `Login proxy could not listen on ${listenBind}:${config.proxyPort}` +

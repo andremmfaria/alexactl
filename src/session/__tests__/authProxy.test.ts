@@ -1,5 +1,5 @@
 import type os from "node:os";
-import { expect, test } from "@jest/globals";
+import { expect, jest, test } from "@jest/globals";
 import type { AlexaCookie } from "alexa-cookie2";
 import {
   resolveLoginAddress,
@@ -38,6 +38,43 @@ test("proxy is forced proxyOnly and resolves once a csrf result arrives", async 
   expect(seen).not.toHaveProperty("email");
   expect(seen).not.toHaveProperty("password");
   expect(stopped).toBe(1);
+});
+
+test("proxy stops and rejects with a clear error when no sign-in completes in time", async () => {
+  jest.useFakeTimers();
+  try {
+    let stopped = 0;
+    const lib: AlexaCookie = {
+      generateAlexaCookie: (_o, cb) => cb("open this URL"),
+      stopProxyServer: () => void stopped++,
+    };
+    const pending = startLoginProxy(await config({ proxyTimeoutMs: 5000 }), LOOP, {
+      alexaCookie: lib,
+    });
+    const assertion = expect(pending).rejects.toThrow(/Login timed out after 5 seconds/);
+    await jest.advanceTimersByTimeAsync(5000);
+    await assertion;
+    expect(stopped).toBe(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("a completed sign-in cancels the deadline", async () => {
+  jest.useFakeTimers();
+  try {
+    let stopped = 0;
+    const lib: AlexaCookie = {
+      generateAlexaCookie: (_o, cb) => cb(undefined, { csrf: "x", cookie: "y" }),
+      stopProxyServer: () => void stopped++,
+    };
+    await startLoginProxy(await config({ proxyTimeoutMs: 5000 }), LOOP, { alexaCookie: lib });
+    expect(jest.getTimerCount()).toBe(0);
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(stopped).toBe(1);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test("a CAPTCHA failure rejects and is never retried or bypassed", async () => {
