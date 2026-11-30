@@ -35,6 +35,38 @@ ssh -L 3350:127.0.0.1:3350 user@server
 
 Then run `alexactl login` on the server and open `http://127.0.0.1:3350/` in the browser on the laptop. If port 3350 is busy on the laptop, free it rather than choosing another local port. A different local port still connects but silently misroutes to the wrong page. If you changed `proxyPort`, use that number on both sides.
 
+## Login without the proxy
+
+Use this when the proxy flow cannot run on the machine that needs the session, for example a headless server that Amazon refuses to talk to through the proxy. You sign in on a machine where the proxy works, export the session there, and import it on the other machine. alexactl never sees your Amazon email, password or passcode in this flow either.
+
+On the machine where the proxy login works:
+
+```
+alexactl login
+(umask 077; alexactl session export --yes > session.json)
+```
+
+`session export` prints nothing without `--yes`. With `--yes` it prints the stored session as one line of JSON on stdout and a warning on stderr. It refuses to print a session that the importer would refuse. Move the file to the other machine over a channel you trust (for example `scp`), then import it there with one of these:
+
+```
+alexactl login --session-file session.json
+alexactl login --session-stdin < session.json
+ssh trusted-host 'cat session.json' | alexactl login --session-stdin
+```
+
+`--session-file <path>` reads a file. `--session-stdin` reads all of stdin, and on a terminal it shows a hidden prompt where you paste the one line of JSON. The session itself is never an argument, so it does not show up in the process list or the shell history. Combining `--session-file`, `--session-stdin` and `--lan` is a usage error. Like a proxy login, the import first prints the backend line on stderr, validates the input, stores it in the active secret store and prints only that it was stored.
+
+Accepted format: the full session JSON written by `session export`, and nothing else. It must contain non empty `localCookie`, `refreshToken` and `loginCookie`, and a `macDms` object with non empty `device_private_key` and `adp_token`. Other fields are kept as they are. Anything incomplete is refused with the names of the missing fields (never their values) and nothing is stored. If the session records a region that is not the active one, the import stops and names the `--region` to use. A session without a region is stored under the active region.
+
+Why not a bare cookie string or a bare refresh token: alexa-remote2 does accept a `cookie` string, but it then requires `macDms` (the device private key and adp token that only the device registration of the proxy flow returns). Without it, `init` logs `JWT missing, forcing a refresh`, deletes the cookie and starts a new login, which needs the proxy or an email and password. A cookie copied from a browser has no `macDms`, so it cannot work, and alexactl tells you that when the input is not JSON. This was established by reading alexa-remote2 8.1.1 (`alexa-remote.js`, the check after `checkAuthentication`), not by a live test.
+
+Permissions and handling:
+
+- On Linux and macOS `--session-file` refuses a file that group or others can read (any of the 077 mode bits), and tells you to run `chmod 600`. Create the file with `umask 077` as above. On Windows there are no mode bits to check, so keep the file in a folder only you can read.
+- The file holds cookies, a refresh token and a device private key in plaintext. Treat it like a password: do not commit it, do not put it in a synced folder, a chat, an email, a ticket or a shared drive, and do not hand it to an AI agent.
+- Delete it as soon as the import succeeds, on both machines. `shred -u session.json` on Linux overwrites it first, which helps on a plain disk and does little on SSD, journaling, snapshot or copy on write file systems, so also keep it off anything that is backed up. On macOS and Windows use `rm -P` or delete it and empty the trash.
+- The two machines now share one device registration. If either copy refreshes, the older refresh token on the other may stop working, so use the session on one machine. To revoke it, deregister the device named `deviceAppName` in the Amazon account's device list.
+
 ## Where the session is stored
 
 The session is stored by one of two backends, chosen once per run by `secretBackend` (`auto`, `file` or `pass`, default `auto`, also `ALEXACTL_SECRET_BACKEND`). `file` and `pass` never fall back to each other.
@@ -90,6 +122,8 @@ If Amazon shows a CAPTCHA during the proxy flow, alexactl does not attempt to so
 | Exit 3, `ENDPOINT_RETIRED` | A retired endpoint, or an ambiguous 403 that may also mean an expired session. Run `alexactl login check` and a read-only command such as `alexactl inventory` to tell them apart. |
 | Exit 7, `CONFIG` | Bad config, an unknown region, or a session captured for another region. Use the `--region` the hint names, or log in again under the active region. |
 | `login check` says no session | Run `alexactl login`. Check the secret backend and key with `alexactl doctor`. |
+| `login --session-file` says the file is readable by other users | `chmod 600` the file, or recreate it with `umask 077`. See "Login without the proxy". |
+| `The session is not complete: missing or invalid ...` | The input is not a full export. Run `alexactl session export --yes` on a machine where `alexactl login` worked. |
 | The printed URL is not reachable from your browser | By default the proxy is reachable only at `http://127.0.0.1:<proxyPort>/` on this machine. Use `--lan` (optionally with `proxyOwnIp` set to the interface address) to reach it from another device, or forward the port over SSH with the same local port. Check `proxyPort` is free and not blocked by a firewall. |
 | The page after opening the URL looks like Amazon but is wrong | The host or port in the address bar is not exactly the printed one (`localhost`, a host name, or an SSH forward on a different local port). Use the printed URL unchanged. |
 | An error about the session key, keyring or `session.enc` | The file store cannot get its key. Run `alexactl doctor`, then see the key sources in [install.md](install.md). A key mismatch means a stale `ALEXACTL_SESSION_KEY` or the wrong key file, and the file is left untouched. |

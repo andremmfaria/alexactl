@@ -17,7 +17,23 @@ alexactl login check
 
 | Flag | Meaning |
 |---|---|
+| `--session-file <path>` | Import a complete session from a file instead of running the proxy. See "Login without the proxy" below. |
+| `--session-stdin` | Import a complete session from stdin (a hidden prompt on a terminal). Cannot be combined with `--session-file` or `--lan`. |
 | `--lan` | Bind and print one LAN IPv4 address (`proxyOwnIp` if set and local, else the first non loopback, non link local address) instead of `127.0.0.1`. Never `0.0.0.0`. Prints a cleartext warning. Needed whenever `proxyOwnIp` is not a loopback address. |
+
+### Login without the proxy
+
+For a machine where the proxy flow cannot run, export the session on one where it works and import it on the other. Full details, the format and the handling rules are in [login.md](login.md).
+
+```
+alexactl login
+(umask 077; alexactl session export --yes > session.json)
+alexactl login --session-file session.json
+alexactl login --session-stdin < session.json
+shred -u session.json
+```
+
+The input is the full JSON written by `session export`: `localCookie`, `refreshToken`, `loginCookie` and `macDms` must all be present, or nothing is stored. A bare cookie string or refresh token cannot work, because alexa-remote2 needs `macDms`, which only the proxy login produces. `--session-file` refuses a file that group or others can read on Linux and macOS. The session is a credential: never pass it as an argument, and delete the file after importing.
 
 ### Session commands
 
@@ -26,6 +42,7 @@ These work on the session store and key files only. They never call Amazon and n
 | Command | Behavior |
 |---|---|
 | `session migrate [--overwrite] [--remove-source --confirm <entry>] [--yes]` | Copies the session from the legacy `pass` entry to the encrypted file store. A dry run without `--yes` prints the plan and creates no key and no file. With `--yes` it creates or reads the key first, writes `session.enc`, reads it back and compares it, and leaves the `pass` entry alone. It refuses to replace an existing `session.enc` without `--overwrite`. `--remove-source` then runs `pass rm -f` on the old entry, and is refused unless `--confirm` repeats the exact entry name, even with `--yes`. One way only. On Windows it fails with `There is no pass session to migrate on Windows.` |
+| `session export [--yes]` | Prints the stored session as one line of JSON on stdout, for `login --session-file` or `--session-stdin` on another machine. A dry run without `--yes` prints nothing but a description. With `--yes` the session goes to stdout and a credential warning to stderr, so redirect stdout into a private file (`umask 077`). Refuses a session that is missing `localCookie`, `refreshToken`, `loginCookie` or `macDms`, and exits 2 when no session is stored. Never calls Amazon. |
 | `session keygen --out <file>` | Writes 32 random bytes as base64 to a new file (mode 0600 on Linux and macOS) for `ALEXACTL_SESSION_KEY_FILE`. `--out` is required. Refuses to overwrite. Prints the path and the variable to set, never the key. |
 
 ## Global flags

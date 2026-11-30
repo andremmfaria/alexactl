@@ -30,7 +30,7 @@ alexactl uses Amazon's private, undocumented Alexa web API, which Amazon can cha
 
 - [docs/README.md](docs/README.md): index of the docs and a status summary.
 - [docs/install.md](docs/install.md): requirements, GitHub Packages setup, Windows notes, session key sources, building from source, optional legacy pass setup, verifying and troubleshooting.
-- [docs/login.md](docs/login.md): the proxy login flow, region, refresh, CAPTCHA behaviour and troubleshooting.
+- [docs/login.md](docs/login.md): the proxy login flow, login without the proxy (session export and import), region, refresh, CAPTCHA behaviour and troubleshooting.
 - [docs/usage.md](docs/usage.md): every command, flags, config, exit codes and worked examples.
 - [docs/architecture.md](docs/architecture.md): layers, the gateway, decorators, errors and the write path.
 - [docs/safety.md](docs/safety.md): threat model, experimental commands and the order to test them.
