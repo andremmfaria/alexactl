@@ -491,3 +491,20 @@ test("pass chosen by config is not called legacy", async () => {
     "pass, entry alexactl/session (secretBackend is pass)",
   );
 });
+
+test("a pass read that never answers is reported as a failed check", async () => {
+  const hung = createSessionStore(
+    "alexactl/session",
+    {
+      passShow: () => new Promise<string | null>(() => undefined),
+      passInsertMultiline: async () => undefined,
+    },
+    { platform: "linux" },
+  );
+  const report = await runDoctor(await ctx({ store: hung, loadTimeoutMs: 20 }));
+  expect(status(report, "session present")).toBe("fail");
+  expect(report.checks.find((c) => c.name === "session present")?.detail).toMatch(
+    /did not answer within/,
+  );
+  expect(report.ok).toBe(false);
+});

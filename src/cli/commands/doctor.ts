@@ -86,6 +86,8 @@ export interface DoctorContext {
   online: boolean;
   nodeVersion?: string;
   now?: () => Date;
+  // How long to wait for the stored session to load before reporting a failed check.
+  loadTimeoutMs?: number;
   // Everything below defaults to the real process and exists so tests can inject.
   env?: NodeJS.ProcessEnv;
   paths?: Paths;
@@ -101,6 +103,25 @@ export interface DoctorContext {
 }
 
 const KEY_PROBE_TIMEOUT_MS = 5000;
+const SESSION_LOAD_TIMEOUT_MS = 10_000;
+
+// The abandoned call cannot be cancelled; the CLI exits explicitly once output has flushed.
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, what: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(new Error(`${what} did not answer within ${Math.round(timeoutMs / 1000)} seconds`)),
+      timeoutMs,
+    );
+    timer.unref();
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function probeStatus(err: unknown): { status: CheckStatus; detail: string } {
   const detail = errorMessage(err);
@@ -341,7 +362,12 @@ async function sessionChecks(ctx: DoctorContext): Promise<Check[]> {
   }
   let session;
   try {
-    session = await store.load();
+    // A locked or broken GPG agent makes `pass show` wait forever; report that as a failed check.
+    session = await withTimeout(
+      store.load(),
+      ctx.loadTimeoutMs ?? SESSION_LOAD_TIMEOUT_MS,
+      `reading the session from ${where}`,
+    );
   } catch (err) {
     // Includes a missing pass binary, an unreadable entry and an undecryptable session.enc.
     checks.push({ name: "session present", status: CheckStatus.Fail, detail: errorMessage(err) });
