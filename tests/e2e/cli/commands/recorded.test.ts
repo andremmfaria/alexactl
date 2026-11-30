@@ -92,3 +92,31 @@ test("routines export --yes on the recorded account converts all 12 and the file
     sb.expectClean(imp);
   });
 });
+
+test("every exported recorded routine passes the import dry run, sensitive scan included", async () => {
+  await withSandbox({ seed: true }, async (sb) => {
+    const file = path.join(sb.dir, "routines.json");
+    const exp = await sb.run(["routines", "export", file, "--yes", "--json"], RECORDED);
+    expect(exp.code).toBe(0);
+    const doc = JSON.parse(readFileSync(file, "utf8")) as { routines: Array<{ sourceId: string }> };
+    expect(doc.routines).toHaveLength(12);
+    for (const { sourceId } of doc.routines) {
+      const imp = await sb.run(
+        [
+          "routines",
+          "import",
+          file,
+          "--routine",
+          sourceId,
+          "--allow-duplicate",
+          "--dry-run",
+          "--json",
+        ],
+        RECORDED,
+      );
+      expect([sourceId, imp.code]).toEqual([sourceId, 0]);
+      sb.expectReadOnly(imp);
+    }
+    sb.expectClean(exp);
+  });
+});

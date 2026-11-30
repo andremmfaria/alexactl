@@ -117,7 +117,7 @@ Reachability is tri-state (`online`, `offline`, `unknown`). Smart home reachabil
 
 ### Routine format
 
-`routineConvert.ts` converts between Amazon's read shape, alexactl's own versioned `PortableRoutine`, and Amazon's write shape (JSON-string payloads, `SerialNode` and `OpaquePayloadOperationNode`). `ROUTINES_VERSION` is `3.0.264101`, copied from another project. A routine the converter cannot write back faithfully (unknown node type, fields it would drop) is marked `convertible: false` in an export and refused on import.
+`routineConvert.ts` converts between Amazon's read shape, alexactl's own versioned `PortableRoutine`, and Amazon's write shape (JSON-string payloads, `SerialNode`, `ParallelNode` and `OpaquePayloadOperationNode`; the real top level read fields are validated or dropped as described in [decisions/routine-read-fields.md](decisions/routine-read-fields.md)). `ROUTINES_VERSION` is `3.0.264101`, copied from another project. A routine the converter cannot write back faithfully (unknown node type, fields it would drop) is marked `convertible: false` in an export and refused on import.
 
 ## Errors
 

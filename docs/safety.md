@@ -84,7 +84,7 @@ These reach Amazon through request shapes taken from other projects' source. The
 | `routines edit` | `saveRoutine` | PUT `/api/behaviors/automations/<id>` after a validate call per action |
 | `routines delete` | `deleteRoutine` | DELETE `/api/behaviors/automations/<id>` |
 
-Also unverified: the `Routines-Version` header value `3.0.264101`, the sensitive keyword list, the offline side of reachability (smart home reachability is read from `legacyAppliance.applianceNetworkState.reachability`; only `REACHABLE` was observed on one real account, the `UNREACHABLE` mapping is a guess, and room is always null), and the whole routine converter against Amazon. The non-experimental commands use alexa-remote2 methods that other projects exercise daily, but they have not been run from this repository against a live account either.
+Also unverified: the `Routines-Version` header value `3.0.264101` (the recordings hold no headers; reads do not send it, see [research/routine-recordings.md](research/routine-recordings.md)), the sensitive keyword list (checked against the 12 recorded routines: none flagged, but the real smart home action names only an opaque endpoint id, so a lock targeted by `turnOn` or `turnOff` is invisible to it), the `ParallelNode` write shape, the offline side of reachability (smart home reachability is read from `legacyAppliance.applianceNetworkState.reachability`; only `REACHABLE` was observed on one real account, the `UNREACHABLE` mapping is a guess, and room is always null), and the whole routine converter against Amazon. The non-experimental commands use alexa-remote2 methods that other projects exercise daily, but they have not been run from this repository against a live account either.
 
 ## Safe order for live tests
 
