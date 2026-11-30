@@ -1,5 +1,7 @@
 # Room data: where it lives and how to map it
 
+Status note (added later): superseded in part. The `room` field was removed and replaced by `groups` (the names of all groups a device belongs to); see [../usage.md](../usage.md) and [../todo.md](../todo.md). The live probe questions below are still open.
+
 Date: 2026-11-30. Method: offline only (recorded redacted fixtures, wire schemas, `node_modules/alexa-remote2` 8.1.1 source, public web sources). No call to Amazon, no user session.
 
 ## Summary

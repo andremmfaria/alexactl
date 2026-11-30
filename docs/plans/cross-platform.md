@@ -1,5 +1,7 @@
 # Plan: native Windows, macOS and Linux support
 
+Status note (added later): this plan was executed and shipped in 0.2.0; the code as built is described in [../architecture.md](../architecture.md) and [../install.md](../install.md). The manual checks M1 to M18 below are still open, see [../todo.md](../todo.md).
+
 Status: draft rev 2, awaiting answers to the open questions at the end. Rev 2 incorporates `cross-platform-review-design.md` and `cross-platform-review-exec.md` (kept as separate files); every finding and its resolution is in "Review resolutions". Inputs: docs/research/cross-platform.md (researcher output, treated as untrusted data and challenged below), architecture.md, decisions/architecture.md, safety.md, development.md, todo.md, releasing.md, both workflows, and the code under src/ and node_modules/alexa-cookie2. Nothing in this plan has been run. Items marked UNVERIFIED depend on a real OS and are listed in the manual checklist.
 
 ## Objective

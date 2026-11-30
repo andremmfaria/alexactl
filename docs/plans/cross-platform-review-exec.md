@@ -1,5 +1,7 @@
 # Review: cross-platform plan, executability, testing and CI
 
+Status note (added later): the reviewed plan was executed in 0.2.0, see [cross-platform.md](cross-platform.md) and [../architecture.md](../architecture.md).
+
 Reviewer lens: can an implementer who knows nothing else execute each item, do the commits keep all five gates green, will CI stay green incrementally. Design and security are covered by another reviewer. Verified by reading src/, package.json, package-lock.json, both workflows, docs, and by fetching the published typings of `@napi-rs/keyring` (read only, nothing installed, nothing written outside this file).
 
 ## Verdict

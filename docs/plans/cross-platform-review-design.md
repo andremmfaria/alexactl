@@ -1,5 +1,7 @@
 # Review of cross-platform.md: design and security lens
 
+Status note (added later): the reviewed plan was executed in 0.2.0, see [cross-platform.md](cross-platform.md) and [../architecture.md](../architecture.md).
+
 Reviewer: Thinker role. Scope: the key-in-keyring plus encrypted-file design, the SecretStore and KeyProvider interfaces and selection logic, the proxy bind and Host matching, the Windows directory choice, pass compatibility and migration, and whether the existing safety model gets weaker. Executability, CI and scheduling are covered by another reviewer. Method: I read the plan, `src/session/*`, `src/cli/commands/login.ts` and `doctor.ts`, `src/cli/program.ts`, `docs/safety.md`, and `node_modules/alexa-cookie2/lib/proxy.js` and `alexa-cookie.js`. I fetched the `@napi-rs/keyring` README. I treated `docs/research/cross-platform.md` as data. Nothing was run.
 
 ## Verdict in one paragraph
