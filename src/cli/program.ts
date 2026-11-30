@@ -52,14 +52,23 @@ export function defaultDeps(): ProgramDeps {
   // One lazy store per process: doctor, login and the gateway all see the same backend, and the
   // selection (which may probe pass or the keyring) runs once, on first use.
   let sessionStore: LazySessionStore | undefined;
-  const paths = resolvePaths();
+  // An invalid ALEXACTL_CONFIG_DIR must not stop --version or doctor: doctor reports it as a failed
+  // check, and every command that needs the paths gets the same error when it asks for them.
+  let resolved: Paths | undefined;
+  try {
+    resolved = resolvePaths();
+  } catch {
+    resolved = undefined;
+  }
+  const requirePaths = (): Paths => resolved ?? resolvePaths();
   const lazyStore = (config: Config): LazySessionStore =>
-    (sessionStore ??= createLazySessionStore(() => selectSessionStore(config, paths)));
+    (sessionStore ??= createLazySessionStore(() => selectSessionStore(config, requirePaths())));
   return {
     loadConfig: (overrides) => loadConfig({ overrides }),
     createLogger: (level) => createLogger({ level }),
     createSessionStore: (config) => lazyStore(config),
     async createGateway(config, flags, logger, options) {
+      const paths = requirePaths();
       const connected = await RemoteLibAdapter.connect(
         config,
         lazyStore(config),
@@ -93,7 +102,7 @@ export function defaultDeps(): ProgramDeps {
     setExitCode: (code) => {
       process.exitCode = code;
     },
-    paths,
+    ...(resolved ? { paths: resolved } : {}),
   };
 }
 
