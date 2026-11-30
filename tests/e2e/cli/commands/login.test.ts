@@ -136,3 +136,39 @@ test("a read command without a session exits 2 (auth expired) and sends nothing"
     sb.expectClean(run);
   });
 });
+
+test("session export without --yes prints no secret and with --yes round trips through login --session-stdin", async () => {
+  await withSandbox({ seed: true }, async (source) => {
+    const dry = await source.run(["session", "export"]);
+    expect(dry.code).toBe(0);
+    expect(dry.stdout).toContain("Dry run");
+    expect(dry.requests).toEqual([]);
+    source.expectClean(dry);
+
+    const exported = await source.run(["session", "export", "--yes"]);
+    expect(exported.code).toBe(0);
+    expect(exported.stderr).toContain("WARNING");
+    expect(exported.requests).toEqual([]);
+    const session = parseJson<Record<string, unknown>>(exported.stdout);
+    expect(session["refreshToken"]).toBe(SEED_REFRESH_TOKEN);
+
+    await withSandbox({ seed: false, keyOnly: true }, async (target) => {
+      const run = await target.run(["login", "--session-stdin"], {}, exported.stdout);
+      expect(run.code).toBe(0);
+      target.expectClean(run);
+      const stored = await target.readSession();
+      expect(stored["macDms"]).toEqual({
+        adp_token: SEED_ADP_TOKEN,
+        device_private_key: SEED_PRIVATE_KEY,
+      });
+    });
+  });
+});
+
+test("session export without a session exits 2 and prints nothing", async () => {
+  await withSandbox({ seed: false, keyOnly: true }, async (sb) => {
+    const run = await sb.run(["session", "export", "--yes"]);
+    expect(run.code).toBe(2);
+    expect(run.stdout).toBe("");
+  });
+});

@@ -9,6 +9,8 @@ import {
   chooseKeyProvider,
   type KeyProvider,
 } from "../../session/keyProvider.js";
+import { validateCompleteSession } from "../../session/sessionImport.js";
+import type { SessionStore } from "../../session/sessionStore.js";
 import { passClient, passRemover, type PassClient, type PassRemover } from "../../session/pass.js";
 import type { AtomicFsDeps } from "../../utils/atomicFs.js";
 import type { Config } from "../../utils/config.js";
@@ -191,4 +193,45 @@ export function keygen(ctx: SessionCommandContext, out: string): KeygenResult {
     line("The key is not shown. Anyone who can read this file can read your session file.");
   });
   return result;
+}
+
+export interface ExportContext {
+  store: SessionStore;
+  render: Renderer;
+  // The session itself goes here (stdout); notices go to writeErr.
+  write: (text: string) => void;
+  writeErr: (text: string) => void;
+}
+
+export interface ExportResult {
+  applied: boolean;
+}
+
+// Prints the stored session as one line of JSON, to carry it to a machine where the login proxy
+// cannot run ("login --session-file" or "--session-stdin" there). The session is a credential
+// (cookies, refresh token, device private key), so nothing is printed without --yes, the warning
+// goes to stderr, and an incomplete session is refused because the importer would refuse it too.
+export async function exportSession(
+  ctx: ExportContext,
+  opts: { yes?: boolean },
+): Promise<ExportResult> {
+  const { store, render, write, writeErr } = ctx;
+  if (!opts.yes) {
+    const result = { applied: false };
+    render.print(result, (_data, line) => {
+      line("Dry run: would print the stored session as JSON on stdout.");
+      line("The session is a credential: anyone who holds it controls the Alexa account session.");
+      line("Nothing was printed. Add --yes to apply, and redirect stdout to a private file.");
+    });
+    return result;
+  }
+  const session = await store.load();
+  if (!session) throw new AuthExpiredError('No session found. Run "alexactl login" first.');
+  const complete = validateCompleteSession(session);
+  writeErr(
+    "alexactl: WARNING: the JSON on stdout is a credential (cookies, refresh token, device private key). " +
+      "Write it to a private file (umask 077), move it over a trusted channel and delete it afterwards.\n",
+  );
+  write(`${JSON.stringify(complete)}\n`);
+  return { applied: true };
 }

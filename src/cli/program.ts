@@ -282,6 +282,25 @@ export function buildProgram(deps: ProgramDeps): Command {
     );
 
   session
+    .command("export")
+    .description(
+      'Print the stored session as JSON for "login --session-file" elsewhere (a credential; dry run unless --yes)',
+    )
+    .option("--yes", "print the session on stdout")
+    .action(async (options: { yes?: boolean }) => {
+      const { config } = await setup();
+      await sessionCmd.exportSession(
+        {
+          store: deps.createSessionStore(config),
+          render: renderer(),
+          write: deps.write,
+          writeErr: (text) => deps.writeErr?.(text),
+        },
+        options,
+      );
+    });
+
+  session
     .command("keygen")
     .description("Create a random session key file for headless hosts (never prints the key)")
     .requiredOption("--out <file>", "where to write the key (0600, refuses to overwrite)")

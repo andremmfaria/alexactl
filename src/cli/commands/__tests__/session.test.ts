@@ -14,7 +14,7 @@ import { createLogger } from "../../../utils/logging.js";
 import { resolvePaths, type Paths } from "../../../utils/paths.js";
 import { buildProgram, type ProgramDeps } from "../../program.js";
 import { createRenderer } from "../../render.js";
-import { keygen, migrateSession, type SessionCommandDeps } from "../session.js";
+import { exportSession, keygen, migrateSession, type SessionCommandDeps } from "../session.js";
 
 const KEY = Buffer.alloc(32, 7);
 const SESSION = { cookie: "SENTINEL-COOKIE", region: "amazon.co.uk", refreshToken: "RT" };
@@ -295,4 +295,48 @@ test("session keygen declares --out as mandatory", () => {
     .find((c) => c.name() === "session")!
     .commands.find((c) => c.name() === "keygen")!;
   expect(keygenCmd.options.find((o) => o.long === "--out")?.mandatory).toBe(true);
+});
+
+const COMPLETE_SESSION = {
+  localCookie: "session-id=1; csrf=2",
+  refreshToken: "SECRET-RT",
+  loginCookie: "frc=a",
+  macDms: { device_private_key: "SECRET-KEY", adp_token: "SECRET-ADP" },
+  region: "amazon.co.uk",
+};
+
+const exportCtx = (stored: unknown) => ({
+  store: {
+    load: async () => stored as never,
+    save: async (data: never) => data,
+  },
+  render: createRenderer({ json: false, write: (t) => void out.push(t) }),
+  write: (t: string) => void out.push(t),
+  writeErr: (t: string) => void err.push(t),
+});
+
+test("session export without --yes prints no session", async () => {
+  const result = await exportSession(exportCtx(COMPLETE_SESSION), {});
+  expect(result.applied).toBe(false);
+  expect(out.join("")).toMatch(/Dry run/);
+  expect(out.join("") + err.join("")).not.toContain("SECRET");
+});
+
+test("session export --yes prints the session as one JSON line and warns on stderr", async () => {
+  const result = await exportSession(exportCtx(COMPLETE_SESSION), { yes: true });
+  expect(result.applied).toBe(true);
+  expect(out.join("")).toBe(`${JSON.stringify(COMPLETE_SESSION)}\n`);
+  expect(err.join("")).toMatch(/WARNING: .* credential/);
+  expect(err.join("")).not.toContain("SECRET");
+});
+
+test("session export refuses an incomplete session and prints nothing", async () => {
+  const bare = { ...COMPLETE_SESSION, macDms: undefined };
+  await expect(exportSession(exportCtx(bare), { yes: true })).rejects.toThrow(/macDms/);
+  expect(out).toEqual([]);
+});
+
+test("session export with no stored session fails and prints nothing", async () => {
+  await expect(exportSession(exportCtx(null), { yes: true })).rejects.toThrow(/No session/);
+  expect(out).toEqual([]);
 });
