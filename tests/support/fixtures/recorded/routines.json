@@ -1,0 +1,1387 @@
+[
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000001",
+    "name": "routine-1",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "customerId": "customerId-1",
+          "utterance": "utterance-1",
+          "utterances": ["utterance-1"],
+          "locale": "en-IE",
+          "marketplaceId": "A1F83G8C2ARO7P"
+        },
+        "id": "id-1",
+        "type": "CustomUtterance",
+        "skillId": "skillId-1",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-1"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-1"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-1",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.ParallelNode",
+            "name": null,
+            "nodesToExecute": [
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-1",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOff"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-2"
+              },
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-2",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOff"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-3"
+              },
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-3",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOff"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-4"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "ENABLED",
+    "tags": [],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  },
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000002",
+    "name": "routine-2",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "customerId": "customerId-1",
+          "utterance": "utterance-2",
+          "utterances": ["utterance-2"],
+          "locale": "en-GB",
+          "marketplaceId": "A1F83G8C2ARO7P"
+        },
+        "id": "id-2",
+        "type": "CustomUtterance",
+        "skillId": "skillId-1",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-1"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-5"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-2",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.ParallelNode",
+            "name": null,
+            "nodesToExecute": [
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": {
+                  "name": "name-31"
+                },
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "operations": [
+                    {
+                      "type": "turnOn"
+                    }
+                  ],
+                  "customerId": "customerId-1",
+                  "target": "target-4"
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-6"
+              },
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.DeviceControls.Volume",
+                "skillId": "skillId-3",
+                "operationPayload": {
+                  "deviceType": "ALEXA_AUDIO_ACTION_DEVICE_TYPE",
+                  "customerId": "customerId-1",
+                  "locale": "en-GB",
+                  "value": "value-9",
+                  "deviceSerialNumber": "deviceSerialNumber-1"
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-7"
+              }
+            ]
+          },
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.FlashBriefing.Play",
+            "skillId": "skillId-4",
+            "operationPayload": {
+              "deviceType": "ALEXA_AUDIO_ACTION_DEVICE_TYPE",
+              "customerId": "customerId-1",
+              "locale": "en-GB",
+              "deviceSerialNumber": "deviceSerialNumber-1"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-8"
+          },
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.Music.PlaySearchPhrase",
+            "skillId": "skillId-5",
+            "operationPayload": {
+              "deviceType": "ALEXA_AUDIO_ACTION_DEVICE_TYPE",
+              "sanitizedSearchPhrase": "sanitizedSearchPhrase-1",
+              "searchPhrase": "sanitizedSearchPhrase-1",
+              "customerId": "customerId-1",
+              "locale": "en-GB",
+              "musicProviderId": "DEFAULT",
+              "deviceSerialNumber": "deviceSerialNumber-1"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-9"
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "ENABLED",
+    "tags": ["tags-1", "tags-2"],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  },
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000003",
+    "name": "routine-3",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "customerId": "customerId-1",
+          "utterance": "utterance-3",
+          "utterances": ["utterance-3"],
+          "locale": "en-IE",
+          "marketplaceId": "A1F83G8C2ARO7P"
+        },
+        "id": "id-3",
+        "type": "CustomUtterance",
+        "skillId": "skillId-1",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-1"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-10"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-3",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.ParallelNode",
+            "name": null,
+            "nodesToExecute": [
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-5",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOff"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-11"
+              },
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-6",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOff"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-12"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "ENABLED",
+    "tags": [],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  },
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000004",
+    "name": "routine-4",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "customerId": "customerId-1",
+          "utterance": "utterance-4",
+          "locale": "en-GB",
+          "marketplaceId": "A1F83G8C2ARO7P"
+        },
+        "id": "id-4",
+        "type": "CustomUtterance",
+        "skillId": "skillId-1",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-1"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-13"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-4",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.GoodMorning.Play",
+            "skillId": "skillId-6",
+            "operationPayload": {
+              "deviceType": "ALEXA_CURRENT_DEVICE_TYPE",
+              "customerId": "customerId-1",
+              "locale": "en-GB",
+              "deviceSerialNumber": "deviceSerialNumber-2"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-14"
+          },
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.FlashBriefing.Play",
+            "skillId": "skillId-4",
+            "operationPayload": {
+              "deviceType": "ALEXA_CURRENT_DEVICE_TYPE",
+              "customerId": "customerId-1",
+              "locale": "en-GB",
+              "deviceSerialNumber": "deviceSerialNumber-2"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-15"
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "ENABLED",
+    "tags": ["tags-1", "tags-3"],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  },
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000005",
+    "name": "routine-5",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "recurrencePattern": "recurrencePattern-1",
+          "timeZoneId": "timeZoneId-1",
+          "latitude": 53.4,
+          "customerId": "customerId-1",
+          "timeOffset": "version-2",
+          "addressId": "addressId-1",
+          "longitude": -6.4
+        },
+        "id": "id-5",
+        "type": "Alexa.Trigger.Event.Sunset",
+        "skillId": "skillId-7",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-2"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-16"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-5",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.SmartHome.Batch",
+            "skillId": "skillId-2",
+            "operationPayload": {
+              "target": "target-7",
+              "customerId": "customerId-1",
+              "operations": [
+                {
+                  "type": "turnOn"
+                }
+              ]
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-17"
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "ENABLED",
+    "tags": [],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  },
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000006",
+    "name": "routine-6",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "customerId": "customerId-1",
+          "utterance": "utterance-5",
+          "utterances": [
+            "utterances-1",
+            "utterances-2",
+            "utterances-3",
+            "utterances-4",
+            "utterances-5",
+            "utterances-6",
+            "utterances-7"
+          ],
+          "locale": "en-GB",
+          "marketplaceId": "A1F83G8C2ARO7P"
+        },
+        "id": "id-6",
+        "type": "CustomUtterance",
+        "skillId": "skillId-1",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-1"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-18"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-6",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": {
+              "name": "name-31"
+            },
+            "name": null,
+            "type": "Alexa.Operation.FireTV.TurnOn",
+            "skillId": "skillId-8",
+            "operationPayload": {
+              "customerId": "customerId-1",
+              "deviceAccountId": "target-4"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-19"
+          },
+          {
+            "@type": "com.amazon.alexa.behaviors.model.ParallelNode",
+            "name": null,
+            "nodesToExecute": [
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": {
+                  "name": "name-31"
+                },
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "operations": [
+                    {
+                      "type": "turnOn"
+                    },
+                    {
+                      "brightness": "brightness-1",
+                      "type": "setBrightness"
+                    }
+                  ],
+                  "customerId": "customerId-1",
+                  "target": "target-4"
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-20"
+              },
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "AlexaAnnouncement",
+                "skillId": "skillId-9",
+                "operationPayload": {
+                  "expireAfter": "expireAfter-1",
+                  "content": [
+                    {
+                      "display": {
+                        "title": "title-1",
+                        "body": "utterance-5"
+                      },
+                      "speak": {
+                        "type": "text",
+                        "value": "utterance-5"
+                      },
+                      "locale": "en-GB"
+                    }
+                  ],
+                  "target": {
+                    "customerId": "customerId-1"
+                  }
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-21"
+              }
+            ]
+          },
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.Sound",
+            "skillId": "skillId-10",
+            "operationPayload": {
+              "deviceType": "ALEXA_CURRENT_DEVICE_TYPE",
+              "soundStringId": "soundStringId-1",
+              "customerId": "customerId-1",
+              "locale": "en-GB",
+              "deviceSerialNumber": "deviceSerialNumber-2"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-22"
+          },
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": {
+              "name": "name-31"
+            },
+            "name": null,
+            "type": "Alexa.Operation.Video.PlaySearchPhrase",
+            "skillId": "skillId-8",
+            "operationPayload": {
+              "sanitizedSearchPhrase": "sanitizedSearchPhrase-2",
+              "searchPhrase": "sanitizedSearchPhrase-2",
+              "customerId": "customerId-1",
+              "deviceAccountId": "target-4"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-23"
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "ENABLED",
+    "tags": ["tags-1", "tags-4"],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  },
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000007",
+    "name": "routine-7",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "customerId": "customerId-1",
+          "utterance": "utterance-6",
+          "utterances": ["utterance-6"],
+          "locale": "en-IE",
+          "marketplaceId": "A1F83G8C2ARO7P"
+        },
+        "id": "id-7",
+        "type": "CustomUtterance",
+        "skillId": "skillId-1",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-1"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-24"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-7",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.ParallelNode",
+            "name": null,
+            "nodesToExecute": [
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-1",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOn"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-25"
+              },
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-2",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOn"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-26"
+              },
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-3",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOn"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-27"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "ENABLED",
+    "tags": [],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  },
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000008",
+    "name": "routine-8",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "customerId": "customerId-1",
+          "utterance": "utterance-2",
+          "locale": "en-GB",
+          "marketplaceId": "A1F83G8C2ARO7P"
+        },
+        "id": "id-8",
+        "type": "CustomUtterance",
+        "skillId": "skillId-1",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-1"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-28"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-8",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.FlashBriefing.Play",
+            "skillId": "skillId-4",
+            "operationPayload": {
+              "deviceType": "ALEXA_CURRENT_DEVICE_TYPE",
+              "customerId": "customerId-1",
+              "locale": "en-GB",
+              "deviceSerialNumber": "deviceSerialNumber-2"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-15"
+          },
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.Music.PlaySearchPhrase",
+            "skillId": "skillId-5",
+            "operationPayload": {
+              "deviceType": "ALEXA_CURRENT_DEVICE_TYPE",
+              "sanitizedSearchPhrase": "sanitizedSearchPhrase-3",
+              "searchPhrase": "sanitizedSearchPhrase-3",
+              "customerId": "customerId-1",
+              "locale": "en-GB",
+              "musicProviderId": "DEFAULT",
+              "deviceSerialNumber": "deviceSerialNumber-2"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-29"
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "DISABLED",
+    "tags": ["tags-1", "tags-5"],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  },
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000009",
+    "name": "routine-9",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "customerId": "customerId-1",
+          "utterance": "utterance-7",
+          "utterances": ["utterance-7"],
+          "locale": "en-IE",
+          "marketplaceId": "A1F83G8C2ARO7P"
+        },
+        "id": "id-9",
+        "type": "CustomUtterance",
+        "skillId": "skillId-1",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-1"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-30"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-9",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.ParallelNode",
+            "name": null,
+            "nodesToExecute": [
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-5",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOn"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-31"
+              },
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-6",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOn"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-32"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "DISABLED",
+    "tags": [],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  },
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000010",
+    "name": "routine-10",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "customerId": "customerId-1",
+          "utterance": "utterance-8",
+          "utterances": ["utterance-8"],
+          "locale": "en-IE",
+          "marketplaceId": "A1F83G8C2ARO7P"
+        },
+        "id": "id-10",
+        "type": "CustomUtterance",
+        "skillId": "skillId-1",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-1"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-33"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-10",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.ParallelNode",
+            "name": null,
+            "nodesToExecute": [
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-8",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOn"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-34"
+              },
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-9",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOn"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-35"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "ENABLED",
+    "tags": [],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  },
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000011",
+    "name": "routine-11",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "customerId": "customerId-1",
+          "utterance": "utterance-9",
+          "utterances": ["utterance-9"],
+          "locale": "en-IE",
+          "marketplaceId": "A1F83G8C2ARO7P"
+        },
+        "id": "id-11",
+        "type": "CustomUtterance",
+        "skillId": "skillId-1",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-1"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-36"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-11",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.ParallelNode",
+            "name": null,
+            "nodesToExecute": [
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-8",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOff"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-37"
+              },
+              {
+                "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+                "nodeState": null,
+                "name": null,
+                "type": "Alexa.SmartHome.Batch",
+                "skillId": "skillId-2",
+                "operationPayload": {
+                  "target": "target-9",
+                  "customerId": "customerId-1",
+                  "operations": [
+                    {
+                      "type": "turnOff"
+                    }
+                  ]
+                },
+                "presentationDataList": null,
+                "clientData": null,
+                "context": null,
+                "tag": null,
+                "primitiveId": "primitiveId-38"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "DISABLED",
+    "tags": [],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  },
+  {
+    "@type": "com.amazon.alexa.behaviors.model.Automation",
+    "automationId": "amzn1.alexa.automation.00000000-0000-0000-0000-000000000012",
+    "name": "routine-12",
+    "nlDescription": null,
+    "triggers": [
+      {
+        "payload": {
+          "customerId": "customerId-1",
+          "utterance": "utterance-10",
+          "locale": "en-GB",
+          "marketplaceId": "A1F83G8C2ARO7P"
+        },
+        "id": "id-12",
+        "type": "CustomUtterance",
+        "skillId": "skillId-1",
+        "timeLapse": null,
+        "presentationDataList": null,
+        "imageUrl": {
+          "@iconType": "ImageUrl",
+          "url": "url-1"
+        },
+        "clientData": null,
+        "context": null,
+        "primitiveId": "primitiveId-39"
+      }
+    ],
+    "sequence": {
+      "@type": "com.amazon.alexa.behaviors.model.Sequence",
+      "sequenceId": "sequenceId-12",
+      "startNode": {
+        "@type": "com.amazon.alexa.behaviors.model.SerialNode",
+        "name": null,
+        "nodesToExecute": [
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.GoodMorning.Play",
+            "skillId": "skillId-6",
+            "operationPayload": {
+              "deviceType": "ALEXA_CURRENT_DEVICE_TYPE",
+              "customerId": "customerId-1",
+              "locale": "en-GB",
+              "deviceSerialNumber": "deviceSerialNumber-2"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-14"
+          },
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.Weather.Play",
+            "skillId": "skillId-11",
+            "operationPayload": {
+              "deviceType": "ALEXA_CURRENT_DEVICE_TYPE",
+              "customerId": "customerId-1",
+              "locale": "en-GB",
+              "deviceSerialNumber": "deviceSerialNumber-2"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-40"
+          },
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.Traffic.Play",
+            "skillId": "skillId-12",
+            "operationPayload": {
+              "deviceType": "ALEXA_CURRENT_DEVICE_TYPE",
+              "customerId": "customerId-1",
+              "locale": "en-GB",
+              "deviceSerialNumber": "deviceSerialNumber-2"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-41"
+          },
+          {
+            "@type": "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode",
+            "nodeState": null,
+            "name": null,
+            "type": "Alexa.FlashBriefing.Play",
+            "skillId": "skillId-4",
+            "operationPayload": {
+              "deviceType": "ALEXA_CURRENT_DEVICE_TYPE",
+              "customerId": "customerId-1",
+              "locale": "en-GB",
+              "deviceSerialNumber": "deviceSerialNumber-2"
+            },
+            "presentationDataList": null,
+            "clientData": null,
+            "context": null,
+            "tag": null,
+            "primitiveId": "primitiveId-15"
+          }
+        ]
+      }
+    },
+    "owner": {
+      "@type": "OwnerId",
+      "ownerType": "CUSTOMER",
+      "id": "customerId-1"
+    },
+    "person": null,
+    "clientAlias": "clientAlias-1",
+    "condition": null,
+    "status": "ENABLED",
+    "tags": ["tags-1", "tags-6"],
+    "presentationDataList": null,
+    "creationTimeEpochMillis": 1700000000000,
+    "lastUpdatedTimeEpochMillis": 1700000000000,
+    "experience": null,
+    "groupId": null,
+    "identifiers": null,
+    "type": "ROUTINE"
+  }
+]

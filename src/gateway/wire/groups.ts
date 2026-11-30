@@ -2,7 +2,10 @@ import { z } from "zod";
 import { ResponseShapeError } from "../../utils/errors.js";
 import { GroupSource, type Group } from "../../utils/types.js";
 
-// ---- GraphQL listDeviceGroups (current surface; UNVERIFIED against a live account) ----
+// ---- GraphQL listDeviceGroups (current surface; read shape confirmed against one real account) ----
+// Real response (7 groups): { data: { listDeviceGroups: { deviceGroups: [ { id, friendlyName: { value:
+// { text } }, memberDevices: { items: [ { id } ] }, childDeviceGroups: [] } ] } }, extensions: {
+// requestID, duration } }. Member ids were endpoint ids. See tests/support/fixtures/recorded.
 
 // Query text from the research notes (cli-anything-alexa groups.py); read only.
 export const LIST_DEVICE_GROUPS_QUERY =

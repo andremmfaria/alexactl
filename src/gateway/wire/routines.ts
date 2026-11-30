@@ -2,7 +2,10 @@ import { z } from "zod";
 import { ResponseShapeError } from "../../utils/errors.js";
 import type { Routine } from "../../utils/types.js";
 
-// Wire schema for alexa-remote2 getAutomationRoutines (GET /api/behaviors/v2/automations).
+// Wire schema for alexa-remote2 getAutomationRoutines (GET /api/behaviors/v2/automations). Read
+// shape confirmed against one real account (12 routines): automationId and name at the top level,
+// status ENABLED or DISABLED, no sequence.name (the sequence has startNode instead). See
+// tests/support/fixtures/recorded.
 export const routineSchema = z.looseObject({
   automationId: z.string().min(1),
   name: z.string().nullish(),

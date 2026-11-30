@@ -2,7 +2,9 @@ import { z } from "zod";
 import { ResponseShapeError } from "../../utils/errors.js";
 import { Reachability, type Device } from "../../utils/types.js";
 
-// Wire schema for alexa-remote2 getDevices: { devices: [...] }.
+// Wire schema for alexa-remote2 getDevices: { devices: [...] }. Confirmed against one real account
+// (17 devices): serialNumber, accountName, deviceFamily and a boolean online are present on every
+// device; deviceLocationName was absent on all of them, so room is null for every Echo there.
 export const echoDeviceSchema = z.looseObject({
   serialNumber: z.string().min(1),
   accountName: z.string().nullish(),

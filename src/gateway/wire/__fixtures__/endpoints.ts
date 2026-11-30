@@ -1,48 +1,12 @@
-// UNVERIFIED: hand-written to match the documented shape of alexa-remote2 getSmarthomeDevicesV2
-// (data.endpoints.items of /nexus/v1/graphql). Not recorded from a live account. Ids are made up.
-export const endpointsV2Fixture: unknown[] = [
-  {
-    id: "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000001",
-    friendlyName: "Desk Lamp",
-    enablement: "ENABLED",
-    manufacturer: "Home Assistant",
-    model: "light",
-    displayCategories: { primary: { value: "LIGHT" } },
-    legacyIdentifiers: { dmsIdentifier: null },
-    legacyAppliance: {
-      applianceId: "SKILL_ZmFrZQ==_light#desk",
-      friendlyName: "Desk Lamp",
-      friendlyDescription: "Light",
-      manufacturerName: "Home Assistant",
-      modelName: "light",
-      connectedVia: null,
-      applianceTypes: ["LIGHT"],
-    },
-    features: [{ name: "power", operations: [{ name: "turnOn" }] }],
-  },
-  {
-    id: "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000002",
-    friendlyName: "Desk Lamp",
-    enablement: "DISABLED_BY_CUSTOMER",
-    displayCategories: { primary: { value: "LIGHT" } },
-    legacyAppliance: {
-      applianceId: "SKILL_ZmFrZQ==_light#desk_old",
-      manufacturerName: "Home Assistant",
-      applianceTypes: ["LIGHT"],
-    },
-  },
-  {
-    id: "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000003",
-    friendlyName: "Hallway Plug",
-    enablement: "ENABLED",
-    displayCategories: { primary: { value: "SMARTPLUG" } },
-    legacyIdentifiers: { dmsIdentifier: { deviceType: "A0000", deviceSerialNumber: "G000" } },
-    legacyAppliance: {
-      applianceId: "AAA_SonarCloudService_fake",
-      manufacturerName: "Belkin International Inc.",
-      connectedVia: "Hub 1",
-      applianceTypes: ["SMARTPLUG"],
-    },
-    reachability: { reachable: false },
-  },
-];
+import { endpointItems } from "./recorded.js";
+
+// Real shape, from one account: 11 of 96 endpoints recorded from alexa-remote2 8.1.1
+// getSmarthomeDevicesV2 on amazon.co.uk and redacted (ids, names and free text are placeholders;
+// key names, nesting, types and enum-like values are real). Covers every device category,
+// manufacturer, dms-backed, null-model and non-empty connectedVia variant that account had.
+export const endpointsRecordedFixture: unknown[] = endpointItems("recorded/endpointsGraphql.json");
+
+// Scenario in the same real shape (tests/support/fixtures/endpointsGraphql.json): a duplicate name,
+// a DISABLED_BY_CUSTOMER twin and one UNREACHABLE dms-backed endpoint. The sampled account had
+// none of those, so these three items are edited copies of recorded ones, not a recording.
+export const endpointsV2Fixture: unknown[] = endpointItems("endpointsGraphql.json");
