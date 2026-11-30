@@ -37,7 +37,12 @@ export interface Sandbox {
   sessionFile: string;
   keyFile: string;
   // Spawns the built CLI (`node dist/index.js ...args`) with the mocked network preload.
-  run(args: string[], extraEnv?: Record<string, string | undefined>): Promise<CliRun>;
+  // `stdin`, when given, is written to the child's standard input; otherwise stdin is closed.
+  run(
+    args: string[],
+    extraEnv?: Record<string, string | undefined>,
+    stdin?: string,
+  ): Promise<CliRun>;
   // Asserts the run never tripped the network guard, hit an unmocked path, or printed a secret.
   expectClean(run: CliRun): void;
   // Asserts the run sent nothing that could change an account: only GETs, the alexa-cookie2 token
@@ -68,10 +73,15 @@ function exec(
   file: string,
   args: string[],
   options: SpawnOptions,
+  stdin?: string,
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     // No shell: argv array only, so quoting is identical on every OS.
-    const child = spawn(file, args, { ...options, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(file, args, {
+      ...options,
+      stdio: [stdin === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+    });
+    if (stdin !== undefined) child.stdin?.end(stdin);
     let stdout = "";
     let stderr = "";
     child.stdout?.setEncoding("utf8").on("data", (c: string) => (stdout += c));
@@ -133,7 +143,7 @@ export async function withSandbox(
     configDir,
     sessionFile: path.join(configDir, "session.enc"),
     keyFile,
-    async run(args, extraEnv = {}) {
+    async run(args, extraEnv = {}, stdin) {
       const log = path.join(dir, `network-${++counter}.jsonl`);
       const env = childEnv(dir, {
         ALEXACTL_CONFIG_DIR: configDir,
@@ -141,7 +151,7 @@ export async function withSandbox(
         ALEXACTL_E2E_LOG: log,
         ...extraEnv,
       });
-      const result = await exec(process.execPath, [cliEntry, ...args], { env, cwd: dir });
+      const result = await exec(process.execPath, [cliEntry, ...args], { env, cwd: dir }, stdin);
       return { ...result, requests: readLog(log) };
     },
     expectClean(run) {

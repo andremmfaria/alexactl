@@ -5,7 +5,7 @@ import { createLazySessionStore, type LazySessionStore } from "../session/lazySe
 import { selectSessionStore } from "../session/selectStore.js";
 import type { SessionStore } from "../session/sessionStore.js";
 import { loadConfig, type Config } from "../utils/config.js";
-import { AlexaError, errorMessage } from "../utils/errors.js";
+import { AlexaError, UsageError, errorMessage } from "../utils/errors.js";
 import { createLogger, type Logger } from "../utils/logging.js";
 import { resolvePaths, type Paths } from "../utils/paths.js";
 import {
@@ -218,10 +218,23 @@ export function buildProgram(deps: ProgramDeps): Command {
   const login = program
     .command("login")
     .description("Capture an Alexa session via the local login proxy (manual browser sign-in only)")
-    .option("--lan", "listen on one LAN address instead of loopback (plain HTTP, see docs)");
-  login.action(async (options: { lan?: boolean }) => {
+    .option("--lan", "listen on one LAN address instead of loopback (plain HTTP, see docs)")
+    .option("--session-file <path>", "import a session exported elsewhere from a private file")
+    .option("--session-stdin", "import a session exported elsewhere from stdin (hidden prompt)");
+  login.action(async (options: { lan?: boolean; sessionFile?: string; sessionStdin?: boolean }) => {
     const { config } = await setup();
     const store = deps.createSessionStore(config);
+    if (options.sessionFile !== undefined || options.sessionStdin) {
+      if (options.lan || (options.sessionFile !== undefined && options.sessionStdin)) {
+        throw new UsageError("Use only one of --lan, --session-file and --session-stdin.");
+      }
+      const source =
+        options.sessionFile !== undefined
+          ? { file: options.sessionFile }
+          : { stdin: true as const };
+      await loginCmd.loginWithSession({ config, store, render: renderer() }, source);
+      return;
+    }
     await loginCmd.login({ config, store, render: renderer(), lan: Boolean(options.lan) });
   });
   login

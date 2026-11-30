@@ -6,7 +6,10 @@ import {
   type NetworkInterfaces,
 } from "../../session/authProxy.js";
 import { isLazySessionStore } from "../../session/lazySessionStore.js";
+import { readSessionFile, readSessionJson } from "../../session/sessionInput.js";
+import { parseSessionJson } from "../../session/sessionImport.js";
 import type { SessionStore } from "../../session/sessionStore.js";
+import { ConfigError } from "../../utils/errors.js";
 import type { Renderer } from "../render.js";
 
 export interface LoginContext {
@@ -60,6 +63,48 @@ export async function login({ config, store, render, lan }: LoginContext, deps: 
     line(`Login captured and stored at ${data.capturedAt}.`),
   );
   return { applied: true, url };
+}
+
+// Where the session JSON comes from: a file path, or standard input (a hidden prompt on a
+// terminal). Never argv: only the path is an argument, never the session itself.
+export type SessionSource = { file: string } | { stdin: true };
+
+export interface SessionImportDeps {
+  // Replaces the real file and stdin readers in tests.
+  readFile?: (file: string) => string;
+  readStdin?: () => Promise<string>;
+  warn?: (text: string) => void;
+}
+
+// Fallback for when the proxy flow cannot run on this machine: imports a complete session captured
+// by a login done elsewhere (see "session export"). The JSON is validated and stored like a proxy
+// login. Nothing here prints or logs it.
+export async function loginWithSession(
+  { config, store, render }: Pick<LoginContext, "config" | "store" | "render">,
+  source: SessionSource,
+  deps: SessionImportDeps = {},
+) {
+  const { warn = (text) => void process.stderr.write(text) } = deps;
+  const readInput = async (): Promise<string> =>
+    "file" in source
+      ? (deps.readFile ?? ((file: string) => readSessionFile(file)))(source.file)
+      : (deps.readStdin ?? (() => readSessionJson()))();
+  if (isLazySessionStore(store)) {
+    const info = await store.describe();
+    warn(`alexactl: storing the session in the ${info.backend} backend: ${info.location}\n`);
+  }
+  const session = parseSessionJson(await readInput());
+  if (session.region !== undefined && session.region !== config.region) {
+    throw new ConfigError(
+      `The session was captured for ${session.region} but the active region is ${config.region}; ` +
+        `nothing was stored. Rerun with --region ${session.region}.`,
+    );
+  }
+  const saved = await store.save({ ...session, region: config.region });
+  render.print({ applied: true, capturedAt: saved.capturedAt }, (data, line) =>
+    line(`Session imported and stored (captured ${data.capturedAt}).`),
+  );
+  return { applied: true };
 }
 
 // Reports presence and age of the stored session WITHOUT reading or printing its contents.

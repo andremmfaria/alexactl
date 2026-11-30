@@ -4,7 +4,7 @@ import type { AlexaCookie } from "alexa-cookie2";
 import { createLazySessionStore } from "../../../session/lazySessionStore.js";
 import { createSessionStore } from "../../../session/sessionStore.js";
 import { createRenderer } from "../../render.js";
-import { login, loginCheck } from "../login.js";
+import { login, loginCheck, loginWithSession } from "../login.js";
 import { loadConfig } from "../../../utils/config.js";
 
 const render = createRenderer({ json: true, write: () => undefined });
@@ -143,4 +143,113 @@ test("login rejects a non loopback proxyOwnIp without --lan before starting the 
     login({ config, store: storeWith(null), render }, { alexaCookie: okLib(seen), interfaces }),
   ).rejects.toThrow(/add --lan/);
   expect(seen).toEqual([]);
+});
+
+const COMPLETE = {
+  localCookie: "session-id=1; csrf=2",
+  refreshToken: "Atnr|SECRET-RT",
+  loginCookie: "frc=a; map-md=b",
+  macDms: { device_private_key: "SECRET-KEY", adp_token: "SECRET-ADP" },
+  region: "amazon.co.uk",
+};
+
+function capturingStore() {
+  const saved: string[] = [];
+  const store = createSessionStore(
+    "alexactl/session",
+    {
+      passShow: async () => null,
+      passInsertMultiline: async (_e, content) => void saved.push(content),
+    },
+    { platform: "linux" },
+  );
+  return { saved, store };
+}
+
+test("login --session-file stores the complete session and prints no secret", async () => {
+  const { saved, store } = capturingStore();
+  const out: string[] = [];
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  await loginWithSession(
+    { config, store, render: createRenderer({ json: false, write: (t) => void out.push(t) }) },
+    { file: "/some/session.json" },
+    { readFile: () => JSON.stringify(COMPLETE), warn: () => undefined },
+  );
+  expect(JSON.parse(saved[0]!)).toMatchObject({ ...COMPLETE, region: "amazon.co.uk" });
+  expect(out.join("")).toMatch(/imported and stored/);
+  expect(out.join("")).not.toContain("SECRET");
+});
+
+test("login --session-stdin reads through the stdin reader and stores the session", async () => {
+  const { saved, store } = capturingStore();
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  await loginWithSession(
+    { config, store, render },
+    { stdin: true },
+    { readStdin: async () => JSON.stringify(COMPLETE), warn: () => undefined },
+  );
+  expect(JSON.parse(saved[0]!)).toMatchObject({ refreshToken: "Atnr|SECRET-RT" });
+});
+
+test("login --session-stdin without a region in the session stamps the active region", async () => {
+  const { saved, store } = capturingStore();
+  const noRegion = { ...COMPLETE, region: undefined };
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  await loginWithSession(
+    { config, store, render },
+    { stdin: true },
+    { readStdin: async () => JSON.stringify(noRegion), warn: () => undefined },
+  );
+  expect(JSON.parse(saved[0]!)).toMatchObject({ region: "amazon.co.uk" });
+});
+
+test("login --session-file refuses an incomplete session and stores nothing", async () => {
+  const { saved, store } = capturingStore();
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  const bare = { ...COMPLETE, macDms: undefined };
+  const err = await loginWithSession(
+    { config, store, render },
+    { file: "f" },
+    { readFile: () => JSON.stringify(bare), warn: () => undefined },
+  ).catch((e: Error) => e);
+  expect((err as Error).message).toMatch(/not complete: missing or invalid macDms/);
+  expect((err as Error).message).not.toContain("SECRET");
+  expect(saved).toEqual([]);
+});
+
+test("login --session-file refuses a session captured for another region", async () => {
+  const { saved, store } = capturingStore();
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  await expect(
+    loginWithSession(
+      { config, store, render },
+      { file: "f" },
+      {
+        readFile: () => JSON.stringify({ ...COMPLETE, region: "amazon.com" }),
+        warn: () => undefined,
+      },
+    ),
+  ).rejects.toThrow(/captured for amazon.com .* --region amazon.com/);
+  expect(saved).toEqual([]);
+});
+
+test("login --session-file names the backend on stderr before reading the input", async () => {
+  const order: string[] = [];
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  const lazy = createLazySessionStore(async () => ({
+    store: storeWith(null),
+    info: { backend: "file", location: "/c/session.enc", reason: "r", legacy: false, notes: [] },
+  }));
+  await loginWithSession(
+    { config, store: lazy, render },
+    { file: "f" },
+    {
+      readFile: () => (order.push("read"), JSON.stringify(COMPLETE)),
+      warn: (t) => void order.push(t),
+    },
+  );
+  expect(order).toEqual([
+    "alexactl: storing the session in the file backend: /c/session.enc\n",
+    "read",
+  ]);
 });
