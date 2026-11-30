@@ -1,5 +1,5 @@
 {
-  "_unverified": "UNVERIFIED: hand-written from documented shapes, never recorded from a live account. Ids, serials and text are made up.",
+  "_note": "Scenario, not a recording: one group in the recorded wire shape (see recorded/groups.json, including the extensions envelope). Ids and names are made up.",
   "data": {
     "listDeviceGroups": {
       "deviceGroups": [
@@ -21,5 +21,9 @@
         }
       ]
     }
+  },
+  "extensions": {
+    "requestID": "request-id-1",
+    "duration": 10
   }
 }

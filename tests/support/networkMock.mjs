@@ -4,8 +4,9 @@
 //
 // What it does:
 //   1. Replaces node:https and node:http request/get with an in-process Amazon mock that serves the
-//      hand-written JSON fixtures in ./fixtures. Every fixture is UNVERIFIED: written from the
-//      documented shapes, never recorded from a live account.
+//      JSON fixtures in ./fixtures: hand-written scenarios (UNVERIFIED unless their _note says
+//      the shape follows a recording) and, with ALEXACTL_E2E_FIXTURES=recorded, the redacted
+//      real-account recordings in ./fixtures/recorded.
 //   2. Blocks every other way out (raw sockets, TLS, DNS, HTTP/2). Any attempt to reach a host the
 //      mock does not know is logged as a violation and kills the process with exit code 97, so a
 //      test can neither pass nor hang on a real network call.
@@ -57,8 +58,15 @@ for (const name of ["lookup", "resolve", "resolve4", "resolve6", "resolveAny"]) 
 }
 
 // ---- fixtures ---------------------------------------------------------------------------------
-const fixture = (name) =>
-  JSON.parse(fs.readFileSync(path.join(here, "fixtures", `${name}.json`), "utf8"));
+// ALEXACTL_E2E_FIXTURES=recorded serves the redacted real-account recordings in
+// fixtures/recorded where one exists, and the hand-written scenario fixture otherwise.
+const useRecorded = process.env.ALEXACTL_E2E_FIXTURES === "recorded";
+const fixture = (name) => {
+  const recorded = path.join(here, "fixtures", "recorded", `${name}.json`);
+  const file =
+    useRecorded && fs.existsSync(recorded) ? recorded : path.join(here, "fixtures", `${name}.json`);
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+};
 const sentinels = fixture("sentinels");
 
 // Devices are kept in memory so an applied rename is visible to the next read in the same process.

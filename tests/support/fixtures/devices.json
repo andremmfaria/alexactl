@@ -1,5 +1,5 @@
 {
-  "_unverified": "UNVERIFIED: hand-written from documented shapes, never recorded from a live account. Ids, serials and text are made up.",
+  "_unverified": "UNVERIFIED scenario: hand-written Echo devices (renamable, one offline) with made-up values. The key set was cross-checked against recorded/devices.json; note that the recorded account has no deviceLocationName key on any device.",
   "devices": [
     {
       "serialNumber": "G000FAKE1",
