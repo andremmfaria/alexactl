@@ -21,10 +21,10 @@ end
 class Alexactl < Formula
   desc "Unofficial command-line control for an Amazon Alexa account"
   homepage "https://github.com/andremmfaria/alexactl"
-  url "https://api.github.com/repos/andremmfaria/alexactl/releases/assets/0",
+  url "https://api.github.com/repos/andremmfaria/alexactl/releases/assets/811913866",
       using: GitHubPrivateReleaseAssetDownloadStrategy
-  version "0.0.0"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  version "0.2.4"
+  sha256 "16f7270dfb5234d060b6a68725e4f23ef9dede55196f05b95920f4082cd2184b"
   license "MIT"
 
   depends_on "node"
