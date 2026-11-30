@@ -1,6 +1,6 @@
 # Todo
 
-State on 2026-11-30: `main` was at 2fa101d before the live-findings fix and version 0.2.2 is released (tag, GitHub Release with deb and rpm assets for amd64 and arm64, npm package on GitHub Packages). 462 tests pass in 42 suites plus 33 mocked end to end tests on all six CI cells (ubuntu, macOS, Windows by Node 22 and 24). The first real login (amazon.co.uk) happened on 2026-11-30 and the read commands were checked live, see the first two items under Done.
+State on 2026-11-30: `main` is at the 0.2.3 release (live-findings fix included) (tag, GitHub Release with deb and rpm assets for amd64 and arm64, npm package on GitHub Packages). 462 tests pass in 42 suites plus 33 mocked end to end tests on all six CI cells (ubuntu, macOS, Windows by Node 22 and 24). The first real login (amazon.co.uk) happened on 2026-11-30 and the read commands were checked live, see the first two items under Done.
 
 ## Done
 
@@ -31,6 +31,8 @@ State on 2026-11-30: `main` was at 2fa101d before the live-findings fix and vers
 - [ ] Live test in the safe order from the safety review ([safety.md](safety.md)): read-only calls, then rename, then group create, update and delete on a throwaway, then `forgetEndpoint` on a throwaway device, routines last. The experimental commands keep their label until they pass.
 - [ ] Verify the `Routines-Version` header (`3.0.264101`) and the sensitive keyword list against real routines.
 - [ ] Room data: the endpoints query has no room or location field and Echo devices carry no `deviceLocationName`, so room stays empty everywhere. Find the real source (groups are the likely candidate) or drop the field. Reachability is now read from `applianceNetworkState` but only `REACHABLE` has been observed, so stale detection has no offline sample yet.
+- [ ] Per-device detail: add `alexactl inventory show <idOrName>` (read-only) printing the full record for one device. Echo devices today carry only id, name, type, reachability and room: add software version, MAC address, serial, capabilities and group membership from the `getDevices` fields that the schema now drops. Smart home devices need capabilities and current state (on/off, contact open or closed) from a GraphQL state query that has never run live, behind a `--state` option. Record redacted fixtures of the new shapes. Also re-check where room data lives.
+- [ ] Identify the two `This Device` (VOX) entries in the inventory: they are Alexa phone apps (VOX is the app device family), probably two phones. Confirm in the Alexa app, and check whether a login adds a companion entry (`Alexa App for PC`, REAVER, offline, is the candidate). Consider hiding or labelling app devices in `inventory` output.
 - [ ] Unobserved value: `applianceNetworkState.reachability` was `REACHABLE` for all 96 endpoints, so `UNREACHABLE` mapping to offline and its effect on stale detection is untested against real data.
 - [ ] `routineFromRead` refuses all 12 real routines (top level fields `@type`, `owner`, `clientAlias`, `type`, `tags`), so routine export is unusable on a real account.
 - [ ] Decide whether `routineFromRead` should accept the real top level fields (`@type`, `owner`, `clientAlias`, `type`, `tags`) so routines export is usable on a real account; today every real routine is marked not convertible.
