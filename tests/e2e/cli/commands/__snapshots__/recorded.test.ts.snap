@@ -2,24 +2,24 @@
 
 exports[`inventory on the recorded account prints one aligned table per kind (snapshot) 1`] = `
 "Echo devices: 17
-id              name    type           status   room
-ECHO-SERIAL-1   echo-1  WHA            online   -
-ECHO-SERIAL-1   echo-2  ROOK           online   -
-ECHO-SERIAL-2   echo-3  KNIGHT         online   -
-ECHO-SERIAL-2   echo-4  REAVER         offline  -
-ECHO-SERIAL-6   echo-1  KNIGHT         online   -
-ECHO-SERIAL-3   echo-5  ECHO           offline  -
-ECHO-SERIAL-10  echo-6  UNKNOWN        online   -
-ECHO-SERIAL-7   echo-7  VOX            online   -
-ECHO-SERIAL-8   echo-8  ECHO           offline  -
-ECHO-SERIAL-9   echo-8  ECHO           offline  -
-ECHO-SERIAL-10  echo-8  ECHO           offline  -
-ECHO-SERIAL-11  echo-8  ECHO           online   -
-ECHO-SERIAL-12  echo-9  VOX_ACCESSORY  offline  -
-ECHO-SERIAL-13  echo-9  VOX_ACCESSORY  offline  -
-ECHO-SERIAL-14  echo-9  VOX_ACCESSORY  offline  -
-ECHO-SERIAL-15  echo-9  VOX_ACCESSORY  online   -
-ECHO-SERIAL-16  echo-7  VOX            online   -
+id              name    type             status   room
+ECHO-SERIAL-1   echo-1  WHA              online   -
+ECHO-SERIAL-1   echo-2  ROOK             online   -
+ECHO-SERIAL-2   echo-3  KNIGHT           online   -
+ECHO-SERIAL-2   echo-4  REAVER           offline  -
+ECHO-SERIAL-6   echo-1  KNIGHT           online   -
+ECHO-SERIAL-3   echo-5  ECHO             offline  -
+ECHO-SERIAL-10  echo-6  UNKNOWN          online   -
+ECHO-SERIAL-7   echo-7  VOX (Alexa app)  online   -
+ECHO-SERIAL-8   echo-8  ECHO             offline  -
+ECHO-SERIAL-9   echo-8  ECHO             offline  -
+ECHO-SERIAL-10  echo-8  ECHO             offline  -
+ECHO-SERIAL-11  echo-8  ECHO             online   -
+ECHO-SERIAL-12  echo-9  VOX_ACCESSORY    offline  -
+ECHO-SERIAL-13  echo-9  VOX_ACCESSORY    offline  -
+ECHO-SERIAL-14  echo-9  VOX_ACCESSORY    offline  -
+ECHO-SERIAL-15  echo-9  VOX_ACCESSORY    online   -
+ECHO-SERIAL-16  echo-7  VOX (Alexa app)  online   -
 
 Smart home devices: 11
 id                                                         name       type                 manufacturer    model    status  room

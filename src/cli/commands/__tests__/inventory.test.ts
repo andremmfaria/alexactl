@@ -33,6 +33,32 @@ test("listInventory splits echo and smart home devices and counts group members"
   expect(text).toMatch(/id\s+name\s+members\s+g1\s+Kitchen\s+2/);
 });
 
+test("listInventory labels Alexa app devices in the table and flags them in JSON", async () => {
+  const echo = (id: string, type: string, name: string) => ({
+    kind: "echo" as const,
+    id,
+    name,
+    type,
+    reachability: "online" as const,
+    room: null,
+  });
+  const gateway = createFakeGateway({
+    listDevices: () => [echo("S1", "ECHO", "Kitchen"), echo("S2", "VOX", "This Device")],
+    listGroups: () => [],
+  });
+  const out: string[] = [];
+  const result = await inventory.listInventory({
+    gateway,
+    render: createRenderer({ json: false, write: (t) => void out.push(t) }),
+  });
+  expect(out.join("")).toMatch(/S2\s+This Device\s+VOX \(Alexa app\)/);
+  expect(out.join("")).toMatch(/S1\s+Kitchen\s+ECHO\s/);
+  expect(result.echoDevices.map((d) => [d.id, d.type, d.appDevice])).toEqual([
+    ["S1", "ECHO", false],
+    ["S2", "VOX", true],
+  ]);
+});
+
 test("showDevice prints the Echo record with detail fields and group membership, read-only", async () => {
   const echo = {
     kind: "echo",

@@ -1,12 +1,18 @@
 import { resolveDevice, resolveForgetTarget } from "../../domain/deviceTarget.js";
 import { findStaleDevices, type StaleFinding } from "../../domain/staleness.js";
 import { printOutcome, type CommandContext, type TableColumn } from "../render.js";
+import { deviceTypeLabel, isAlexaAppDevice } from "../../domain/appDevices.js";
 import type { Device } from "../../utils/types.js";
 
-const DEVICE_COLUMNS: TableColumn<Device>[] = [
+// Echo rows carry two derived fields next to the device record: whether the entry is the Alexa app
+// and the type label shown in the table. Everything else is the plain device, so --json only gains
+// these two keys.
+type EchoRow = Device & { appDevice: boolean; typeLabel: string | undefined };
+
+const DEVICE_COLUMNS: TableColumn<EchoRow>[] = [
   { header: "id", value: (d) => d.id },
   { header: "name", value: (d) => d.name },
-  { header: "type", value: (d) => (typeof d.type === "string" ? d.type : undefined) },
+  { header: "type", value: (d) => d.typeLabel },
   { header: "status", value: (d) => d.reachability },
   { header: "room", value: (d) => d.room },
 ];
@@ -40,7 +46,13 @@ const STALE_COLUMNS: TableColumn<StaleFinding>[] = [
 export async function listInventory({ gateway, render }: CommandContext) {
   const [devices, groups] = await Promise.all([gateway.listDevices(), gateway.listGroups()]);
   const result = {
-    echoDevices: devices.filter((d) => d.kind === "echo"),
+    echoDevices: devices
+      .filter((d) => d.kind === "echo")
+      .map((d): EchoRow => ({
+        ...d,
+        appDevice: isAlexaAppDevice(d),
+        typeLabel: deviceTypeLabel(d),
+      })),
     smarthomeDevices: devices.filter((d) => d.kind === "smarthome"),
     groups: groups.map((g) => ({ id: g.id, name: g.name, members: g.memberIds.length })),
   };
@@ -83,7 +95,7 @@ export async function showDevice({ gateway, render }: CommandContext, idOrName: 
     field("id", d.id);
     field("kind", d.kind === "echo" ? "Echo device" : "Smart home device");
     field("name", d.name);
-    field("type", typeof d.type === "string" ? d.type : undefined);
+    field("type", deviceTypeLabel(d));
     field("status", d.reachability);
     field("room", d.room);
     if (d.echo) {

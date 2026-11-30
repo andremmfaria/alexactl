@@ -21,6 +21,8 @@ test("inventory --json on the recorded account: 17 echo, 11 sampled smart home e
     expect(inv.smarthomeDevices.every((d) => d.reachability === "online")).toBe(true);
     expect(inv.groups).toHaveLength(7);
     expect(inv.groups.map((g) => g.members)).toEqual([1, 4, 3, 4, 2, 15, 4]);
+    const echoes = (inv.echoDevices as Array<{ type: string; appDevice: boolean }>) ?? [];
+    expect(echoes.filter((d) => d.appDevice).map((d) => d.type)).toEqual(["VOX", "VOX"]);
     sb.expectReadOnly(run);
     sb.expectClean(run);
   });
