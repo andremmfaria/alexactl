@@ -6,7 +6,10 @@ require "download_strategy"
 class GitHubPrivateReleaseAssetDownloadStrategy < CurlDownloadStrategy
   def _fetch(url:, resolved_url:, timeout:)
     token = ENV["HOMEBREW_GITHUB_API_TOKEN"].presence || ENV["GH_TOKEN"].presence
-    raise CurlDownloadStrategyError, "set HOMEBREW_GITHUB_API_TOKEN to a token that can read the repository" if token.nil?
+    if token.nil?
+      raise CurlDownloadStrategyError,
+            "set HOMEBREW_GITHUB_API_TOKEN to a token that can read the repository"
+    end
 
     curl_download resolved_url,
                   "--header", "Authorization: Bearer #{token}",

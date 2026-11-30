@@ -49,13 +49,17 @@ fi
 
 src=Formula/alexactl.rb
 [ "$out" = "$src" ] || cp "$src" "$out"
-URL_BLOCK="$url_block" VERSION="$version" SHA="$sha" python3 - "$out" <<'PY'
+LOCAL="$local" URL_BLOCK="$url_block" VERSION="$version" SHA="$sha" python3 - "$out" <<'PY'
 import os, re, sys
 path = sys.argv[1]
 text = open(path).read()
 text, n = re.subn(r'  url "[^\n]*"(,\n      using: \w+)?', lambda m: os.environ["URL_BLOCK"], text, count=1)
 assert n == 1, "url line not found"
-text, n = re.subn(r'  version "[^"]*"', '  version "%s"' % os.environ["VERSION"], text, count=1)
+if os.environ["LOCAL"] == "1":
+    # The file:// URL ends in alexactl-<version>.tgz, so brew audit --strict flags an explicit version as redundant.
+    text, n = re.subn(r'  version "[^"]*"\n', '', text, count=1)
+else:
+    text, n = re.subn(r'  version "[^"]*"', '  version "%s"' % os.environ["VERSION"], text, count=1)
 assert n == 1, "version line not found"
 text, n = re.subn(r'  sha256 "[0-9a-f]{64}"', '  sha256 "%s"' % os.environ["SHA"], text, count=1)
 assert n == 1, "sha256 line not found"
