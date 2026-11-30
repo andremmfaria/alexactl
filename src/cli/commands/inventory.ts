@@ -1,4 +1,5 @@
 import { findStaleDevices, type StaleFinding } from "../../domain/staleness.js";
+import { attachGroups } from "../../domain/deviceGroups.js";
 import { compileFilter, deviceRecord, groupRecord } from "../../domain/filter.js";
 import type { CommandContext, Renderer, TableColumn } from "../render.js";
 import { deviceTypeLabel, isAlexaAppDevice } from "../../domain/appDevices.js";
@@ -9,11 +10,15 @@ import type { AlexaGateway, Device, Group } from "../../utils/types.js";
 // these two keys.
 type EchoRow = Device & { appDevice: boolean; typeLabel: string | undefined };
 
+// Comma separated group names; an empty list renders as "-" through the table's empty cell rule.
+const groupsCell = (d: Device) => d.groups.join(", ");
+
 const DEVICE_COLUMNS: TableColumn<EchoRow>[] = [
   { header: "id", value: (d) => d.id },
   { header: "name", value: (d) => d.name },
   { header: "type", value: (d) => d.typeLabel },
   { header: "status", value: (d) => d.reachability },
+  { header: "groups", value: groupsCell },
 ];
 
 const SMARTHOME_COLUMNS: TableColumn<Device>[] = [
@@ -23,6 +28,7 @@ const SMARTHOME_COLUMNS: TableColumn<Device>[] = [
   { header: "manufacturer", value: (d) => d.smarthome?.manufacturerName },
   { header: "model", value: (d) => d.smarthome?.modelName },
   { header: "status", value: (d) => d.reachability },
+  { header: "groups", value: groupsCell },
 ];
 
 const GROUP_COLUMNS: TableColumn<{ id: string; name: string | undefined; members: number }>[] = [
@@ -46,18 +52,32 @@ export interface DeviceTables {
   smarthomeDevices: Device[];
 }
 
-// Reads the devices, and the groups only when the filter looks at the `group` field, and applies
-// the filter. Without a filter nothing extra is read.
+// Reads the devices and, in the same step, the groups that fill each device's `groups` list. The
+// groups read is one extra read-only call. It never fails the command: when it fails the devices
+// keep an empty `groups` (shown as "-") and a warning line says so. `groups` is undefined then.
+export async function readDevicesWithGroups(
+  gateway: AlexaGateway,
+  render: Renderer,
+): Promise<{ devices: Device[]; groups: Group[] | undefined }> {
+  const [devices, groups] = await Promise.all([
+    gateway.listDevices(),
+    gateway.listGroups().catch((err: unknown) => {
+      const reason = err instanceof Error ? err.message : String(err);
+      render.line(`warning: groups could not be read (${reason}); the groups column shows -.`);
+      return undefined;
+    }),
+  ]);
+  return { devices: groups ? attachGroups(devices, groups) : devices, groups };
+}
+
+// Reads devices with their groups and applies the filter, if any.
 export async function readFilteredDevices(
   gateway: AlexaGateway,
+  render: Renderer,
   expression: string | undefined,
 ): Promise<{ devices: Device[]; groups: Group[] | undefined }> {
   const filter = expression === undefined ? undefined : compileFilter(expression);
-  const needGroups = filter?.fields.has("group") ?? false;
-  const [devices, groups] = await Promise.all([
-    gateway.listDevices(),
-    needGroups ? gateway.listGroups() : Promise.resolve(undefined),
-  ]);
+  const { devices, groups } = await readDevicesWithGroups(gateway, render);
   return {
     devices: filter
       ? devices.filter((d) => filter.matches(deviceRecord(d, groups ?? [])))
@@ -96,7 +116,8 @@ export async function listInventory(
   filterExpression?: string,
 ) {
   const filter = filterExpression === undefined ? undefined : compileFilter(filterExpression);
-  const [allDevices, allGroups] = await Promise.all([gateway.listDevices(), gateway.listGroups()]);
+  const { devices: allDevices, groups: readGroups } = await readDevicesWithGroups(gateway, render);
+  const allGroups = readGroups ?? [];
   const devices = filter
     ? allDevices.filter((d) => filter.matches(deviceRecord(d, allGroups)))
     : allDevices;

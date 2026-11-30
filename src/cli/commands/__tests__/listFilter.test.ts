@@ -65,11 +65,11 @@ test("devices list applies the filter, with the example expression", async () =>
     "amzn1.alexa.endpoint.1",
     "amzn1.alexa.endpoint.2",
   ]);
-  // No group in the expression: the groups are not read.
-  expect(g.calls.map(([op]) => op)).toEqual(["listDevices"]);
+  // The groups are read once for the groups column, whatever the expression looks at.
+  expect(g.calls.map(([op]) => op).sort()).toEqual(["listDevices", "listGroups"]);
 });
 
-test("devices list reads the groups only for a group filter", async () => {
+test("devices list applies a group filter on the groups it read", async () => {
   const g = gateway();
   const { out, render } = json();
   await devices.listDevices({ gateway: g, render }, "group:office");

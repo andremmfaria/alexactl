@@ -28,8 +28,10 @@ test("listInventory splits echo and smart home devices and counts group members"
   expect(result.groups).toEqual([{ id: "g1", name: "Kitchen", members: 2 }]);
   const text = out.join("");
   expect(text).toContain("Echo devices: 1");
-  expect(text).toMatch(/id\s+name\s+type\s+manufacturer\s+model\s+status/);
-  expect(text).toMatch(/a1\s+Lamp\s+LIGHT\s+-\s+-\s+offline/);
+  expect(text).toMatch(/id\s+name\s+type\s+manufacturer\s+model\s+status\s+groups/);
+  expect(text).toMatch(/S1\s+Echo\s+ECHO\s+online\s+-/);
+  expect(text).toMatch(/a1\s+Lamp\s+LIGHT\s+-\s+-\s+offline\s+Kitchen/);
+  expect(result.smarthomeDevices[0]!.groups).toEqual(["Kitchen"]);
   expect(text).toMatch(/id\s+name\s+members\s+g1\s+Kitchen\s+2/);
 });
 

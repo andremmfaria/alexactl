@@ -7,32 +7,31 @@ import { deviceTypeLabel } from "../../domain/appDevices.js";
 import { UsageError } from "../../utils/errors.js";
 import type { Device } from "../../utils/types.js";
 import { printOutcome, type CommandContext } from "../render.js";
-import { deviceTables, printDeviceTables, readFilteredDevices } from "./inventory.js";
+import {
+  deviceTables,
+  printDeviceTables,
+  readDevicesWithGroups,
+  readFilteredDevices,
+} from "./inventory.js";
 
 // `devices list`: the device tables of the inventory, without groups.
 export async function listDevices(ctx: CommandContext, filterExpression?: string) {
-  const { devices } = await readFilteredDevices(ctx.gateway, filterExpression);
+  const { devices } = await readFilteredDevices(ctx.gateway, ctx.render, filterExpression);
   const result = deviceTables(devices);
   ctx.render.print(result, (data, line) => printDeviceTables(ctx.render, data, line));
   return result;
 }
 
 export interface DeviceDetail {
+  // `device.groups` holds the names of the groups that list the device.
   device: Device;
-  // Groups that list this device's id among their members.
-  groups: Array<{ id: string; name: string | undefined }>;
 }
 
-// Read-only. Prints the whole record of one device, plus the groups it belongs to.
+// Read-only. Prints the whole record of one device, including the groups it belongs to. The
+// groups read never fails the command (see readDevicesWithGroups).
 export async function showDevice({ gateway, render }: CommandContext, idOrName: string) {
-  const [devices, groups] = await Promise.all([gateway.listDevices(), gateway.listGroups()]);
-  const device = resolveDevice(devices, idOrName);
-  const result: DeviceDetail = {
-    device,
-    groups: groups
-      .filter((g) => g.memberIds.includes(device.id))
-      .map((g) => ({ id: g.id, name: g.name })),
-  };
+  const { devices } = await readDevicesWithGroups(gateway, render);
+  const result: DeviceDetail = { device: resolveDevice(devices, idOrName) };
   render.print(result, (data, line) => {
     const field = (label: string, value: unknown) =>
       line(
@@ -61,7 +60,7 @@ export async function showDevice({ gateway, render }: CommandContext, idOrName: 
       field("enablement", d.smarthome.enablement);
       field("amazon registered", d.smarthome.dmsBacked ? "yes" : "no");
     }
-    field("groups", data.groups.map((g) => (g.name ? `${g.name} (${g.id})` : g.id)).join(", "));
+    field("groups", d.groups.join(", "));
   });
   return result;
 }

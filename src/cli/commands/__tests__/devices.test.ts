@@ -34,20 +34,119 @@ test("showDevice prints the Echo record with detail fields and group membership,
     "kitchen echo",
   );
   expect(gateway.calls.map(([op]) => op).sort()).toEqual(["listDevices", "listGroups"]);
-  expect(result.groups).toEqual([{ id: "g1", name: "Kitchen" }]);
+  expect(result.device.groups).toEqual(["Kitchen"]);
   const text = out.join("");
   expect(text).toMatch(/device type code\s+A3S5BH2HU6VAYF/);
   expect(text).toMatch(/software version\s+1234/);
   expect(text).toMatch(/mac address\s+AA:BB:CC:DD:EE:FF/);
   expect(text).toMatch(/capabilities\s+AUDIO_PLAYER, MICROPHONE/);
-  expect(text).toMatch(/groups\s+Kitchen \(g1\)/);
+  expect(text).toMatch(/groups\s+Kitchen\n?$/);
 
   const json: string[] = [];
   await devices.showDevice(
     { gateway, render: createRenderer({ json: true, write: (t) => void json.push(t) }) },
     "S1",
   );
-  expect(JSON.parse(json.join("")).device.echo.deviceType).toBe("A3S5BH2HU6VAYF");
+  const parsed = JSON.parse(json.join(""));
+  expect(parsed.device.echo.deviceType).toBe("A3S5BH2HU6VAYF");
+  expect(parsed.device.groups).toEqual(["Kitchen"]);
+});
+
+test("showDevice joins an Echo to its endpoint and lists several groups as a comma list", async () => {
+  const gateway = createFakeGateway({
+    listDevices: () => [
+      {
+        kind: "echo",
+        id: "S1",
+        name: "Dot",
+        type: "ECHO",
+        reachability: "online",
+        groups: [],
+        echo: { deviceType: "T1", capabilities: [], clusterMembers: [], parentClusters: [] },
+      },
+      {
+        kind: "smarthome",
+        id: "amzn1.alexa.endpoint.9",
+        name: "Dot endpoint",
+        type: "ALEXA_VOICE_ENABLED",
+        reachability: "online",
+        groups: [],
+        smarthome: {
+          endpointId: "amzn1.alexa.endpoint.9",
+          dmsBacked: true,
+          dmsSerialNumber: "S1",
+          dmsDeviceType: "T1",
+        },
+      },
+    ],
+    listGroups: () => [
+      { id: "g1", name: "Office", memberIds: ["amzn1.alexa.endpoint.9"], source: "graphql" },
+      { id: "g2", name: "Bedroom", memberIds: ["amzn1.alexa.endpoint.9"], source: "graphql" },
+    ],
+  });
+  const out: string[] = [];
+  await devices.showDevice(
+    { gateway, render: createRenderer({ json: false, write: (t) => void out.push(t) }) },
+    "S1",
+  );
+  expect(out.join("")).toMatch(/groups\s+Bedroom, Office/);
+});
+
+test("devices list shows a groups column, with - for none, from one extra groups read", async () => {
+  const lampDevice = {
+    kind: "smarthome",
+    id: "amzn1.alexa.endpoint.1",
+    name: "Lamp",
+    type: "LIGHT",
+    reachability: "online",
+    groups: [],
+    smarthome: { endpointId: "amzn1.alexa.endpoint.1", dmsBacked: false },
+  };
+  const bare = { ...lampDevice, id: "amzn1.alexa.endpoint.2", name: "Plug" };
+  const gateway = createFakeGateway({
+    listDevices: () => [lampDevice, bare],
+    listGroups: () => [
+      { id: "g1", name: "Office", memberIds: ["amzn1.alexa.endpoint.1"], source: "graphql" },
+      { id: "g2", name: "Den", memberIds: ["amzn1.alexa.endpoint.1"], source: "graphql" },
+    ],
+  });
+  const out: string[] = [];
+  const result = await devices.listDevices({
+    gateway,
+    render: createRenderer({ json: false, write: (t) => void out.push(t) }),
+  });
+  const text = out.join("");
+  expect(text).toMatch(/status\s+groups/);
+  expect(text).toMatch(/amzn1\.alexa\.endpoint\.1\s+Lamp\s+LIGHT\s+-\s+-\s+online\s+Den, Office/);
+  expect(text).toMatch(/amzn1\.alexa\.endpoint\.2\s+Plug\s+LIGHT\s+-\s+-\s+online\s+-/);
+  expect(result.smarthomeDevices.map((d) => d.groups)).toEqual([["Den", "Office"], []]);
+  expect(gateway.calls.map(([op]) => op).sort()).toEqual(["listDevices", "listGroups"]);
+});
+
+test("a failing groups read only warns: devices still list with - and --json stays clean", async () => {
+  const gateway = createFakeGateway({
+    listDevices: () => [
+      { kind: "echo", id: "S1", name: "Dot", type: "ECHO", reachability: "online", groups: [] },
+    ],
+    listGroups: () => {
+      throw new Error("boom");
+    },
+  });
+  const out: string[] = [];
+  await devices.listDevices({
+    gateway,
+    render: createRenderer({ json: false, write: (t) => void out.push(t) }),
+  });
+  const text = out.join("");
+  expect(text).toMatch(/warning: groups could not be read \(boom\)/);
+  expect(text).toMatch(/S1\s+Dot\s+ECHO\s+online\s+-/);
+
+  const json: string[] = [];
+  await devices.listDevices({
+    gateway,
+    render: createRenderer({ json: true, write: (t) => void json.push(t) }),
+  });
+  expect(JSON.parse(json.join("")).echoDevices[0].groups).toEqual([]);
 });
 
 test("showDevice prints smart home details", async () => {
@@ -178,7 +277,7 @@ test("deleteDevice refuses an Echo record without a type code and an Amazon regi
   expect(gateway.calls.map(([op]) => op)).toEqual(["listDevices", "listDevices"]);
 });
 
-test("listDevices prints the device tables without groups and never lists groups", async () => {
+test("listDevices prints the device tables without a groups table, reading groups for the column", async () => {
   const gateway = createFakeGateway({
     listDevices: () => [echoRecord("S1", "Dot"), lamp("amzn1.alexa.endpoint.a1", "SKILL_a1")],
   });
@@ -190,6 +289,6 @@ test("listDevices prints the device tables without groups and never lists groups
   expect(Object.keys(result)).toEqual(["echoDevices", "smarthomeDevices"]);
   expect(out.join("")).toContain("Echo devices: 1");
   expect(out.join("")).toContain("Smart home devices: 1");
-  expect(out.join("")).not.toContain("Groups");
-  expect(gateway.calls.map(([op]) => op)).toEqual(["listDevices"]);
+  expect(out.join("")).not.toContain("Groups:");
+  expect(gateway.calls.map(([op]) => op).sort()).toEqual(["listDevices", "listGroups"]);
 });
