@@ -1,6 +1,6 @@
 # Todo
 
-State on 2026-11-30: version 0.2.4 is released (tag `0.2.4`; GitHub Release with deb, rpm, Windows and macOS archives and installers, the Homebrew formula and sha256sums.txt, npm package on GitHub Packages; all unsigned). `main` is 7 commits ahead of `origin/main` locally (filter engine, noun-first CLI restructure, `groups` field, todo and docs), not yet pushed. Local gates: 574 unit tests pass and 1 is skipped in 50 suites (`npm run test`), 69 mocked end to end tests pass in 14 suites (`npm run test:e2e`); CI runs both on all six cells (ubuntu, macOS, Windows by Node 22 and 24). The first real login (amazon.co.uk) happened on 2026-11-30 and the read commands were checked live, see the first two items under Done.
+State on 2026-11-30: the current version is 0.2.5, pending release, and it includes the noun-first CLI restructure. Version 0.2.4 is the last released version (tag `0.2.4`; GitHub Release with deb, rpm, Windows and macOS archives and installers, the Homebrew formula and sha256sums.txt, npm package on GitHub Packages; all unsigned). `main` is 7 commits ahead of `origin/main` locally (filter engine, noun-first CLI restructure, `groups` field, todo and docs), not yet pushed. Local gates: 574 unit tests pass and 1 is skipped in 50 suites (`npm run test`), 69 mocked end to end tests pass in 14 suites (`npm run test:e2e`); CI runs both on all six cells (ubuntu, macOS, Windows by Node 22 and 24). The first real login (amazon.co.uk) happened on 2026-11-30 and the read commands were checked live, see the first two items under Done.
 
 ## Done
 
