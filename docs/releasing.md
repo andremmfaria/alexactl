@@ -1,6 +1,6 @@
 # Releasing
 
-alexactl is published as `@andremmfaria/alexactl` to GitHub Packages (`https://npm.pkg.github.com`). Two workflows live in `.github/workflows/`. Neither has been run yet: they were written and syntax checked offline, so the first push to GitHub is also their first test.
+alexactl is published as `@andremmfaria/alexactl` to GitHub Packages (`https://npm.pkg.github.com`). Two workflows live in `.github/workflows/`: `ci.yml` and `release.yml`. Both have run on GitHub, and releases up to `0.2.4` were produced by them. All packages and installers are unsigned. No MSI and no dmg are built, and nothing is notarized.
 
 ## CI (`ci.yml`)
 
@@ -10,11 +10,15 @@ All six cells block: there is no `continue-on-error`, so a red macOS or Windows 
 
 ### Package job
 
-`ci.yml` also has a `Package (<arch>)` job that needs the gates, so it runs on every push and pull request and through `workflow_call`. It runs on `ubuntu-latest` for amd64 and `ubuntu-24.04-arm` for arm64, because the production `node_modules` contain native modules and are installed per architecture. Each leg runs `npm ci`, `npm run build`, `packaging/build.sh <arch>` (nfpm 2.49.0 pinned by sha256 inside the script, config in `packaging/nfpm.yaml`), prints `dpkg-deb --info/--contents` and `rpm -qpi/-qpl/-qpR`, then smoke tests in containers: the deb on `node:22-bookworm` and `node:24-bookworm` (node comes from the image, so `dpkg -i --ignore-depends=nodejs`), and the rpm on `fedora:latest` with `dnf install`, so the `nodejs >= 22.18` dependency is resolved from Fedora's repository. Each smoke test checks `alexactl --version` against package.json and that offline `doctor` exits 1 with only the `session present` line failing. The files go up as the artifacts `packages-amd64` and `packages-arm64`.
+`ci.yml` also has a `Package (<arch>)` job that needs the gates, so it runs on every push and pull request and through `workflow_call`. It runs on `ubuntu-latest` for amd64 and `ubuntu-24.04-arm` for arm64, because the production `node_modules` contain native modules and are installed per architecture. Each leg runs `npm ci`, `npm run build`, `packaging/build.sh <arch>` (nfpm 2.49.0 pinned by sha256 inside the script, config in `packaging/nfpm.yaml`), prints `dpkg-deb --info/--contents` and `rpm -qpi/-qpl/-qpR`, then smoke tests in containers: the deb on `node:22-bookworm` and `node:24-bookworm` (node comes from the image, so `dpkg -i --ignore-depends=nodejs`), and the rpm on `fedora:latest` with `dnf install`, so the `nodejs >= 22.18` dependency is resolved from Fedora's repository. Each smoke test checks `alexactl --version` against package.json and that offline `doctor` exits 1 with only the `session present` line failing. The deb smoke script first runs `apt-get install pass`, because `dpkg -i` does not resolve dependencies. The files go up as the artifacts `packages-amd64` and `packages-arm64`.
+
+### Desktop jobs
+
+Three more jobs run after the gates and block the run like the gate cells. `Bundle (<target>)` builds on a runner of the matching OS and architecture (`darwin-arm64` on `macos-latest`, `darwin-x64` on `macos-15-intel`, `win32-x64` on `windows-latest`, `win32-arm64` on `windows-11-arm`) with `packaging/desktop/bundle.sh`, which bundles the Node version pinned in `packaging/desktop/node.env`. It also builds the Inno Setup installer (`packaging/windows/build-installer.sh`, `win32-x64` only) and the macOS `.pkg` (`packaging/macos/build-pkg.sh`), and uploads the artifact `desktop-<target>`. `Smoke (<target>)` unpacks or installs the result on a clean runner with no Node on PATH (zip, tar.gz, `sudo installer -pkg`, silent Windows install and uninstall) and runs `packaging/desktop/smoke.sh`. `Homebrew formula` (macOS) packs the npm tarball, writes a local tap with `packaging/homebrew/update-formula.sh --local`, runs `brew audit --strict`, `brew install`, `brew test`, and checks the private download strategy against a real asset of release 0.2.1. It uploads the artifact `desktop-npm-tarball`.
 
 ## Release (`release.yml`)
 
-Runs on a push to any branch. It has two jobs.
+Runs on a push to any branch. It has three jobs: `tag`, `ci` (only on `main`) and `publish` (only on `main`).
 
 ### Tag job (every branch)
 
@@ -47,17 +51,22 @@ Runs only when the ref is `refs/heads/main`, after both the tag job (`Tag the pu
 4. `npm publish` with `GITHUB_TOKEN` as `NODE_AUTH_TOKEN`. `prepublishOnly` runs typecheck, lint, test and build first, so a red gate blocks the upload. Permissions are `packages: write` and `contents: write`.
 5. `gh release create <tag> --verify-tag --generate-notes`, unless a release for that tag already exists.
 6. `gh release upload <tag> --clobber` for all assets and `sha256sums.txt`. This runs on every pass, including a re-run where the release already exists, and only when the tag points at the pushed commit, so a push that leaves the version unchanged never modifies an older release (the check is `git rev-list -n1 <tag>` against the run's commit). Releases of older versions are never modified.
-7. `packaging/homebrew/update-formula.sh --tag <tag>` points `Formula/alexactl.rb` at the uploaded npm tarball asset (private download strategy). The formula is attached to the release as `alexactl.rb` (its hash is appended to `sha256sums.txt`) and committed to `main`. If the push to `main` fails (protection, or `main` moved), the job warns and the attached copy is still correct.
+7. Only if step 6 uploaded: `packaging/homebrew/update-formula.sh --tag <tag>` points `Formula/alexactl.rb` at the uploaded npm tarball asset (private download strategy, asset looked up by id through the GitHub API). The formula is attached to the release as `alexactl.rb` (its hash is appended to `sha256sums.txt`) and committed to `main` as `(chore): update the Homebrew formula for <version>`. If the push to `main` fails (protection, or `main` moved), the job warns and the attached copy is still correct.
 
-Not produced: MSI, dmg, code signing or notarization.
+Assets of release `0.2.4`, as listed by `gh release view`: `alexactl_0.2.4_amd64.deb`, `alexactl_0.2.4_arm64.deb`, `alexactl-0.2.4-1.x86_64.rpm`, `alexactl-0.2.4-1.aarch64.rpm`, `alexactl-0.2.4-win32-x64-setup.exe`, `alexactl-0.2.4-win32-x64.zip`, `alexactl-0.2.4-win32-arm64.zip`, `alexactl-0.2.4-darwin-arm64.pkg`, `alexactl-0.2.4-darwin-x64.pkg`, `alexactl-0.2.4-darwin-arm64.tar.gz`, `alexactl-0.2.4-darwin-x64.tar.gz`, `alexactl-0.2.4.tgz` (the npm tarball), `alexactl.rb` and `sha256sums.txt`.
+
+Not produced: MSI, dmg, code signing or notarization. Every package and installer is unsigned, so Windows SmartScreen and macOS Gatekeeper warn on first run.
 
 If `npm view` fails for a reason other than "not found" (for example a network error), the job treats the version as unpublished and `npm publish` then fails loudly with a conflict if it was in fact published. Nothing is overwritten either way, because GitHub Packages does not allow republishing a version.
 
 ## Cutting a release
 
 1. Bump `version` in `package.json` and `VERSION` in `src/utils/types.ts` together, and the root entries of `package-lock.json` (`npm install --package-lock-only` does that).
-2. Commit and merge to `main`.
-3. The release workflow tags `<version>`, runs the CI matrix, publishes, and creates the Release.
+2. Commit and merge to `main`, once the branch matrix is green.
+3. On the push, the release workflow runs in this order: the CI matrix (gates, Package, desktop Bundle and Smoke, Homebrew formula), then the tag job creates the annotated tag `<version>`, then the publish job validates all assets, runs `npm publish`, creates the GitHub Release, uploads the assets and `sha256sums.txt`, and finally attaches the Homebrew formula and commits `Formula/alexactl.rb` to `main`.
+4. Check the result by reading it, not the job status: `gh release view <version> -R andremmfaria/alexactl --json assets --jq '.assets[].name'`, and pull the formula commit the workflow pushed to `main`.
+
+A tag never moves, and a released version cannot be re-released. A push to `main` at a version that already has a tag changes nothing in that release, so a missing or wrong asset needs a version bump and a new release. Moving a published tag and overwriting assets would leave npm out of sync with the release, so do not do that unless you deliberately choose it.
 
 Version bump rule: bump the minor version for a change that adds a runtime dependency, changes a default, or renames something users see, such as doctor check names, and bump `package.json` and `VERSION` in the same commit. Put the bump last on a feature branch, after the docs, so the branch tag matches the final version.
 
@@ -72,7 +81,7 @@ GitHub Packages needs an `.npmrc` line that maps the scope to its registry, and 
 //npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
 ```
 
-Then `npm install -g @andremmfaria/alexactl`.
+Then `npm install -g @andremmfaria/alexactl`. The deb, rpm, Windows, macOS and Homebrew routes are described in [install.md](install.md).
 
 ## Local checks before pushing
 
@@ -82,10 +91,11 @@ node dist/index.js --version
 npm pack --dry-run
 ```
 
-`npm pack --dry-run` lists what the tarball would contain: `dist/`, `README.md`, `docs/*.md` and `package.json`. Tests, fixtures and `src/` are not shipped.
+`npm pack --dry-run` lists what the tarball would contain: `dist/`, `README.md`, `LICENSE`, `docs/*.md` and `package.json` (the `files` list in `package.json`). Tests, fixtures and `src/` are not shipped.
 
 ## Not verified
 
-- No workflow has run on GitHub. Action versions (`actions/checkout@v5`, `actions/setup-node@v5`) are pinned to a major and were not checked against the current releases from here.
+- Action versions (`actions/checkout@v5`, `actions/setup-node@v5`, `actions/download-artifact@v8`, `actions/upload-artifact@v7`) are pinned to a major and were not checked against the current releases from here.
 - The default branch is assumed to be `main`. Publishing is wired to that name.
-- The repository must allow Actions to write contents and packages (Settings, Actions, General, Workflow permissions), and the package must be linkable to the repository, or the first publish can be denied.
+- UNVERIFIED: whether branch protection on `main` would reject the formula commit pushed by the workflow. The workflow only warns in that case, and the formula attached to the release stays correct.
+- Windows and macOS installers are exercised only by the CI smoke jobs, not on real user machines (manual checks in [todo.md](todo.md)).

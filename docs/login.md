@@ -46,7 +46,7 @@ alexactl login
 (umask 077; alexactl session export --yes > session.json)
 ```
 
-`session export` prints nothing without `--yes`. With `--yes` it prints the stored session as one line of JSON on stdout and a warning on stderr. It refuses to print a session that the importer would refuse. Move the file to the other machine over a channel you trust (for example `scp`), then import it there with one of these:
+`session export` does not print the session without `--yes`; it only prints a dry run notice. With `--yes` it prints the stored session as one line of JSON on stdout and a warning on stderr. It refuses to print a session that the importer would refuse. Move the file to the other machine over a channel you trust (for example `scp`), then import it there with one of these:
 
 ```
 alexactl login --session-file session.json
@@ -108,7 +108,7 @@ Log in once and reuse the session. Each fresh login can register another device 
 alexactl login check
 ```
 
-This reports whether a session is stored and when it was captured. It never prints the session's contents. With no session it exits 1 and prints `Run "alexactl login"`. Session age alone does not mean the session has expired.
+This reports whether a session is stored and when it was captured. It never prints the session's contents. With no session it prints `No session found. Run "alexactl login".` and exits 1 (in `--json` mode it prints `{"present": false}` and the exit code stays 0). Session age alone does not mean the session has expired.
 
 ## CAPTCHA
 
