@@ -44,7 +44,6 @@ export async function showDevice({ gateway, render }: CommandContext, idOrName: 
     field("name", d.name);
     field("type", deviceTypeLabel(d));
     field("status", d.reachability);
-    field("room", d.room);
     if (d.echo) {
       field("serial", d.id);
       field("device type code", d.echo.deviceType);

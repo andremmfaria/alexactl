@@ -131,14 +131,14 @@ test("an invalid config is reported without crashing", async () => {
 test("online probes read inventory, groups and routines only", async () => {
   const gateway = createFakeGateway({
     listDevices: () => [
-      { kind: "echo", id: "S1", name: "E", type: "ECHO", reachability: "online", room: null },
+      { kind: "echo", id: "S1", name: "E", type: "ECHO", reachability: "online", groups: [] },
       {
         kind: "smarthome",
         id: "e1",
         name: "L",
         type: "LIGHT",
         reachability: "unknown",
-        room: null,
+        groups: [],
       },
     ],
     listGroups: () => [{ id: "g", name: "G", memberIds: [], source: "graphql" }],

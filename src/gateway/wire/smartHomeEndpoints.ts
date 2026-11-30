@@ -12,7 +12,7 @@ import { Reachability, type Device } from "../../utils/types.js";
 // flat, `manufacturer`, `model` and `serialNumber` are `{ value: { text } }` objects (not plain
 // strings; `model` can be null), and reachability lives in
 // legacyAppliance.applianceNetworkState.reachability (only "REACHABLE" was seen). The query has
-// no room or location field, so room stays unknown. See __fixtures__/endpoints.ts.
+// no room or location field; group membership comes from the groups list. See __fixtures__/endpoints.ts.
 //
 // Tolerant on purpose: unknown keys pass, only `id` is required, so benign additions are fine and
 // structural drift becomes a ResponseShapeError at this boundary.
@@ -20,6 +20,13 @@ const nullishString = z.string().nullish();
 const textValue = z
   .looseObject({ value: z.looseObject({ text: nullishString }).nullish() })
   .nullish();
+
+// The Echo identity of a dms backed endpoint. Read leniently: a malformed value only loses the
+// join key, it never fails the inventory.
+const dmsIdentifierSchema = z.looseObject({
+  deviceType: textValue,
+  deviceSerialNumber: textValue,
+});
 
 export const endpointItemSchema = z.looseObject({
   id: z.string().min(1),
@@ -65,6 +72,7 @@ function reachabilityOf(item: EndpointItem): Reachability {
 export function mapEndpoint(item: EndpointItem): Device {
   const appliance = item.legacyAppliance;
   const types = appliance?.applianceTypes;
+  const dms = dmsIdentifierSchema.safeParse(item.legacyIdentifiers?.dmsIdentifier).data;
   return {
     kind: "smarthome",
     id: item.id,
@@ -75,7 +83,7 @@ export function mapEndpoint(item: EndpointItem): Device {
       orUndefined(appliance?.friendlyDescription) ??
       "unknown",
     reachability: reachabilityOf(item),
-    room: null,
+    groups: [],
     smarthome: {
       endpointId: item.id,
       applianceId: orUndefined(appliance?.applianceId),
@@ -87,6 +95,8 @@ export function mapEndpoint(item: EndpointItem): Device {
       dmsBacked:
         item.legacyIdentifiers?.dmsIdentifier !== undefined &&
         item.legacyIdentifiers.dmsIdentifier !== null,
+      dmsSerialNumber: dms?.deviceSerialNumber?.value?.text || undefined,
+      dmsDeviceType: dms?.deviceType?.value?.text || undefined,
     },
   };
 }

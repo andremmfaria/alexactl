@@ -10,7 +10,7 @@ test("showDevice prints the Echo record with detail fields and group membership,
     name: "Kitchen Echo",
     type: "ECHO",
     reachability: "online",
-    room: null,
+    groups: [],
     echo: {
       softwareVersion: "1234",
       macAddress: "AA:BB:CC:DD:EE:FF",
@@ -59,7 +59,7 @@ test("showDevice prints smart home details", async () => {
         name: "Lamp",
         type: "LIGHT",
         reachability: "online",
-        room: null,
+        groups: [],
         smarthome: {
           endpointId: "amzn1.alexa.endpoint.1",
           applianceId: "SKILL_a",
@@ -88,7 +88,7 @@ const lamp = (id: string, applianceId: string) => ({
   name: "Lamp",
   type: "LIGHT",
   reachability: "unknown",
-  room: null,
+  groups: [],
   smarthome: { endpointId: id, applianceId, dmsBacked: false },
 });
 
@@ -124,7 +124,7 @@ const echoRecord = (id: string, name: string, deviceType = "A3S5BH2HU6VAYF") => 
   name,
   type: "ECHO",
   reachability: "online",
-  room: null,
+  groups: [],
   echo: {
     softwareVersion: undefined,
     macAddress: undefined,

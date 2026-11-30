@@ -99,7 +99,7 @@ test("groups create splits comma-separated endpoint ids", async () => {
       name: id,
       type: "x",
       reachability: "unknown",
-      room: null,
+      groups: [],
     })) as never;
   await h.program.parseAsync(["node", "alexactl", "groups", "create", "Office", `${a},${b}`]);
   expect(h.gateway.calls.at(-1)).toEqual(["createGroup", ["Office", [a, b]]]);
@@ -271,7 +271,7 @@ test("devices <id|name> is shorthand for devices show and reads only", async () 
   const h = await harness();
   h.gateway.listDevices = async () =>
     [
-      { kind: "echo", id: "S1", name: "Dot", type: "ECHO", reachability: "online", room: null },
+      { kind: "echo", id: "S1", name: "Dot", type: "ECHO", reachability: "online", groups: [] },
     ] as never;
   await h.program.parseAsync(["node", "alexactl", "--json", "devices", "dot"]);
   expect(JSON.parse(h.out.join("")).device.id).toBe("S1");

@@ -6,13 +6,12 @@ const optional = <T extends z.ZodType>(schema: T) => schema.nullish().catch(unde
 
 // Wire schema for alexa-remote2 getDevices: { devices: [...] }. Confirmed against one real account
 // (17 devices): serialNumber, accountName, deviceFamily and a boolean online are present on every
-// device; deviceLocationName was absent on all of them, so room is null for every Echo there.
+// device. getDevices carries no room or group information.
 export const echoDeviceSchema = z.looseObject({
   serialNumber: z.string().min(1),
   accountName: z.string().nullish(),
   deviceFamily: z.unknown(),
   online: z.boolean().nullish(),
-  deviceLocationName: z.string().nullish(),
   // Detail fields for `devices show`. Each one falls back to undefined on a wrong type, so an
   // unexpected value in one of them can never fail the whole inventory.
   softwareVersion: optional(z.string()),
@@ -41,7 +40,7 @@ export function parseEchoDevices(raw: unknown, endpoint: string): Device[] {
         : d.online === false
           ? Reachability.Offline
           : Reachability.Unknown,
-    room: d.deviceLocationName || null,
+    groups: [],
     echo: {
       softwareVersion: d.softwareVersion || undefined,
       macAddress: d.macAddress || undefined,

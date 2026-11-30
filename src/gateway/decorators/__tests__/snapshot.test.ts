@@ -17,7 +17,7 @@ const lamp: Device = {
   name: "Lamp",
   type: "LIGHT",
   reachability: "unknown",
-  room: null,
+  groups: [],
   smarthome: {
     endpointId: "amzn1.alexa.endpoint.1",
     applianceId: "SKILL_x",
@@ -191,7 +191,7 @@ const dot: Device = {
   name: "Old Dot",
   type: "ECHO",
   reachability: "offline",
-  room: null,
+  groups: [],
   echo: {
     softwareVersion: undefined,
     macAddress: undefined,

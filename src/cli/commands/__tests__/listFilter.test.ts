@@ -13,7 +13,7 @@ const echo = (id: string, name: string, type: string) => ({
   name,
   type,
   reachability: "online",
-  room: null,
+  groups: [],
 });
 const lamp = (n: number, name: string, type: string) => ({
   kind: "smarthome",
@@ -21,7 +21,7 @@ const lamp = (n: number, name: string, type: string) => ({
   name,
   type,
   reachability: "offline",
-  room: null,
+  groups: [],
   smarthome: {
     endpointId: `amzn1.alexa.endpoint.${n}`,
     applianceId: `SKILL_${n}`,

@@ -7,14 +7,14 @@ test("listInventory splits echo and smart home devices and counts group members"
   const out: string[] = [];
   const gateway = createFakeGateway({
     listDevices: () => [
-      { kind: "echo", id: "S1", name: "Echo", type: "ECHO", reachability: "online", room: null },
+      { kind: "echo", id: "S1", name: "Echo", type: "ECHO", reachability: "online", groups: [] },
       {
         kind: "smarthome",
         id: "a1",
         name: "Lamp",
         type: "LIGHT",
         reachability: "offline",
-        room: "Hall",
+        groups: [],
       },
     ],
     listGroups: () => [{ id: "g1", name: "Kitchen", memberIds: ["a1", "a2"], source: "graphql" }],
@@ -28,8 +28,8 @@ test("listInventory splits echo and smart home devices and counts group members"
   expect(result.groups).toEqual([{ id: "g1", name: "Kitchen", members: 2 }]);
   const text = out.join("");
   expect(text).toContain("Echo devices: 1");
-  expect(text).toMatch(/id\s+name\s+type\s+manufacturer\s+model\s+status\s+room/);
-  expect(text).toMatch(/a1\s+Lamp\s+LIGHT\s+-\s+-\s+offline\s+Hall/);
+  expect(text).toMatch(/id\s+name\s+type\s+manufacturer\s+model\s+status/);
+  expect(text).toMatch(/a1\s+Lamp\s+LIGHT\s+-\s+-\s+offline/);
   expect(text).toMatch(/id\s+name\s+members\s+g1\s+Kitchen\s+2/);
 });
 
@@ -40,7 +40,7 @@ test("listInventory labels Alexa app devices in the table and flags them in JSON
     name,
     type,
     reachability: "online" as const,
-    room: null,
+    groups: [],
   });
   const gateway = createFakeGateway({
     listDevices: () => [echo("S1", "ECHO", "Kitchen"), echo("S2", "VOX", "This Device")],
@@ -67,7 +67,7 @@ test("staleReport only reads, prints a heuristic report, and supports JSON", asy
     name: "Lamp",
     type: "LIGHT",
     reachability: "offline",
-    room: null,
+    groups: [],
     smarthome: { endpointId: id, enablement: "ENABLED", dmsBacked: false, manufacturerName: "A" },
   });
   const gateway = createFakeGateway({ listDevices: () => [dup("a"), dup("b")] });

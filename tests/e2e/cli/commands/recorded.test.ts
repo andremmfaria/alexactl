@@ -13,7 +13,7 @@ test("inventory --json on the recorded account: 17 echo, 11 sampled smart home e
     expect(run.code).toBe(0);
     const inv = parseJson<{
       echoDevices: unknown[];
-      smarthomeDevices: Array<{ reachability: string; room: unknown }>;
+      smarthomeDevices: Array<{ reachability: string; groups: string[] }>;
       groups: Array<{ members: number }>;
     }>(run.stdout);
     expect(inv.echoDevices).toHaveLength(17);

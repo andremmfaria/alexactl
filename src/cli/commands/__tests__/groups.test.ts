@@ -13,7 +13,7 @@ const device = (id: string) => ({
   name: id,
   type: "LIGHT",
   reachability: "unknown",
-  room: null,
+  groups: [],
 });
 const office = { id: "g1", name: "Office", memberIds: [E(1), ECHO], source: "graphql" };
 

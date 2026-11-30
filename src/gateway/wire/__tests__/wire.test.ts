@@ -20,7 +20,7 @@ test("scenario endpoints map to smart home devices keyed by endpoint id", () => 
     name: "Desk Lamp",
     type: "LIGHT",
     reachability: "online",
-    room: null,
+    groups: [],
     smarthome: {
       endpointId: "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000001",
       applianceId: "SKILL_applianceId-scenario-1",
@@ -38,7 +38,11 @@ test("recorded real endpoints (one account's sample) all parse and map", () => {
   expect(devices).toHaveLength(11);
   expect(new Set(devices.map((d) => d.id)).size).toBe(11);
   expect(devices.every((d) => d.kind === "smarthome" && d.reachability === "online")).toBe(true);
-  expect(devices.every((d) => d.room === null)).toBe(true);
+  expect(devices.every((d) => d.groups.length === 0)).toBe(true);
+  // The two dms backed endpoints carry the Echo identity used to join Echo devices to endpoints.
+  expect(
+    devices.filter((d) => d.smarthome?.dmsSerialNumber && d.smarthome.dmsDeviceType),
+  ).toHaveLength(2);
   expect(devices.map((d) => d.type)).toEqual(
     expect.arrayContaining(["LIGHT", "THERMOSTAT", "SPEAKER", "CAMERA", "ALEXA_VOICE_ENABLED"]),
   );
@@ -109,10 +113,10 @@ test("a nested (legacy getSmarthomeDevices) object is a ResponseShapeError, not 
 
 test("echo devices map reachability tri-state from the optional online flag", () => {
   const devices = parseEchoDevices(echoDevicesFixture, "getDevices");
-  expect(devices.map((d) => [d.id, d.reachability, d.room])).toEqual([
-    ["G000FAKE1", "online", "Kitchen"],
-    ["G000FAKE2", "offline", null],
-    ["G000FAKE3", "unknown", null],
+  expect(devices.map((d) => [d.id, d.reachability, d.groups])).toEqual([
+    ["G000FAKE1", "online", []],
+    ["G000FAKE2", "offline", []],
+    ["G000FAKE3", "unknown", []],
   ]);
   expect(() => parseEchoDevices({ devices: "nope" }, "getDevices")).toThrow(ResponseShapeError);
 });
@@ -182,10 +186,10 @@ test("recorded routines: all 12 convert to the portable shape", () => {
   expect(results.map((r) => (r.ok ? "ok" : r.reason))).toEqual(Array(12).fill("ok"));
 });
 
-test("recorded echo devices: all 17 parse, none carries a room, online flag maps to reachability", () => {
+test("recorded echo devices: all 17 parse, groups start empty, online flag maps to reachability", () => {
   const devices = parseEchoDevices(readFixture("recorded/devices.json"), "getDevices");
   expect(devices).toHaveLength(17);
-  expect(devices.every((d) => d.room === null)).toBe(true);
+  expect(devices.every((d) => d.groups.length === 0)).toBe(true);
   expect(devices.filter((d) => d.reachability === "online")).toHaveLength(9);
   expect(devices.filter((d) => d.reachability === "offline")).toHaveLength(8);
 });

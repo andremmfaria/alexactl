@@ -143,6 +143,10 @@ export interface SmartHomeDetails {
   modelName: string | undefined;
   // True when Amazon registered the endpoint itself (Echo class); never a delete target.
   dmsBacked: boolean;
+  // The Echo identity of a dms backed endpoint (legacyIdentifiers.dmsIdentifier). It is the join
+  // key from an Echo device (serial, device type) to its endpoint id for group membership.
+  dmsSerialNumber?: string | undefined;
+  dmsDeviceType?: string | undefined;
 }
 
 // Extra getDevices fields kept for `devices show`. Every field is optional because Amazon sends
@@ -165,7 +169,9 @@ export interface Device {
   name: string | undefined;
   type: unknown;
   reachability: Reachability;
-  room: string | null | undefined;
+  // Names of the groups that list this device. Wire adapters leave it empty; the domain layer
+  // fills it from the groups list (src/domain/deviceGroups.ts).
+  groups: string[];
   smarthome?: SmartHomeDetails | undefined;
   echo?: EchoDetails | undefined;
 }

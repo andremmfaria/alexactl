@@ -8,7 +8,7 @@ const device = (kind: Device["kind"], type: unknown, name?: string): Device => (
   name,
   type,
   reachability: "online",
-  room: null,
+  groups: [],
 });
 
 test("VOX family and the This Device name are Alexa app entries", () => {

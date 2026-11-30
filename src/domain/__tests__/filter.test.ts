@@ -16,7 +16,7 @@ const echo = (id: string, name: string, type: string): Device => ({
   name,
   type,
   reachability: "online",
-  room: null,
+  groups: [],
 });
 const smart = (id: string, name: string, type: string, manufacturer: string): Device => ({
   kind: "smarthome",
@@ -24,7 +24,7 @@ const smart = (id: string, name: string, type: string, manufacturer: string): De
   name,
   type,
   reachability: "offline",
-  room: "Hall",
+  groups: [],
   smarthome: {
     endpointId: id,
     applianceId: `SKILL_${name}`,
@@ -59,7 +59,6 @@ test("field:value is a case-insensitive substring on that field only", () => {
   expect(ids("status:off")).toEqual(["amzn1.alexa.endpoint.1", "amzn1.alexa.endpoint.2"]);
   expect(ids("manufacturer:glob")).toEqual(["amzn1.alexa.endpoint.2"]);
   expect(ids("model:m-1")).toEqual(["amzn1.alexa.endpoint.1", "amzn1.alexa.endpoint.2"]);
-  expect(ids("room:hall")).toEqual(["amzn1.alexa.endpoint.1", "amzn1.alexa.endpoint.2"]);
 });
 
 test("field:{regex} is a case-insensitive regex, with optional quotes inside the braces", () => {
@@ -75,7 +74,7 @@ test("a bare term is a substring, or a regex when it has metacharacters", () => 
   expect(ids("m-100")).toEqual(["amzn1.alexa.endpoint.1", "amzn1.alexa.endpoint.2"]);
   expect(ids("^G000")).toEqual(["G000A", "G000B"]);
   expect(ids("{^kitchen}")).toEqual(["G000A"]);
-  // The room is not a bare field.
+  // Bare terms look at id, name, type, manufacturer and model only.
   expect(ids("hall")).toEqual(["amzn1.alexa.endpoint.2"]);
   expect(ids("status")).toEqual([]);
 });
@@ -122,7 +121,6 @@ test("group and routine records", () => {
   const routine = routineRecord({ id: "r1", name: null, status: "ENABLED" });
   expect(compileFilter("status:enabled&r1").matches(routine)).toBe(true);
   expect(compileFilter("name:x").matches(routine)).toBe(false);
-  expect(compileFilter("room:x").matches(routine)).toBe(false);
 });
 
 test("without an expression the list is returned unchanged", () => {

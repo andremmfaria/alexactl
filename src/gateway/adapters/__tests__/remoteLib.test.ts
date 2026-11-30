@@ -71,7 +71,7 @@ test("listDevices maps echo devices and V2 smart home endpoints to the domain sh
     name: "Echo 1",
     type: "ECHO",
     reachability: "online",
-    room: null,
+    groups: [],
   });
   expect(devices.filter((d) => d.kind === "smarthome")).toHaveLength(3);
 });

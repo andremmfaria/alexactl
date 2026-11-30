@@ -14,7 +14,7 @@ const smart = (id: string, applianceId: string, dmsBacked = false): Device => ({
   name: "Lamp",
   type: "LIGHT",
   reachability: "unknown",
-  room: null,
+  groups: [],
   smarthome: {
     endpointId: id,
     applianceId,
@@ -31,7 +31,7 @@ const echo: Device = {
   name: "Echo",
   type: "ECHO",
   reachability: "online",
-  room: null,
+  groups: [],
 };
 const lamp = smart("amzn1.alexa.endpoint.1", "SKILL_x#lamp");
 const devices = [echo, lamp, smart("amzn1.alexa.endpoint.2", "AAA_y", true)];

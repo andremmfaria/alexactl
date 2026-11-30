@@ -22,7 +22,7 @@ function dev(
     name,
     type: "LIGHT",
     reachability: extra.reachability ?? "unknown",
-    room: null,
+    groups: [],
     smarthome: {
       endpointId: id,
       applianceId: extra.applianceId,

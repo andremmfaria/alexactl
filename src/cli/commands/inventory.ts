@@ -14,7 +14,6 @@ const DEVICE_COLUMNS: TableColumn<EchoRow>[] = [
   { header: "name", value: (d) => d.name },
   { header: "type", value: (d) => d.typeLabel },
   { header: "status", value: (d) => d.reachability },
-  { header: "room", value: (d) => d.room },
 ];
 
 const SMARTHOME_COLUMNS: TableColumn<Device>[] = [
@@ -24,7 +23,6 @@ const SMARTHOME_COLUMNS: TableColumn<Device>[] = [
   { header: "manufacturer", value: (d) => d.smarthome?.manufacturerName },
   { header: "model", value: (d) => d.smarthome?.modelName },
   { header: "status", value: (d) => d.reachability },
-  { header: "room", value: (d) => d.room },
 ];
 
 const GROUP_COLUMNS: TableColumn<{ id: string; name: string | undefined; members: number }>[] = [
