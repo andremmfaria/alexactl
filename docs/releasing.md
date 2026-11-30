@@ -39,13 +39,17 @@ The job needs `contents: write`. Tags pushed with the built-in `GITHUB_TOKEN` do
 
 ### Publish job (`main` only)
 
-Runs only when the ref is `refs/heads/main`, after both the tag job (`Tag the pushed commit`) and a `CI` job. The `CI` job calls `ci.yml` through `workflow_call`, so the full matrix runs again on `main` and a version is never published while the ubuntu gates are red. The cost is that CI runs twice on a push to `main`. The macOS and Windows cells do not hold it back while they are `continue-on-error`. Branches other than `main` publish nothing, create no GitHub Release and skip the `CI` job. Steps:
+Runs only when the ref is `refs/heads/main`, after both the tag job (`Tag the pushed commit`) and a `CI` job. The `CI` job calls `ci.yml` through `workflow_call`, so the full matrix runs again on `main` and a version is never published while the ubuntu gates are red. The cost is that CI runs twice on a push to `main`. All six gate cells and the desktop and Homebrew jobs block it. Branches other than `main` publish nothing, create no GitHub Release and skip the `CI` job. Steps:
 
 1. `npm ci` on Node 24 with the registry and scope set by `actions/setup-node`.
-2. `npm view @andremmfaria/alexactl@<version>`. If the version is already published, the publish step is skipped.
-3. `npm publish` with `GITHUB_TOKEN` as `NODE_AUTH_TOKEN`. `prepublishOnly` runs typecheck, lint, test and build first, so a red gate blocks the upload. Permissions are `packages: write` and `contents: write`.
-4. `gh release create <tag> --verify-tag --generate-notes`, unless a release for that tag already exists.
-5. Download the `packages-*` artifacts of the `CI` job (same run), check there are two `.deb` and two `.rpm` for the version, write `sha256sums.txt` and run `gh release upload <tag> --clobber` for them. This step runs on every pass, including a re-run where the release already exists, and only when the tag points at the pushed commit, so a push that leaves the version unchanged never modifies an older release (the check is `git rev-list -n1 <tag>` against the run's commit). Releases of older versions are never modified.
+2. Download the `packages-*` (deb, rpm) and `desktop-*` (archives, `.pkg`, setup `.exe`, npm tarball) artifacts of the `CI` job (same run) and run `packaging/desktop/release-assets.sh` on them. It fails the job unless two `.deb`, two `.rpm`, two macOS archives and `.pkg` files, the Windows x64 zip and setup exe, the Windows arm64 zip and the npm tarball exist for the version, and it writes `sha256sums.txt`. This happens before anything is published.
+3. `npm view @andremmfaria/alexactl@<version>`. If the version is already published, the publish step is skipped.
+4. `npm publish` with `GITHUB_TOKEN` as `NODE_AUTH_TOKEN`. `prepublishOnly` runs typecheck, lint, test and build first, so a red gate blocks the upload. Permissions are `packages: write` and `contents: write`.
+5. `gh release create <tag> --verify-tag --generate-notes`, unless a release for that tag already exists.
+6. `gh release upload <tag> --clobber` for all assets and `sha256sums.txt`. This runs on every pass, including a re-run where the release already exists, and only when the tag points at the pushed commit, so a push that leaves the version unchanged never modifies an older release (the check is `git rev-list -n1 <tag>` against the run's commit). Releases of older versions are never modified.
+7. `packaging/homebrew/update-formula.sh --tag <tag>` points `Formula/alexactl.rb` at the uploaded npm tarball asset (private download strategy). The formula is attached to the release as `alexactl.rb` (its hash is appended to `sha256sums.txt`) and committed to `main`. If the push to `main` fails (protection, or `main` moved), the job warns and the attached copy is still correct.
+
+Not produced: MSI, dmg, code signing or notarization.
 
 If `npm view` fails for a reason other than "not found" (for example a network error), the job treats the version as unpublished and `npm publish` then fails loudly with a conflict if it was in fact published. Nothing is overwritten either way, because GitHub Packages does not allow republishing a version.
 

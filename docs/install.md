@@ -43,15 +43,15 @@ None of this has been run on a real Windows machine yet (manual checks M1, M13 a
 
 ## Install from a .deb or .rpm
 
-Each GitHub Release (for example `0.2.3`) carries `alexactl_<version>_<arch>.deb` and `alexactl-<version>-1.<arch>.rpm` for amd64 (`x86_64`) and arm64 (`aarch64`), plus `sha256sums.txt`. The packages are unsigned and there is no apt or yum repository yet, so you download and install the file by hand. The repository is private, so download with an authenticated GitHub CLI (`gh auth login`) or with a token that can read the repository:
+Each GitHub Release (for example `0.2.4`) carries `alexactl_<version>_<arch>.deb` and `alexactl-<version>-1.<arch>.rpm` for amd64 (`x86_64`) and arm64 (`aarch64`), plus `sha256sums.txt`. The packages are unsigned and there is no apt or yum repository yet, so you download and install the file by hand. The repository is private, so download with an authenticated GitHub CLI (`gh auth login`) or with a token that can read the repository:
 
 ```
-gh release download 0.2.3 -R andremmfaria/alexactl -p 'alexactl_*_amd64.deb' -p sha256sums.txt
+gh release download 0.2.4 -R andremmfaria/alexactl -p 'alexactl_*_amd64.deb' -p sha256sums.txt
 sha256sum --ignore-missing -c sha256sums.txt
-sudo dpkg -i alexactl_0.2.3_amd64.deb
+sudo dpkg -i alexactl_0.2.4_amd64.deb
 ```
 
-For Fedora, RHEL and derivatives use the rpm and install it with the package manager so that dependencies resolve: `sudo dnf install ./alexactl-0.2.3-1.x86_64.rpm` (or `sudo rpm -i` if Node is already present). On Debian and Ubuntu `sudo apt install ./alexactl_0.2.3_amd64.deb` also resolves dependencies, where `dpkg -i` only reports a missing one. Without the GitHub CLI, call the API with a token: `curl -L -H "Authorization: Bearer $TOKEN" -H "Accept: application/octet-stream" https://api.github.com/repos/andremmfaria/alexactl/releases/assets/<asset id>` (list ids with `gh release view <tag> --json assets`).
+For Fedora, RHEL and derivatives use the rpm and install it with the package manager so that dependencies resolve: `sudo dnf install ./alexactl-0.2.4-1.x86_64.rpm` (or `sudo rpm -i` if Node is already present). On Debian and Ubuntu `sudo apt install ./alexactl_0.2.4_amd64.deb` also resolves dependencies, where `dpkg -i` only reports a missing one. Without the GitHub CLI, call the API with a token: `curl -L -H "Authorization: Bearer $TOKEN" -H "Accept: application/octet-stream" https://api.github.com/repos/andremmfaria/alexactl/releases/assets/<asset id>` (list ids with `gh release view <tag> --json assets`).
 
 The packages depend on `nodejs (>= 22.18)` and `pass`, and recommend `gnupg`. The rpm also depends on `util-linux`, because Fedora's `pass` script needs `getopt` and hangs without it on minimal installs. The distribution's own nodejs is often older than that. Debian 12 ships Node 18 and Ubuntu 22.04 ships Node 12, so the dependency cannot be satisfied from their repositories. On those, install Node 22 or newer from NodeSource or with nvm first. A Node from nvm or a tarball is not known to dpkg, so install with `sudo dpkg -i --ignore-depends=nodejs <file>` (deb) or `sudo rpm -i --nodeps <file>` (rpm), and make sure `node` is on the PATH that runs `/usr/bin/alexactl`. Fedora's `nodejs` package is new enough, which is how CI tests the rpm.
 
@@ -69,6 +69,13 @@ Files installed:
 > The system file is the lowest layer: defaults, then `/etc/alexactl/config.json`, then `~/.config/alexactl/config.json`, then `ALEXACTL_*` variables, then flags. To switch to the encrypted file store for one user, put `{"secretBackend": "file"}` (or `"auto"`) in `~/.config/alexactl/config.json`, or set `ALEXACTL_SECRET_BACKEND=file`; for the whole machine, edit the system file. See "Where the session is stored" for the key sources the file store needs. `alexactl doctor` shows which config files were loaded (the `config files` line) and the backend in use. The `ALEXACTL_SYSTEM_CONFIG` variable points at a different system file.
 
 Upgrade by installing the newer file the same way. Uninstall with `sudo apt remove alexactl` or `sudo dpkg -r alexactl` (deb) and `sudo dnf remove alexactl` or `sudo rpm -e alexactl` (rpm). Your config directory, `session.enc` and keyring entry are left alone, see Uninstall below.
+
+
+## Install on Windows and macOS from a release
+
+Each release also carries unsigned desktop builds that bundle the Node runtime, so no Node install is needed: `alexactl-<version>-win32-x64-setup.exe` (Inno Setup installer, per-user, adds `bin` to your user PATH), `alexactl-<version>-win32-x64.zip` and `alexactl-<version>-win32-arm64.zip`, `alexactl-<version>-darwin-arm64.pkg` and `alexactl-<version>-darwin-x64.pkg` (install to `/usr/local/lib/alexactl` with a link at `/usr/local/bin/alexactl`), and `alexactl-<version>-darwin-<arch>.tar.gz`. There is no MSI or dmg. Because the builds are unsigned, Windows SmartScreen and macOS Gatekeeper warn on first run. Download from the private repository with `gh release download <tag> -R andremmfaria/alexactl -p '<asset>' -p sha256sums.txt` and check with `sha256sum --ignore-missing -c sha256sums.txt` (`shasum -a 256 -c` on macOS).
+
+Homebrew: the release also carries the formula as `alexactl.rb` (the same file is committed as `Formula/alexactl.rb`). Tap the repository by URL and export a token that can read it, because the formula downloads the npm tarball through the GitHub API: `export HOMEBREW_GITHUB_API_TOKEN=$(gh auth token)`, `brew tap andremmfaria/alexactl https://github.com/andremmfaria/alexactl`, `brew install andremmfaria/alexactl/alexactl`. The formula in `main` is updated by the release workflow after the assets are uploaded, so it points at the newest release.
 
 ## Install from source
 
