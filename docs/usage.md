@@ -33,7 +33,7 @@ alexactl login --session-stdin < session.json
 shred -u session.json
 ```
 
-The input is the full JSON written by `session export`: `localCookie`, `refreshToken`, `loginCookie` and `macDms` must all be present, or nothing is stored. A bare cookie string or refresh token cannot work, because alexa-remote2 needs `macDms`, which only the proxy login produces. `--session-file` refuses a file that group or others can read on Linux and macOS. The session is a credential: never pass it as an argument, and delete the file after importing.
+The input is the full JSON written by `session export`: `localCookie`, `refreshToken`, `loginCookie` and `macDms` must all be present, or nothing is stored. A bare cookie string or refresh token cannot work, because alexa-remote2 needs `macDms`, which only the proxy login produces. `--session-file` refuses a file that group or others can read on Linux and macOS. If the session records a region that differs from the active one, nothing is stored and the error says to rerun with `--region <that region>`. The session is a credential: never pass it as an argument, and delete the file after importing.
 
 ### Session commands
 
@@ -43,7 +43,7 @@ These work on the session store and key files only. They never call Amazon and n
 |---|---|
 | `session migrate [--overwrite] [--remove-source --confirm <entry>] [--yes]` | Copies the session from the legacy `pass` entry to the encrypted file store. A dry run without `--yes` prints the plan and creates no key and no file. With `--yes` it creates or reads the key first, writes `session.enc`, reads it back and compares it, and leaves the `pass` entry alone. It refuses to replace an existing `session.enc` without `--overwrite`. `--remove-source` then runs `pass rm -f` on the old entry, and is refused unless `--confirm` repeats the exact entry name, even with `--yes`. One way only. On Windows it fails with `There is no pass session to migrate on Windows.` |
 | `session export [--yes]` | Prints the stored session as one line of JSON on stdout, for `login --session-file` or `--session-stdin` on another machine. A dry run without `--yes` prints nothing but a description. With `--yes` the session goes to stdout and a credential warning to stderr, so redirect stdout into a private file (`umask 077`). Refuses a session that is missing `localCookie`, `refreshToken`, `loginCookie` or `macDms`, and exits 2 when no session is stored. Never calls Amazon. |
-| `session keygen --out <file>` | Writes 32 random bytes as base64 to a new file (mode 0600 on Linux and macOS) for `ALEXACTL_SESSION_KEY_FILE`. `--out` is required. Refuses to overwrite. Prints the path and the variable to set, never the key. |
+| `session keygen --out <file>` | Writes 32 random bytes as base64 to a new file (mode 0600 on Linux and macOS) for `ALEXACTL_SESSION_KEY_FILE`. `--out` is required. Refuses to overwrite. Prints the path and the variable to set, never the key. Warns on stderr when the file is inside the config directory, because key and ciphertext would then travel together. |
 
 ## Global flags
 
@@ -55,11 +55,13 @@ Put these before the subcommand.
 | `--wide` | Do not truncate table columns to the terminal width. Tables are only fitted when stdout is a terminal; piped output is never truncated and never coloured. |
 | `--region <region>` | `amazon.co.uk` (default), `amazon.ie` or `amazon.com`. Overrides the config file and environment. |
 | `-v`, `--verbose` | Log to stderr at info. `-vv` for debug. Without it the level comes from `logLevel` (default `warn`). |
-| `--version` | Print the version. |
+| `-V`, `--version` | Print the version. |
+
+The examples put the global flags before the subcommand. Commander also accepts them after it (`login check --json` was accepted without an unknown option error), but only the form before the subcommand is the documented one.
 
 ## Write flags
 
-Every command that changes state accepts `--dry-run` and `--yes`. Delete commands also accept `--confirm <id>`.
+Every gateway command that changes state accepts `--dry-run` and `--yes`. Delete commands also accept `--confirm <id>`. The local `session` commands are the exception: `session migrate` and `session export` take `--yes` but no `--dry-run` (without `--yes` they are dry runs), and `session keygen` takes neither.
 
 | Situation | Result |
 |---|---|
@@ -110,8 +112,8 @@ IDs: `inventory` prints Echo serials and smart home endpoint ids (`amzn1.alexa.e
 
 | Command | Behavior |
 |---|---|
-| `inventory [--filter <expression>]` | Prints one aligned table per kind (Echo devices, smart home devices, groups). Columns are id, name, type, status and groups (comma separated group names, `-` for none), plus manufacturer and model for smart home devices and members for groups. The groups come from one extra read-only groups call; if that call fails the groups column shows `-` and a warning line is printed, the command does not fail. On a terminal, long ids and names are cut with an ellipsis to fit the width; `--wide` disables that, and `--json` only gains new fields. Entries of the Alexa phone app (device family `VOX`, or named `This Device`) are labelled `VOX (Alexa app)` in the type column instead of looking like speakers; in `--json` each Echo entry gains `appDevice` (true for those) and `typeLabel`, while `type` keeps the raw family. `VOX_ACCESSORY` is a different family and is not labelled. Smart home reachability comes from `applianceNetworkState.reachability` (only `REACHABLE` has been observed; the `UNREACHABLE` to offline mapping is an unverified guess; any other value is `unknown`). `--filter` keeps matching devices and matching groups (a group has the fields `id`, `name`, `kind` = `group` and `groups`), also in `--json`. |
-| `inventory stale` | Read-only heuristic report (a table with a reasons column) of duplicate and possibly stale smart home devices. Each row has its reasons and a confidence (`likely`, `possible`, `info`). Capped at 50 rows. Never a deletion list. |
+| `inventory [--filter <expression>]` | Prints one aligned table per kind (Echo devices, smart home devices, groups). Echo columns are id, name, type, status and groups (comma separated group names, `-` for none). Smart home columns are id, name, type, manufacturer, model, status and groups. The groups table has id, name and members (a count, also in `--json`; `groups list --json` gives `memberIds` instead). The groups come from one extra read-only groups call; if that call fails the groups column shows `-` and a warning line is printed, the command does not fail. On a terminal, long ids and names are cut with an ellipsis to fit the width; `--wide` disables that, and `--json` is never truncated. Entries of the Alexa phone app (device family `VOX`, or named `This Device`) are labelled `VOX (Alexa app)` in the type column instead of looking like speakers; in `--json` each Echo entry gains `appDevice` (true for those) and `typeLabel`, while `type` keeps the raw family. `VOX_ACCESSORY` is a different family and is not labelled. Smart home reachability comes from `applianceNetworkState.reachability` (only `REACHABLE` has been observed; the `UNREACHABLE` to offline mapping is an unverified guess; any other value is `unknown`). `--filter` keeps matching devices and matching groups (a group has the fields `id`, `name`, `kind` = `group` and `groups`), also in `--json`. |
+| `inventory stale` | Read-only heuristic report of duplicate and possibly stale smart home devices. Table columns: confidence (`likely`, `possible`, `info`), id, name, source, status, enablement, reasons. `--json` returns `{ scanned, findings, capped, warnings }`. Capped at 50 rows. Never a deletion list. Takes no `--filter`. |
 
 ### Devices
 
@@ -120,7 +122,7 @@ Noun first: one command word for everything about a single device. `devices <idO
 | Command | Behavior |
 |---|---|
 | `devices list [--filter <expression>]` | The Echo and smart home tables of `inventory` without the groups table. `--json` returns `{ echoDevices, smarthomeDevices }` with the same fields as `inventory`, including `groups: string[]` on every device. `--filter` is described under Filter expressions. |
-| `devices show <idOrName>`, `devices <idOrName>` | Read-only. Prints the full record of one device: id, kind, name, type, status and `groups`, the names of the groups that list it as a member (comma separated; an Echo is matched through its own endpoint). `<idOrName>` is an exact id (Echo serial or endpoint id), a smart home applianceId, or a device name (case-insensitive); a name shared by several devices is refused with the candidate ids. Echo devices add serial, device type code (`deviceType`, which an Echo delete needs), software version, MAC address, cluster members and capabilities from `getDevices`; fields Amazon leaves out show as `-`. Smart home devices add applianceId, manufacturer, model, connection and enablement. `--json` returns `{ device }`, where `device.groups` is a `string[]`. Current smart home state (on or off, open or closed) is not shown: it needs a GraphQL state query that has never run against a live account, so there is no `--state` option yet. |
+| `devices show <idOrName>`, `devices <idOrName>` | Read-only. Prints the full record of one device: id, kind, name, type, status and `groups`, the names of the groups that list it as a member (comma separated; an Echo is matched through its own endpoint). `<idOrName>` is an exact id (Echo serial or endpoint id), a smart home applianceId, or a device name (case-insensitive); a name shared by several devices is refused with the candidate ids. Echo devices add serial, device type code (`deviceType`, which an Echo delete needs), software version, MAC address, cluster members, parent clusters and capabilities from `getDevices`; fields Amazon leaves out show as `-`. Smart home devices add appliance id, manufacturer, model, connected via, enablement and whether Amazon itself registered the endpoint (`amazon registered`). `--json` returns `{ device }`, where `device.groups` is a `string[]`. Current smart home state (on or off, open or closed) is not shown: it needs a GraphQL state query that has never run against a live account, so there is no `--state` option yet. |
 | `devices rename <device> <newName>` | Renames an Echo device. `<device>` is a serial or a device name, handed to alexa-remote2. Dry run unless `--yes`. |
 | `devices delete <device>` | EXPERIMENTAL, destructive. `<device>` is an id or a name and must match exactly one device of the inventory (names compare case-insensitively); an ambiguous name is refused with every candidate id, and an applianceId is refused with a pointer to the endpoint id. The kind comes from the inventory record, never from the shape of the id. A smart home device is forgotten with GraphQL `forgetEndpoint` (an Amazon-registered Echo class endpoint is refused). An Echo or app device is deregistered by serial with `DELETE /api/devices/device/<serial>?deviceType=<type>`, using the device type code of its record (the library call is `deleteDevice`); a record without a type code is refused. Dry run unless `--yes`, and `--yes` also needs `--confirm <id>` with the exact id of the resolved device (the serial or endpoint id that `devices show` prints, also when you passed a name). A snapshot of the record and its groups is written first and the result is verified by re-reading the inventory. |
 
@@ -128,7 +130,7 @@ Noun first: one command word for everything about a single device. `devices <idO
 
 | Command | Behavior |
 |---|---|
-| `groups list [--filter <expression>]` | Table of groups with id, name, member count and source. `--filter` fields: `id`, `name`, `kind` (always `group`) and `groups` (the group itself, by name or else id). |
+| `groups list [--filter <expression>]` | Table of groups with id, name, member count and source (`phoenix-legacy` shows as `legacy phoenix`). `--json` is a list of `{ id, name, memberIds, source }`. Prints `No groups.` when empty. `--filter` fields: `id`, `name`, `kind` (always `group`) and `groups` (the group itself, by name or else id). |
 | `groups create <name> <deviceIds>` | EXPERIMENTAL. `deviceIds` is comma-separated endpoint ids. Each must be an endpoint id that a fresh read knows. Duplicates are dropped. |
 | `groups set-members <groupId> <deviceIds>` | EXPERIMENTAL. Default operation adds. `--operation add\|remove\|replace`. ADD and REMOVE go one id per call. `replace` is refused if it would drop a current member (Echo members included) unless `--allow-removal`. The dry run shows what would be added, removed and kept. A change that does nothing prints `Nothing to change.` and sends nothing. |
 | `groups delete <groupId>` | EXPERIMENTAL, destructive. |
@@ -137,8 +139,8 @@ Noun first: one command word for everything about a single device. `devices <idO
 
 | Command | Behavior |
 |---|---|
-| `routines list [--filter <expression>]` | Table of routines with id, name and status. `--filter` fields: `id`, `name` and `status`. |
-| `routines export <filePath>` | Writes every routine to a file in alexactl's own `alexactl-routines-export` version 2 format, mode 0600. Needs `--yes` because it writes a file. Routines the converter cannot write back faithfully are listed with `convertible: false` and a reason. |
+| `routines list [--filter <expression>]` | Table of routines with id, name and status (`ENABLED` or `DISABLED`); `--json` is a list of `{ id, name, status }`. Prints `No routines.` when empty. `--filter` fields: `id`, `name` and `status`. |
+| `routines export <filePath>` | Writes every routine to a file in alexactl's own `alexactl-routines-export` version 2 format, mode 0600. Needs `--yes` because it writes a file; the result lists `filePath`, `count`, `convertible` and `notConvertible`. Routines the converter cannot write back faithfully are listed with `convertible: false` and a reason. |
 | `routines import <filePath>` | EXPERIMENTAL. Creates a routine, always `DISABLED`, from an export file. `--routine <nameOrId>` picks one entry from a multi-routine file (required when the file holds more than one). `--allow-duplicate` allows a name that already exists. `--allow-sensitive` allows actions that look like they touch locks, doors or security. |
 | `routines edit <routineId> <filePath>` | EXPERIMENTAL. Full replace of an existing routine from an export file. Accepts `--routine` and `--allow-sensitive`. The routine is snapshotted first. Test on a clone. |
 | `routines delete <routineId>` | EXPERIMENTAL, destructive. Recreating from a snapshot gives a new id. |
@@ -154,7 +156,7 @@ The export file is not a backup. An imported routine gets a new id and is create
 | `settings dnd <deviceSerialOrName> <onOrOff>` | `on` turns Do Not Disturb on. Any other value turns it off, so spell it exactly. |
 | `settings speak <deviceSerialOrName> <text>` | Makes the device speak. |
 | `settings announce <deviceSerialOrName> <text>` | Sends a household announcement from the device. |
-| `settings alarms-timers list` | Lists alarms, timers and reminders (raw objects in `--json`). |
+| `settings alarms-timers list` | Lists alarms, timers and reminders, one line each (`[type] id  device=...  status=...  label=...`; raw objects in `--json`). Takes no write flags. |
 | `settings alarms-timers create <deviceSerialOrName> <type> <label> <epochMillis>` | `type` is `Alarm`, `Timer` or `Reminder`. The value is an epoch in milliseconds, or a duration in milliseconds for a Timer. |
 | `settings alarms-timers delete <notificationId>` | Destructive. Verified by re-listing. |
 
@@ -165,7 +167,7 @@ alexactl doctor
 alexactl doctor --online
 ```
 
-Offline checks (always): config loads, platform and config directory, the User-Agent values, Node version, the experimental command list, which secret backend is in use and where it is, where its key comes from (file backend), a session is present, its age (informational, age alone does not mean expired), and its region matches. Doctor never prints the key or the session. `--online` additionally connects with the stored session and runs three read-only probes, validating each response against the zod wire schemas: inventory (`getDevices` plus `getSmarthomeDevicesV2`), groups, routines. Statuses: `ok`, `warn`, `fail`, `skipped`, `drift` (response no longer matches the schema), `auth`, `rejected` (retired endpoint or ambiguous 403) and `error`. The command exits 1 if any check is not ok, warn or skipped. Doctor never calls a write.
+Offline checks (always): config loads (`config`), the User-Agent values (`user agent`), which config files exist (`config files`, paths only), `platform`, the config directory and its permissions (`config dir`, `permissions`), Node version, the experimental command list (always a `warn`), which secret backend is in use and where it is (`secret backend`), where its key comes from (`key source`, file backend), a session is present (`session present`), its age (`session age`, informational, age alone does not mean expired), and its region matches (`session region`). `--json` prints the report as `{ online, checks, ok }`. Doctor never prints the key or the session. `--online` additionally connects with the stored session and runs three read-only probes, validating each response against the zod wire schemas: inventory (`getDevices` plus `getSmarthomeDevicesV2`), groups, routines. Statuses: `ok`, `warn`, `fail`, `skipped`, `drift` (response no longer matches the schema), `auth`, `rejected` (retired endpoint or ambiguous 403) and `error`. The command exits 1 if any check is not ok, warn or skipped. Doctor never calls a write.
 
 ## Snapshots
 
@@ -237,20 +239,20 @@ Example:
 | Code | Meaning |
 |---|---|
 | 0 | Success, including a skipped write (dry run or missing consent). |
-| 1 | Unclassified error. Also `login check` with no session, and `doctor` with a failing check. Commander's own argument errors also exit 1. |
+| 1 | Unclassified error. Also `login check` with no session (only in human output; with `--json` it prints `{"present": false}` and exits 0), and `doctor` with a failing check. Commander's own argument errors also exit 1. |
 | 2 | `AUTH_EXPIRED`: no session, or the session was rejected. Run `alexactl login`. |
 | 3 | `ENDPOINT_RETIRED`: a retired endpoint, or an ambiguous 403 that may be either that or an expired session. Run `login check` and a read-only command to tell them apart. |
 | 4 | `RATE_LIMITED`. |
 | 5 | `RESPONSE_SHAPE`: Amazon's answer did not match the expected schema, or a write answered 200 with failure text. |
 | 6 | `VERIFICATION_FAILED`: the write reported success and the re-read disagrees. |
-| 7 | `CONFIG`: bad config, unknown region, or the stored session is for another region. |
+| 7 | `CONFIG`: bad config, unknown region, the stored session is for another region, or no usable place for the session key (no keyring, key file or key variable; this also stops `login check` with exit 7 before it can report a session). |
 | 64 | `USAGE`: bad arguments or a refused target. |
 
 Errors print as `alexactl: <message>` on stderr, followed by `hint: <advice>` when there is one.
 
 ## Worked examples
 
-Each example is a sequence you can follow on a secondary account. Placeholders in angle brackets are ids you read from `inventory`, `groups list` or `routines list`. None of the output below is quoted from a live account, because this tool has not been run against one: the shapes come from the code and the offline tests. Examples marked EXPERIMENTAL use unverified request shapes, so read safety.md first.
+Each example is a sequence you can follow on a secondary account. Placeholders in angle brackets are ids you read from `inventory`, `groups list` or `routines list`. None of the output below is quoted from a live account: the shapes come from the code and the offline tests. Only the login and the read commands have been run live (see todo.md), never a write. Examples marked EXPERIMENTAL use unverified request shapes, so read safety.md first.
 
 ### First login and a first read
 
@@ -280,7 +282,7 @@ alexactl inventory stale
 alexactl --json inventory stale | jq -r '.findings[] | select(.confidence == "likely") | "\(.id)\t\(.name)\t\(.reasons | join("; "))"'
 ```
 
-Read-only. Each row has reasons and a confidence of `likely`, `possible` or `info`, capped at 50 rows. Reachability is `unknown` for every smart home device today, so treat the report as a list of leads to check in the Alexa app, not as a list of things to delete.
+Read-only. Each row has reasons and a confidence of `likely`, `possible` or `info`, capped at 50 rows. Smart home reachability is read from `applianceNetworkState.reachability`, where only `REACHABLE` has been observed live and the offline mapping is an unverified guess, so treat the report as a list of leads to check in the Alexa app, not as a list of things to delete.
 
 ### Dry run, then apply
 

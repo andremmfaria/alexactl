@@ -4,11 +4,13 @@ An unofficial command-line tool for an Amazon Alexa account: Echo and smart home
 
 ## Features
 
-- Inventory of Echo and smart home devices, plus a stale and duplicate report.
-- Devices: `devices list`, `devices <id|name>` (show one), `devices rename`, `devices delete`.
+- Inventory of Echo and smart home devices and groups, plus a stale and duplicate report (`inventory stale`).
+- Devices: `devices list`, `devices show <id|name>` (or `devices <id|name>`), `devices rename`, `devices delete`. Each device lists the groups it belongs to.
 - Groups: list, create, change members, delete.
 - Routines: list, export, import, edit, delete, trigger.
 - Echo settings: volume, Do Not Disturb, speak, announce, alarms and timers.
+- `--filter` on `inventory`, `devices list`, `groups list` and `routines list`, `--json` for machine-readable output and `--wide` for untruncated tables.
+- Login with a local proxy, or without it by importing a session (`login --session-file`, `login --session-stdin`, `session export`).
 - Dry-run by default, snapshots before deletes, an audit log, and a `doctor` health check.
 
 ## Install
@@ -21,11 +23,11 @@ alexactl inventory
 
 The package is on GitHub Packages and needs an `.npmrc` scope line and Node 22.18 or newer. It runs natively on Windows 11, macOS and Linux, and no longer needs `pass` or GPG. See [docs/install.md](docs/install.md).
 
-Each GitHub Release also carries unsigned `.deb` and `.rpm` packages for amd64 and arm64, see [docs/install.md](docs/install.md). Note: the packages depend on `pass` and default to the `pass` backend through `/etc/alexactl/config.json`, so set up GPG and `pass init` before login.
+Each GitHub Release also carries unsigned `.deb` and `.rpm` packages for amd64 and arm64 plus Windows and macOS desktop builds, see [docs/install.md](docs/install.md). Note: the packages depend on `pass` and default to the `pass` backend through `/etc/alexactl/config.json`, so set up GPG and `pass init` before login.
 
 ## Risk
 
-alexactl uses Amazon's private, undocumented Alexa web API, which Amazon can change or block at any time, and it has never been run against a live Amazon account. Use a secondary account and read [docs/safety.md](docs/safety.md) before any write.
+alexactl uses Amazon's private, undocumented Alexa web API, which Amazon can change or block at any time. The login and the read commands have been checked once against a live account (amazon.co.uk, 2026-11-30, per [docs/todo.md](docs/todo.md)); the write commands have not, and the seven EXPERIMENTAL ones use request shapes copied from other projects. Use a secondary account and read [docs/safety.md](docs/safety.md) before any write.
 
 ## Documentation
 

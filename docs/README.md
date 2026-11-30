@@ -1,6 +1,6 @@
 # alexactl documentation
 
-alexactl is an unofficial TypeScript command-line tool for an Amazon Alexa account. These docs describe the code as built on branch `ts-rewrite`. Where an older decision record disagrees with the code, the code and these pages win, and the record carries a short status note.
+alexactl is an unofficial TypeScript command-line tool for an Amazon Alexa account. These docs describe the code as built on branch `main` (version 0.2.4). Where an older decision record disagrees with the code, the code and these pages win, and the record carries a short status note.
 
 ## Start here
 
@@ -31,7 +31,7 @@ These were written before the code and stay as the record of why things are shap
 
 ## Plans
 
-Plans describe work that is not built yet. Check [todo.md](todo.md) for status.
+Plans were written before the work they describe. The cross-platform plan is built and merged (0.2.0), so check the code and [todo.md](todo.md) for status.
 
 | File | What it is |
 |---|---|
@@ -41,4 +41,4 @@ Plans describe work that is not built yet. Check [todo.md](todo.md) for status.
 
 ## Status in one paragraph
 
-Everything reads and writes through one gateway with write safety enforced in one place, and 263 tests pass offline. No request has ever been sent to a live Amazon account from this code. The reads (`getDevices`, `getSmarthomeDevicesV2`, `getAutomationRoutines`, notifications) go through alexa-remote2 methods that other projects use daily. The seven experimental commands use request shapes copied from other projects and are unverified until recorded live. Every fixture under `src/gateway/wire/__fixtures__/` is hand-written and UNVERIFIED.
+Everything reads and writes through one gateway with write safety enforced in one place. [todo.md](todo.md) records 574 unit tests in 50 suites plus 69 mocked end to end tests, all offline (not re-counted for this page). The first real login (amazon.co.uk, 2026-11-30) and the read commands (`login check`, `inventory`, groups, routines and devices reads) were checked against a live account, see [todo.md](todo.md). No write has been sent to a live account from this code. The reads (`getDevices`, `getSmarthomeDevicesV2`, `getAutomationRoutines`, notifications) go through alexa-remote2 methods that other projects use daily. The seven experimental commands (`devices delete`, `groups create`, `groups set-members`, `groups delete`, `routines import`, `routines edit`, `routines delete`) use request shapes copied from other projects and are unverified until recorded live. The fixtures under `src/gateway/wire/__fixtures__/` are hand-written and UNVERIFIED, except the read fixtures that todo.md says were recorded live.
