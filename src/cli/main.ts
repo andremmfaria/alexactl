@@ -1,4 +1,5 @@
 import { AlexaError, errorMessage } from "../utils/errors.js";
+import { redactText } from "../utils/logging.js";
 import { buildProgram, defaultDeps } from "./program.js";
 
 export interface ExitDeps {
@@ -23,8 +24,10 @@ export async function main(argv: string[]): Promise<void> {
   try {
     await buildProgram(defaultDeps()).parseAsync(argv);
   } catch (err) {
-    process.stderr.write(`alexactl: ${errorMessage(err)}\n`);
-    if (err instanceof AlexaError && err.hint) process.stderr.write(`hint: ${err.hint}\n`);
+    process.stderr.write(`alexactl: ${redactText(errorMessage(err))}\n`);
+    if (err instanceof AlexaError && err.hint) {
+      process.stderr.write(`hint: ${redactText(err.hint)}\n`);
+    }
     process.exitCode = err instanceof AlexaError ? err.exitCode : 1;
   }
 }

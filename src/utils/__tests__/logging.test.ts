@@ -1,6 +1,6 @@
 import { expect, test } from "@jest/globals";
 import { Writable } from "node:stream";
-import { createLogger } from "../logging.js";
+import { createLogger, redactText } from "../logging.js";
 
 function capture() {
   const lines: string[] = [];
@@ -75,4 +75,38 @@ test("logger honours the level", () => {
   const out = lines.join("");
   expect(out).not.toContain("quiet");
   expect(out).toContain("loud");
+});
+
+test("logger redacts refresh_token, access_token and Set-Cookie fields", () => {
+  const { lines, stream } = capture();
+  createLogger({ level: "info", stream }).info(
+    {
+      refresh_token: "RT-SECRET",
+      body: { access_token: "AT-SECRET" },
+      headers: { "set-cookie": ["SC-SECRET"], "Set-Cookie": "SC2-SECRET" },
+    },
+    "x",
+  );
+  const out = lines.join("");
+  for (const secret of ["RT-SECRET", "AT-SECRET", "SC-SECRET", "SC2-SECRET"]) {
+    expect(out).not.toContain(secret);
+  }
+});
+
+test("redactText masks Atna and Atnr tokens, token fields and Set-Cookie lines", () => {
+  const text = [
+    "failed with Atna|AAA111 and Atnr|BBB222.",
+    'body {"refresh_token":"RT-SECRET","access_token":"AT-SECRET"}',
+    "query refresh_token=RT2-SECRET&x=1",
+    "Set-Cookie: session-id=SC-SECRET; Path=/",
+  ].join("\n");
+  const out = redactText(text);
+  for (const secret of ["AAA111", "BBB222", "RT-SECRET", "AT-SECRET", "RT2-SECRET", "SC-SECRET"]) {
+    expect(out).not.toContain(secret);
+  }
+  expect(out).toContain("x=1");
+});
+
+test("redactText leaves ordinary messages untouched", () => {
+  expect(redactText("No session; run alexactl login")).toBe("No session; run alexactl login");
 });

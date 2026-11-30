@@ -50,3 +50,16 @@ test("a relative ALEXACTL_CONFIG_DIR is reported as a ConfigError with exit code
   );
   expect(process.exitCode).toBe(7);
 });
+
+test("top-level error output is redacted", async () => {
+  const lines: string[] = [];
+  jest.spyOn(process.stderr, "write").mockImplementation((chunk: string | Uint8Array) => {
+    lines.push(String(chunk));
+    return true;
+  });
+  process.env["ALEXACTL_CONFIG_DIR"] = "Atna|TOKEN-SECRET";
+  await main(["node", "alexactl", "--version"]);
+  const out = lines.join("");
+  expect(out).toContain("alexactl:");
+  expect(out).not.toContain("TOKEN-SECRET");
+});

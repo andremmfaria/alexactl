@@ -15,6 +15,10 @@ const SECRET_KEYS = [
   "authorization",
   "x-amzn-csrf",
   "adp_token",
+  "refresh_token",
+  "access_token",
+  "set-cookie",
+  "Set-Cookie",
   "device_private_key",
   // The session key env var, and the key id field of the encrypted file envelope.
   "ALEXACTL_SESSION_KEY",
@@ -26,6 +30,23 @@ export const REDACT_PATHS: string[] = SECRET_KEYS.flatMap((key) => {
   const nested = (prefix: string) => (k.startsWith("[") ? `${prefix}${k}` : `${prefix}.${k}`);
   return [k, nested("*"), nested("*.*"), nested("headers"), nested("*.headers")];
 });
+
+const REDACTED = "[REDACTED]";
+
+// Free text (error messages, hints) cannot use pino's key paths, so secrets are matched by shape:
+// Amazon token prefixes, token fields written as JSON or key=value, and whole Set-Cookie lines.
+const TEXT_PATTERNS: Array<[RegExp, string]> = [
+  [/\bAtn[ar]\|[^\s"'<>,;]+/g, REDACTED],
+  [/(\b(?:refresh_token|access_token)\b["']?\s*[:=]\s*["']?)[^\s"'&,;}]+/gi, `$1${REDACTED}`],
+  [/(\bSet-Cookie\b\s*:?\s*)[^\r\n]*/gi, `$1${REDACTED}`],
+];
+
+export function redactText(text: string): string {
+  return TEXT_PATTERNS.reduce(
+    (out, [pattern, replacement]) => out.replace(pattern, replacement),
+    text,
+  );
+}
 
 export interface LoggerOptions {
   level?: LogLevel;
