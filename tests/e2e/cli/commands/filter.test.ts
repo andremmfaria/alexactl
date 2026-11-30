@@ -10,6 +10,7 @@ interface Row {
   name?: string;
   type?: string;
   reachability?: string;
+  groups: string[];
 }
 interface Inventory {
   echoDevices: Row[];
@@ -90,12 +91,12 @@ test("the human tables honour the filter and the counts follow it", async () => 
   });
 });
 
-test("the group field selects the devices of a group, and a group is its own group", async () => {
+test("the groups field selects the devices of a group by name, and a group is in its own groups", async () => {
   await withSandbox({ seed: true }, async (sb) => {
     const all = parseJson<Inventory>((await sb.run(["inventory", "--json"], RECORDED)).stdout);
     const target = all.groups.find((g) => g.name && g.members > 1)!;
     const byName = await sb.run(
-      ["groups", "list", "--filter", `group:{^${target.name}$}`, "--json"],
+      ["groups", "list", "--filter", `groups:{^${target.name}$}`, "--json"],
       RECORDED,
     );
     const listed = parseJson<Array<{ id: string; name: string }>>(byName.stdout);
@@ -103,7 +104,7 @@ test("the group field selects the devices of a group, and a group is its own gro
     expect(listed.every((g) => g.name === target.name)).toBe(true);
 
     const members = await sb.run(
-      ["devices", "list", "--filter", `group:${target.id}`, "--json"],
+      ["devices", "list", "--filter", `groups:{^${target.name}$}`, "--json"],
       RECORDED,
     );
     expect(members.code).toBe(0);
@@ -111,6 +112,36 @@ test("the group field selects the devices of a group, and a group is its own gro
     const count = out.echoDevices.length + out.smarthomeDevices.length;
     expect(count).toBeGreaterThan(0);
     expect(count).toBeLessThanOrEqual(target.members);
+    for (const d of [...out.echoDevices, ...out.smarthomeDevices]) {
+      expect(d.groups).toContain(target.name);
+    }
+    // The old field names are refused outright.
+    for (const expression of [`group:${target.name}`, "room:hall"]) {
+      const old = await sb.run(["devices", "list", "--filter", expression], RECORDED);
+      expect(old.code).toBe(64);
+    }
+  });
+});
+
+test("groups:{.} keeps exactly the devices that are in some group, substring and regex agree", async () => {
+  await withSandbox({ seed: true }, async (sb) => {
+    const all = parseJson<Inventory>(
+      (await sb.run(["devices", "list", "--json"], RECORDED)).stdout,
+    );
+    const inAGroup = all.smarthomeDevices.filter((d) => d.groups.length > 0);
+    // The recorded groups and endpoints give real matches, and some devices stay ungrouped.
+    expect(inAGroup.length).toBeGreaterThan(0);
+    expect(inAGroup.length).toBeLessThan(all.smarthomeDevices.length);
+    const regex = await sb.run(["devices", "list", "--filter", "groups:{.}", "--json"], RECORDED);
+    expect(regex.code).toBe(0);
+    expect(parseJson<Inventory>(regex.stdout).smarthomeDevices).toEqual(inAGroup);
+    const substring = await sb.run(
+      ["devices", "list", "--filter", "groups:group-", "--json"],
+      RECORDED,
+    );
+    expect(parseJson<Inventory>(substring.stdout).smarthomeDevices).toEqual(inAGroup);
+    sb.expectReadOnly(regex);
+    sb.expectClean(regex);
   });
 });
 

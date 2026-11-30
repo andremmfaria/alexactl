@@ -72,7 +72,7 @@ test("devices list applies the filter, with the example expression", async () =>
 test("devices list applies a group filter on the groups it read", async () => {
   const g = gateway();
   const { out, render } = json();
-  await devices.listDevices({ gateway: g, render }, "group:office");
+  await devices.listDevices({ gateway: g, render }, "groups:office");
   const result = JSON.parse(out.join(""));
   expect(result.echoDevices.map((d: { id: string }) => d.id)).toEqual(["S2"]);
   expect(result.smarthomeDevices.map((d: { id: string }) => d.id)).toEqual([
@@ -105,7 +105,7 @@ test("inventory without a filter is unchanged", async () => {
 
 test("groups list and routines list apply the filter", async () => {
   const { render } = json();
-  const g = await groups.listGroups({ gateway: gateway(), render }, "group:{^off}|id:g2&name:zzz");
+  const g = await groups.listGroups({ gateway: gateway(), render }, "groups:{^off}|id:g2&name:zzz");
   expect(g.map((x) => x.id)).toEqual(["g1"]);
   const r = await routines.listRoutines({ gateway: gateway(), render }, "status:disabled");
   expect(r.map((x) => x.id)).toEqual(["r2"]);

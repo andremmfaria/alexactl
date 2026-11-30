@@ -79,9 +79,7 @@ export async function readFilteredDevices(
   const filter = expression === undefined ? undefined : compileFilter(expression);
   const { devices, groups } = await readDevicesWithGroups(gateway, render);
   return {
-    devices: filter
-      ? devices.filter((d) => filter.matches(deviceRecord(d, groups ?? [])))
-      : devices,
+    devices: filter ? devices.filter((d) => filter.matches(deviceRecord(d))) : devices,
     groups,
   };
 }
@@ -118,9 +116,7 @@ export async function listInventory(
   const filter = filterExpression === undefined ? undefined : compileFilter(filterExpression);
   const { devices: allDevices, groups: readGroups } = await readDevicesWithGroups(gateway, render);
   const allGroups = readGroups ?? [];
-  const devices = filter
-    ? allDevices.filter((d) => filter.matches(deviceRecord(d, allGroups)))
-    : allDevices;
+  const devices = filter ? allDevices.filter((d) => filter.matches(deviceRecord(d))) : allDevices;
   const groups = filter ? allGroups.filter((g) => filter.matches(groupRecord(g))) : allGroups;
   const result = {
     ...deviceTables(devices),

@@ -1,6 +1,6 @@
 import { deviceTypeLabel } from "./appDevices.js";
 import { UsageError } from "../utils/errors.js";
-import type { Device, Group } from "../utils/types.js";
+import type { Device } from "../utils/types.js";
 
 // Filter expressions for the list commands. Grammar (also in docs/usage.md):
 //   expression = and-group { "|" and-group }      "|" is OR
@@ -18,12 +18,13 @@ export const FILTER_FIELDS = [
   "manufacturer",
   "model",
   "kind",
-  "group",
+  "groups",
 ] as const;
 export type FilterField = (typeof FILTER_FIELDS)[number];
 
 // What a filter sees of one listed item. A field that does not apply to the item is absent and
-// never matches. `group` holds every name and id of the groups the item belongs to.
+// never matches. `groups` holds the names of the groups the item belongs to,
+// and a term on it matches when any one of them matches.
 export type FilterRecord = Partial<Record<FilterField, string | string[] | undefined>>;
 
 const BARE_FIELDS: readonly FilterField[] = ["id", "name", "type", "manufacturer", "model"];
@@ -188,13 +189,8 @@ export function applyFilter<T>(
 
 // ---- records for the listed things ----
 
-// Group names and ids that list the device as a member (by endpoint id or applianceId).
-export function groupsOfDevice(device: Device, groups: Group[]): Group[] {
-  const ids = new Set([device.id, device.smarthome?.applianceId].filter(Boolean));
-  return groups.filter((g) => g.memberIds.some((m) => ids.has(m)));
-}
-
-export function deviceRecord(device: Device, groups: Group[]): FilterRecord {
+// The device's `groups` is filled by attachGroups (src/domain/deviceGroups.ts) before filtering.
+export function deviceRecord(device: Device): FilterRecord {
   const types = [deviceTypeLabel(device), typeof device.type === "string" ? device.type : undefined]
     .filter((t): t is string => t !== undefined)
     .filter((t, i, all) => all.indexOf(t) === i);
@@ -206,17 +202,17 @@ export function deviceRecord(device: Device, groups: Group[]): FilterRecord {
     manufacturer: device.smarthome?.manufacturerName,
     model: device.smarthome?.modelName,
     kind: device.kind,
-    group: groupsOfDevice(device, groups).flatMap((g) => (g.name ? [g.name, g.id] : [g.id])),
+    groups: device.groups,
   };
 }
 
-// A group is its own `group`, and has kind "group".
+// A group is in its own `groups` (by name, else by id), and has kind "group".
 export function groupRecord(group: { id: string; name: string | undefined }): FilterRecord {
   return {
     id: group.id,
     name: group.name,
     kind: "group",
-    group: group.name ? [group.name, group.id] : [group.id],
+    groups: [group.name ? group.name : group.id],
   };
 }
 

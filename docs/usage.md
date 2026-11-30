@@ -83,7 +83,7 @@ The list commands take `--filter <expression>` (wired up per command in the Comm
 | `field:{regex}` | Case-insensitive regular expression (JavaScript syntax, unanchored, so use `^` and `$` to anchor) on that field. One pair of matching single or double quotes inside the braces is stripped, so `type:{'^T.*'}` and `type:{^T.*}` are the same. |
 | `value` (no field) | Matches against id, name, type, manufacturer and model. Treated as a regex when it contains any of `\ ^ $ . * + ? ( ) [ ] { }`, otherwise as a case-insensitive substring. `{regex}` with no field is always a regex. |
 
-Fields: `id`, `name`, `type`, `status` (`online`, `offline` or `unknown`), `manufacturer`, `model`, `kind` (`echo`, `smarthome`, or `group` for a group), and `group` (the name or id of a group the device belongs to; a group is its own group). `type` matches the label shown in the table, so an Alexa app entry matches both `app` and `VOX`. Field names are case-insensitive. A field that a listed item does not have (for example `model` on a routine) never matches. Routines have the fields `id`, `name` and `status`; groups have `id`, `name`, `kind` and `group`.
+Fields: `id`, `name`, `type`, `status` (`online`, `offline` or `unknown`), `manufacturer`, `model`, `kind` (`echo`, `smarthome`, or `group` for a group), and `groups` (the names of the groups the device belongs to; a term matches when any one of them matches, so `groups:Bed` matches a device in `Bedroom` and `groups:{^Bed}` one in any group whose name starts with `Bed`; a group is in its own `groups`). There is no `room` field and no `group` field. `type` matches the label shown in the table, so an Alexa app entry matches both `app` and `VOX`. Field names are case-insensitive. A field that a listed item does not have (for example `model` on a routine) never matches. Routines have the fields `id`, `name` and `status`; groups have `id`, `name`, `kind` and `groups`.
 
 A `|` or `&` inside braces belongs to the regex, so `name:{^(kitchen|office)}` is one term. Braces inside a regex may nest if they balance, for example `{a{1,2}}`. A colon in a bare term is read as a field separator; to search text that contains a colon, put it in braces: `{a:b}`.
 
@@ -92,7 +92,8 @@ Examples:
 ```
 alexactl devices list --filter 'type:{^T.*}|amzn1.alexa.endpoint.*'
 alexactl devices list --filter 'kind:smarthome&status:offline'
-alexactl devices list --filter 'group:office|name:lamp'
+alexactl devices list --filter 'groups:office|name:lamp'
+alexactl devices list --filter 'groups:{^Bed}&kind:smarthome'
 alexactl groups list --filter 'office'
 alexactl routines list --filter 'status:disabled'
 ```
@@ -109,7 +110,7 @@ IDs: `inventory` prints Echo serials and smart home endpoint ids (`amzn1.alexa.e
 
 | Command | Behavior |
 |---|---|
-| `inventory [--filter <expression>]` | Prints one aligned table per kind (Echo devices, smart home devices, groups). Columns are id, name, type, status and groups (comma separated group names, `-` for none), plus manufacturer and model for smart home devices and members for groups. The groups come from one extra read-only groups call; if that call fails the groups column shows `-` and a warning line is printed, the command does not fail. On a terminal, long ids and names are cut with an ellipsis to fit the width; `--wide` disables that, and `--json` only gains new fields. Entries of the Alexa phone app (device family `VOX`, or named `This Device`) are labelled `VOX (Alexa app)` in the type column instead of looking like speakers; in `--json` each Echo entry gains `appDevice` (true for those) and `typeLabel`, while `type` keeps the raw family. `VOX_ACCESSORY` is a different family and is not labelled. Smart home reachability comes from `applianceNetworkState.reachability` (only `REACHABLE` has been observed; the `UNREACHABLE` to offline mapping is an unverified guess; any other value is `unknown`). `--filter` keeps matching devices and matching groups (a group has the fields `id`, `name`, `kind` = `group` and `group`), also in `--json`. |
+| `inventory [--filter <expression>]` | Prints one aligned table per kind (Echo devices, smart home devices, groups). Columns are id, name, type, status and groups (comma separated group names, `-` for none), plus manufacturer and model for smart home devices and members for groups. The groups come from one extra read-only groups call; if that call fails the groups column shows `-` and a warning line is printed, the command does not fail. On a terminal, long ids and names are cut with an ellipsis to fit the width; `--wide` disables that, and `--json` only gains new fields. Entries of the Alexa phone app (device family `VOX`, or named `This Device`) are labelled `VOX (Alexa app)` in the type column instead of looking like speakers; in `--json` each Echo entry gains `appDevice` (true for those) and `typeLabel`, while `type` keeps the raw family. `VOX_ACCESSORY` is a different family and is not labelled. Smart home reachability comes from `applianceNetworkState.reachability` (only `REACHABLE` has been observed; the `UNREACHABLE` to offline mapping is an unverified guess; any other value is `unknown`). `--filter` keeps matching devices and matching groups (a group has the fields `id`, `name`, `kind` = `group` and `groups`), also in `--json`. |
 | `inventory stale` | Read-only heuristic report (a table with a reasons column) of duplicate and possibly stale smart home devices. Each row has its reasons and a confidence (`likely`, `possible`, `info`). Capped at 50 rows. Never a deletion list. |
 
 ### Devices
@@ -127,7 +128,7 @@ Noun first: one command word for everything about a single device. `devices <idO
 
 | Command | Behavior |
 |---|---|
-| `groups list [--filter <expression>]` | Table of groups with id, name, member count and source. `--filter` fields: `id`, `name`, `kind` (always `group`) and `group` (the group itself, by name or id). |
+| `groups list [--filter <expression>]` | Table of groups with id, name, member count and source. `--filter` fields: `id`, `name`, `kind` (always `group`) and `groups` (the group itself, by name or else id). |
 | `groups create <name> <deviceIds>` | EXPERIMENTAL. `deviceIds` is comma-separated endpoint ids. Each must be an endpoint id that a fresh read knows. Duplicates are dropped. |
 | `groups set-members <groupId> <deviceIds>` | EXPERIMENTAL. Default operation adds. `--operation add\|remove\|replace`. ADD and REMOVE go one id per call. `replace` is refused if it would drop a current member (Echo members included) unless `--allow-removal`. The dry run shows what would be added, removed and kept. A change that does nothing prints `Nothing to change.` and sends nothing. |
 | `groups delete <groupId>` | EXPERIMENTAL, destructive. |

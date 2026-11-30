@@ -1,6 +1,7 @@
 import { expect, test } from "@jest/globals";
 import { UsageError } from "../../utils/errors.js";
 import type { Device, Group } from "../../utils/types.js";
+import { attachGroups } from "../deviceGroups.js";
 import {
   MAX_PATTERN_LENGTH,
   applyFilter,
@@ -50,8 +51,16 @@ const groups: Group[] = [
   },
 ];
 
-const ids = (expr: string) =>
-  applyFilter(devices, expr, (d) => deviceRecord(d, groups)).map((d) => d.id);
+const grouped = attachGroups(devices, [
+  ...groups,
+  {
+    id: "grp-2",
+    name: "Bedroom Lights",
+    memberIds: ["amzn1.alexa.endpoint.1", "amzn1.alexa.endpoint.2"],
+    source: "graphql",
+  },
+]);
+const ids = (expr: string) => applyFilter(grouped, expr, deviceRecord).map((d) => d.id);
 
 test("field:value is a case-insensitive substring on that field only", () => {
   expect(ids("name:kitchen")).toEqual(["G000A"]);
@@ -99,32 +108,44 @@ test("| and & inside braces belong to the regex", () => {
   expect(ids("name:{x{1,2}|lamp}")).toEqual(["amzn1.alexa.endpoint.1"]);
 });
 
-test("kind and group fields", () => {
+test("the kind field", () => {
   expect(ids("kind:echo")).toEqual(["G000A", "G000B"]);
-  expect(ids("group:office")).toEqual(["G000B", "amzn1.alexa.endpoint.1"]);
-  expect(ids("group:grp-1")).toEqual(["G000B", "amzn1.alexa.endpoint.1"]);
-  expect(ids("group:{^nope$}")).toEqual([]);
+});
+
+test("groups:value is a substring and groups:{regex} a regex, matching when ANY group matches", () => {
+  expect(ids("groups:office")).toEqual(["G000B", "amzn1.alexa.endpoint.1"]);
+  expect(ids("groups:bed")).toEqual(["amzn1.alexa.endpoint.1", "amzn1.alexa.endpoint.2"]);
+  expect(ids("groups:{^Bed}")).toEqual(["amzn1.alexa.endpoint.1", "amzn1.alexa.endpoint.2"]);
+  expect(ids("groups:{^Office$}")).toEqual(["G000B", "amzn1.alexa.endpoint.1"]);
+  expect(ids("groups:{^nope$}")).toEqual([]);
+  // A group id is not a group name.
+  expect(ids("groups:grp-1")).toEqual([]);
+});
+
+test("the old group and room fields are gone", () => {
+  expect(() => compileFilter("group:office")).toThrow(/unknown field "group"/);
+  expect(() => compileFilter("room:hall")).toThrow(/unknown field "room"/);
 });
 
 test("the type field also matches the app label of an Alexa app device", () => {
   const app = echo("G000C", "This Device", "VOX");
-  const matched = applyFilter([app], "type:app", (d) => deviceRecord(d, []));
+  const matched = applyFilter([app], "type:app", deviceRecord);
   expect(matched).toHaveLength(1);
-  expect(applyFilter([app], "type:vox", (d) => deviceRecord(d, []))).toHaveLength(1);
+  expect(applyFilter([app], "type:vox", deviceRecord)).toHaveLength(1);
 });
 
 test("group and routine records", () => {
-  const filter = compileFilter("kind:group&group:off");
+  const filter = compileFilter("kind:group&groups:off");
   expect(filter.matches(groupRecord({ id: "g1", name: "Office" }))).toBe(true);
   expect(filter.matches(groupRecord({ id: "g1", name: "Hall" }))).toBe(false);
-  expect(compileFilter("group:g1").matches(groupRecord({ id: "g1", name: undefined }))).toBe(true);
+  expect(compileFilter("groups:g1").matches(groupRecord({ id: "g1", name: undefined }))).toBe(true);
   const routine = routineRecord({ id: "r1", name: null, status: "ENABLED" });
   expect(compileFilter("status:enabled&r1").matches(routine)).toBe(true);
   expect(compileFilter("name:x").matches(routine)).toBe(false);
 });
 
 test("without an expression the list is returned unchanged", () => {
-  expect(applyFilter(devices, undefined, (d) => deviceRecord(d, groups))).toBe(devices);
+  expect(applyFilter(devices, undefined, deviceRecord)).toBe(devices);
 });
 
 test("bad input is a UsageError with a clear message", () => {
