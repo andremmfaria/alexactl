@@ -44,6 +44,8 @@ const BACKREFERENCE = /\\[1-9]|\\k</;
 
 export interface CompiledFilter {
   matches(record: FilterRecord): boolean;
+  // Every field the expression looks at, so a command can skip a read the filter does not need.
+  fields: ReadonlySet<FilterField>;
 }
 
 type Matcher = (text: string) => boolean;
@@ -170,6 +172,7 @@ export function compileFilter(expression: string): CompiledFilter {
   if (termCount > MAX_TERMS) throw usage(`more than ${MAX_TERMS} terms.`);
   return {
     matches: (record) => groups.some((all) => all.every((term) => termMatches(term, record))),
+    fields: new Set(groups.flatMap((all) => all.flatMap((term) => term.fields))),
   };
 }
 

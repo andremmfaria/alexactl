@@ -1,7 +1,8 @@
 import { findStaleDevices, type StaleFinding } from "../../domain/staleness.js";
+import { compileFilter, deviceRecord, groupRecord } from "../../domain/filter.js";
 import type { CommandContext, Renderer, TableColumn } from "../render.js";
 import { deviceTypeLabel, isAlexaAppDevice } from "../../domain/appDevices.js";
-import type { Device } from "../../utils/types.js";
+import type { AlexaGateway, Device, Group } from "../../utils/types.js";
 
 // Echo rows carry two derived fields next to the device record: whether the entry is the Alexa app
 // and the type label shown in the table. Everything else is the plain device, so --json only gains
@@ -47,6 +48,26 @@ export interface DeviceTables {
   smarthomeDevices: Device[];
 }
 
+// Reads the devices, and the groups only when the filter looks at the `group` field, and applies
+// the filter. Without a filter nothing extra is read.
+export async function readFilteredDevices(
+  gateway: AlexaGateway,
+  expression: string | undefined,
+): Promise<{ devices: Device[]; groups: Group[] | undefined }> {
+  const filter = expression === undefined ? undefined : compileFilter(expression);
+  const needGroups = filter?.fields.has("group") ?? false;
+  const [devices, groups] = await Promise.all([
+    gateway.listDevices(),
+    needGroups ? gateway.listGroups() : Promise.resolve(undefined),
+  ]);
+  return {
+    devices: filter
+      ? devices.filter((d) => filter.matches(deviceRecord(d, groups ?? [])))
+      : devices,
+    groups,
+  };
+}
+
 export function deviceTables(devices: Device[]): DeviceTables {
   return {
     echoDevices: devices
@@ -72,8 +93,16 @@ export function printDeviceTables(
   if (data.smarthomeDevices.length > 0) render.table(SMARTHOME_COLUMNS, data.smarthomeDevices);
 }
 
-export async function listInventory({ gateway, render }: CommandContext) {
-  const [devices, groups] = await Promise.all([gateway.listDevices(), gateway.listGroups()]);
+export async function listInventory(
+  { gateway, render }: CommandContext,
+  filterExpression?: string,
+) {
+  const filter = filterExpression === undefined ? undefined : compileFilter(filterExpression);
+  const [allDevices, allGroups] = await Promise.all([gateway.listDevices(), gateway.listGroups()]);
+  const devices = filter
+    ? allDevices.filter((d) => filter.matches(deviceRecord(d, allGroups)))
+    : allDevices;
+  const groups = filter ? allGroups.filter((g) => filter.matches(groupRecord(g))) : allGroups;
   const result = {
     ...deviceTables(devices),
     groups: groups.map((g) => ({ id: g.id, name: g.name, members: g.memberIds.length })),

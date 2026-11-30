@@ -109,7 +109,7 @@ IDs: `inventory` prints Echo serials and smart home endpoint ids (`amzn1.alexa.e
 
 | Command | Behavior |
 |---|---|
-| `inventory` | Prints one aligned table per kind (Echo devices, smart home devices, groups). Columns are id, name, type, status and room, plus manufacturer and model for smart home devices and members for groups. On a terminal, long ids and names are cut with an ellipsis to fit the width; `--wide` disables that, and `--json` only gains new fields. Entries of the Alexa phone app (device family `VOX`, or named `This Device`) are labelled `VOX (Alexa app)` in the type column instead of looking like speakers; in `--json` each Echo entry gains `appDevice` (true for those) and `typeLabel`, while `type` keeps the raw family. `VOX_ACCESSORY` is a different family and is not labelled. Smart home reachability comes from `applianceNetworkState.reachability` (only `REACHABLE` has been observed; the `UNREACHABLE` to offline mapping is an unverified guess; any other value is `unknown`). Room is not populated. |
+| `inventory [--filter <expression>]` | Prints one aligned table per kind (Echo devices, smart home devices, groups). Columns are id, name, type, status and room, plus manufacturer and model for smart home devices and members for groups. On a terminal, long ids and names are cut with an ellipsis to fit the width; `--wide` disables that, and `--json` only gains new fields. Entries of the Alexa phone app (device family `VOX`, or named `This Device`) are labelled `VOX (Alexa app)` in the type column instead of looking like speakers; in `--json` each Echo entry gains `appDevice` (true for those) and `typeLabel`, while `type` keeps the raw family. `VOX_ACCESSORY` is a different family and is not labelled. Smart home reachability comes from `applianceNetworkState.reachability` (only `REACHABLE` has been observed; the `UNREACHABLE` to offline mapping is an unverified guess; any other value is `unknown`). Room is not populated. `--filter` keeps matching devices and matching groups (a group has the fields `id`, `name`, `kind` = `group` and `group`), also in `--json`. |
 | `inventory stale` | Read-only heuristic report (a table with a reasons column) of duplicate and possibly stale smart home devices. Each row has its reasons and a confidence (`likely`, `possible`, `info`). Capped at 50 rows. Never a deletion list. |
 
 ### Devices
@@ -127,7 +127,7 @@ Noun first: one command word for everything about a single device. `devices <idO
 
 | Command | Behavior |
 |---|---|
-| `groups list` | Table of groups with id, name, member count and source. |
+| `groups list [--filter <expression>]` | Table of groups with id, name, member count and source. `--filter` fields: `id`, `name`, `kind` (always `group`) and `group` (the group itself, by name or id). |
 | `groups create <name> <deviceIds>` | EXPERIMENTAL. `deviceIds` is comma-separated endpoint ids. Each must be an endpoint id that a fresh read knows. Duplicates are dropped. |
 | `groups set-members <groupId> <deviceIds>` | EXPERIMENTAL. Default operation adds. `--operation add\|remove\|replace`. ADD and REMOVE go one id per call. `replace` is refused if it would drop a current member (Echo members included) unless `--allow-removal`. The dry run shows what would be added, removed and kept. A change that does nothing prints `Nothing to change.` and sends nothing. |
 | `groups delete <groupId>` | EXPERIMENTAL, destructive. |
@@ -136,7 +136,7 @@ Noun first: one command word for everything about a single device. `devices <idO
 
 | Command | Behavior |
 |---|---|
-| `routines list` | Table of routines with id, name and status. |
+| `routines list [--filter <expression>]` | Table of routines with id, name and status. `--filter` fields: `id`, `name` and `status`. |
 | `routines export <filePath>` | Writes every routine to a file in alexactl's own `alexactl-routines-export` version 2 format, mode 0600. Needs `--yes` because it writes a file. Routines the converter cannot write back faithfully are listed with `convertible: false` and a reason. |
 | `routines import <filePath>` | EXPERIMENTAL. Creates a routine, always `DISABLED`, from an export file. `--routine <nameOrId>` picks one entry from a multi-routine file (required when the file holds more than one). `--allow-duplicate` allows a name that already exists. `--allow-sensitive` allows actions that look like they touch locks, doors or security. |
 | `routines edit <routineId> <filePath>` | EXPERIMENTAL. Full replace of an existing routine from an export file. Accepts `--routine` and `--allow-sensitive`. The routine is snapshotted first. Test on a clone. |

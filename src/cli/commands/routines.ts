@@ -7,6 +7,7 @@ import {
   routinesExportSchema,
   type ExportedRoutine,
 } from "../../gateway/wire/routineConvert.js";
+import { compileFilter, routineRecord } from "../../domain/filter.js";
 import { assertNotSensitive } from "../../domain/routineSensitivity.js";
 import { UsageError } from "../../utils/errors.js";
 import { writePrivateFile } from "../../utils/privateFs.js";
@@ -21,8 +22,10 @@ import { printOutcome, type CommandContext } from "../render.js";
 
 export { ROUTINES_EXPORT_FORMAT, ROUTINES_EXPORT_VERSION };
 
-export async function listRoutines({ gateway, render }: CommandContext) {
-  const result = (await gateway.listRoutines()).map((r) => ({
+export async function listRoutines({ gateway, render }: CommandContext, filterExpression?: string) {
+  const filter = filterExpression === undefined ? undefined : compileFilter(filterExpression);
+  const all = await gateway.listRoutines();
+  const result = (filter ? all.filter((r) => filter.matches(routineRecord(r))) : all).map((r) => ({
     id: r.id,
     name: r.name,
     status: r.status,

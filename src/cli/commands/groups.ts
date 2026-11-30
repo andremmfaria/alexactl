@@ -1,11 +1,14 @@
+import { compileFilter, groupRecord } from "../../domain/filter.js";
 import { isEndpointId } from "../../domain/deviceTarget.js";
 import { planMemberChange } from "../../domain/groupMembers.js";
 import { UsageError } from "../../utils/errors.js";
 import { GroupMemberOperation, type Device, type GroupMemberChange } from "../../utils/types.js";
 import { printOutcome, type CommandContext } from "../render.js";
 
-export async function listGroups({ gateway, render }: CommandContext) {
-  const result = (await gateway.listGroups()).map((g) => ({
+export async function listGroups({ gateway, render }: CommandContext, filterExpression?: string) {
+  const filter = filterExpression === undefined ? undefined : compileFilter(filterExpression);
+  const all = await gateway.listGroups();
+  const result = (filter ? all.filter((g) => filter.matches(groupRecord(g))) : all).map((g) => ({
     id: g.id,
     name: g.name,
     memberIds: g.memberIds,

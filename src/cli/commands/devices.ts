@@ -7,11 +7,11 @@ import { deviceTypeLabel } from "../../domain/appDevices.js";
 import { UsageError } from "../../utils/errors.js";
 import type { Device } from "../../utils/types.js";
 import { printOutcome, type CommandContext } from "../render.js";
-import { deviceTables, printDeviceTables } from "./inventory.js";
+import { deviceTables, printDeviceTables, readFilteredDevices } from "./inventory.js";
 
 // `devices list`: the device tables of the inventory, without groups.
-export async function listDevices(ctx: CommandContext) {
-  const devices = await ctx.gateway.listDevices();
+export async function listDevices(ctx: CommandContext, filterExpression?: string) {
+  const { devices } = await readFilteredDevices(ctx.gateway, filterExpression);
   const result = deviceTables(devices);
   ctx.render.print(result, (data, line) => printDeviceTables(ctx.render, data, line));
   return result;

@@ -16,6 +16,7 @@ import {
   type LogLevel,
   type WriteFlags,
 } from "../utils/types.js";
+import { compileFilter } from "../domain/filter.js";
 import * as devicesCmd from "./commands/devices.js";
 import * as doctor from "./commands/doctor.js";
 import * as groups from "./commands/groups.js";
@@ -139,6 +140,16 @@ function commandPath(cmd: Command): string {
 
 const csv = (value: string) => value.split(",");
 
+const filterOf = (flags: CommandFlags): string | undefined =>
+  typeof flags["filter"] === "string" ? flags["filter"] : undefined;
+
+function addFilterOption(cmd: Command): Command {
+  return cmd.option(
+    "--filter <expression>",
+    "keep only matching rows: field:value, field:{regex}, | for OR, & for AND (see docs/usage.md)",
+  );
+}
+
 function routineOptions(flags: CommandFlags): routines.RoutineFileOptions {
   return {
     routine: typeof flags["routine"] === "string" ? flags["routine"] : undefined,
@@ -184,6 +195,8 @@ export function buildProgram(deps: ProgramDeps): Command {
     return async (...actionArgs: unknown[]) => {
       const flags = actionArgs[actionArgs.length - 2] as CommandFlags;
       const args = actionArgs.slice(0, -2) as Args;
+      // A bad --filter is a usage error before any connection to Amazon is made.
+      if (typeof flags["filter"] === "string") compileFilter(flags["filter"]);
       const { config, logger } = await setup();
       const name = commandPath(cmd);
       if ((EXPERIMENTAL_COMMANDS as readonly string[]).includes(name)) {
@@ -370,7 +383,9 @@ export function buildProgram(deps: ProgramDeps): Command {
   const inv = program
     .command("inventory")
     .description("Overview of Echo devices, smart home devices, and groups");
-  gatewayAction(inv, (ctx) => inventory.listInventory(ctx));
+  gatewayAction(addFilterOption(inv), (ctx, _args, flags) =>
+    inventory.listInventory(ctx, filterOf(flags)),
+  );
   gatewayAction(
     inv
       .command("stale")
@@ -395,8 +410,9 @@ export function buildProgram(deps: ProgramDeps): Command {
     }
     await showShorthand(...actionArgs);
   });
-  gatewayAction(dev.command("list").description("List Echo and smart home devices"), (ctx) =>
-    devicesCmd.listDevices(ctx),
+  gatewayAction(
+    addFilterOption(dev.command("list").description("List Echo and smart home devices")),
+    (ctx, _args, flags) => devicesCmd.listDevices(ctx, filterOf(flags)),
   );
   gatewayAction(
     dev
@@ -421,7 +437,9 @@ export function buildProgram(deps: ProgramDeps): Command {
 
   // groups
   const grp = program.command("groups").description("Manage smart home groups");
-  gatewayAction(grp.command("list"), (ctx) => groups.listGroups(ctx));
+  gatewayAction(addFilterOption(grp.command("list")), (ctx, _args, flags) =>
+    groups.listGroups(ctx, filterOf(flags)),
+  );
   gatewayAction(
     addWriteFlags(
       grp
@@ -464,7 +482,9 @@ export function buildProgram(deps: ProgramDeps): Command {
 
   // routines
   const rtn = program.command("routines").description("Manage Alexa automation routines");
-  gatewayAction(rtn.command("list"), (ctx) => routines.listRoutines(ctx));
+  gatewayAction(addFilterOption(rtn.command("list")), (ctx, _args, flags) =>
+    routines.listRoutines(ctx, filterOf(flags)),
+  );
   gatewayAction(
     addWriteFlags(
       rtn
