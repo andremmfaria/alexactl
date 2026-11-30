@@ -100,6 +100,35 @@ jobs:
 
       - run: npm ci
 
+      # Everything the release will carry is collected and checked before anything is published, so a
+      # missing asset fails the job before npm or the GitHub Release see this version.
+      - name: Download the Linux packages built by CI
+        uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          path: packages
+          merge-multiple: true
+
+      - name: Download the desktop builds made by CI
+        uses: actions/download-artifact@v8
+        with:
+          pattern: desktop-*
+          path: desktop
+          merge-multiple: true
+
+      - name: Assemble and validate the release assets
+        shell: bash
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          mkdir all
+          cp packages/*.deb packages/*.rpm all/
+          cp desktop/* all/
+          ls -l all
+          # Fails when any deb, rpm, archive, pkg, installer or the npm tarball is missing or empty.
+          # The win32-arm64 zip is required too, because its Bundle job blocks the run.
+          DESKTOP_REQUIRE_WIN_ARM64=1 packaging/desktop/release-assets.sh all "${VERSION}"
+
       - name: Check whether this version is already published
         id: published
         shell: bash
@@ -136,50 +165,10 @@ jobs:
           fi
 
       # Runs on every pass, also when the release already exists (a re-run), and --clobber makes it
-      # idempotent. Only this tag's release is touched.
-      - name: Download the packages built by CI
-        uses: actions/download-artifact@v8
-        with:
-          pattern: packages-*
-          path: packages
-          merge-multiple: true
-
-      - name: Upload the packages to the GitHub Release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.tag.outputs.tag }}
-          VERSION: ${{ needs.tag.outputs.version }}
-        run: |
-          # Only the release of the tag this commit created. Later pushes that leave the version
-          # unchanged (tag stays on an older commit) must not touch an already published release.
-          git fetch --depth=1 origin "refs/tags/${TAG}:refs/tags/${TAG}"
-          tag_sha="$(git rev-list -n1 "${TAG}")"
-          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
-            echo "Tag ${TAG} points at ${tag_sha}, not ${GITHUB_SHA}; leaving release ${TAG} alone."
-            exit 0
-          fi
-          cd packages
-          ls -l
-          # Fail if a package for this version is missing (one deb and one rpm per architecture).
-          [ "$(ls -1 ./*_"${VERSION}"_*.deb | wc -l)" -eq 2 ] || { echo "::error::expected two .deb files for ${VERSION}"; exit 1; }
-          [ "$(ls -1 ./*-"${VERSION}"-1.*.rpm | wc -l)" -eq 2 ] || { echo "::error::expected two .rpm files for ${VERSION}"; exit 1; }
-          sha256sum ./*.deb ./*.rpm | sed 's# \./# #' > sha256sums.txt
-          cat sha256sums.txt
-          gh release upload "${TAG}" --clobber ./*.deb ./*.rpm sha256sums.txt
-
-      # Unsigned Windows and macOS assets and the npm tarball for the Homebrew formula. Same guard as
-      # the upload above: only the release of the tag this commit created is touched. A missing
-      # asset is a warning here and the deb and rpm upload above stays as it was.
-      - name: Download the desktop builds made by CI
-        uses: actions/download-artifact@v8
-        with:
-          pattern: desktop-*
-          path: desktop
-          merge-multiple: true
-
-      - name: Upload the desktop assets and the extended checksums
-        id: desktop
+      # idempotent. Only the release of the tag this commit created is touched: a later push that
+      # leaves the version unchanged (tag stays on an older commit) never modifies a published release.
+      - name: Upload the release assets and sha256sums.txt
+        id: upload
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -193,29 +182,28 @@ jobs:
             echo "Tag ${TAG} points at ${tag_sha}, not ${GITHUB_SHA}; leaving release ${TAG} alone."
             exit 0
           fi
-          mkdir all
-          cp packages/*.deb packages/*.rpm all/
-          cp desktop/* all/
-          ls -l all
-          if ! packaging/desktop/release-assets.sh all "${VERSION}"; then
-            echo "::warning::desktop assets are incomplete for ${VERSION}; not uploading them or the extended sha256sums.txt"
-            exit 0
-          fi
           cd all
-          gh release upload "${TAG}" --clobber ./*.tar.gz ./*.pkg ./*.zip ./*-setup.exe "./alexactl-${VERSION}.tgz" sha256sums.txt
+          gh release upload "${TAG}" --clobber ./*.deb ./*.rpm ./*.tar.gz ./*.pkg ./*.zip ./*-setup.exe "./alexactl-${VERSION}.tgz" sha256sums.txt
           echo "uploaded=true" >> "$GITHUB_OUTPUT"
 
-      # Points Formula/alexactl.rb at the new tarball and commits it to main. Only when the desktop
-      # assets were uploaded for the release created at this commit.
-      - name: Update the Homebrew formula on main
-        if: steps.desktop.outputs.uploaded == 'true'
+      # The formula points at the npm tarball asset of this release (through the private download
+      # strategy), so it can only be written after the upload. It is attached to the release as
+      # alexactl.rb and listed in sha256sums.txt, then committed to main for the in-repo tap.
+      - name: Attach the Homebrew formula and update it on main
+        if: steps.upload.outputs.uploaded == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.tag.outputs.tag }}
           VERSION: ${{ needs.tag.outputs.version }}
         run: |
-          packaging/homebrew/update-formula.sh --tag "${TAG}" --version "${VERSION}" --file "desktop/alexactl-${VERSION}.tgz"
+          packaging/homebrew/update-formula.sh --tag "${TAG}" --version "${VERSION}" --file "all/alexactl-${VERSION}.tgz"
+          cp Formula/alexactl.rb all/alexactl.rb
+          cd all
+          sha256sum alexactl.rb >> sha256sums.txt
+          cat sha256sums.txt
+          gh release upload "${TAG}" --clobber alexactl.rb sha256sums.txt
+          cd ..
           if git diff --quiet -- Formula/alexactl.rb; then
             echo "Formula already up to date."
             exit 0
@@ -224,4 +212,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Formula/alexactl.rb
           git commit -m "(chore): update the Homebrew formula for ${VERSION}"
-          git push origin HEAD:main || echo "::warning::could not push the formula update (branch protection?); run packaging/homebrew/update-formula.sh by hand"
+          git push origin HEAD:main || echo "::warning::could not push the formula update (branch protection or main moved); the formula is attached to the release, run packaging/homebrew/update-formula.sh by hand"
