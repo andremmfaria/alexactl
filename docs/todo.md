@@ -1,6 +1,6 @@
 # Todo
 
-State on 2026-11-30: `main` is at the 0.2.3 release (live-findings fix included) (tag, GitHub Release with deb and rpm assets for amd64 and arm64, npm package on GitHub Packages). 462 tests pass in 42 suites plus 33 mocked end to end tests on all six CI cells (ubuntu, macOS, Windows by Node 22 and 24). The first real login (amazon.co.uk) happened on 2026-11-30 and the read commands were checked live, see the first two items under Done.
+State on 2026-11-30: `main` is prepared for the 0.2.4 release (live-findings fix and the desktop packaging work included; tag, GitHub Release with deb, rpm, Windows and macOS archives and installers, the Homebrew formula and sha256sums.txt, npm package on GitHub Packages). 462 tests pass in 42 suites plus 33 mocked end to end tests on all six CI cells (ubuntu, macOS, Windows by Node 22 and 24). The first real login (amazon.co.uk) happened on 2026-11-30 and the read commands were checked live, see the first two items under Done.
 
 ## Done
 
