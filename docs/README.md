@@ -1,6 +1,6 @@
 # alexactl documentation
 
-alexactl is an unofficial TypeScript command-line tool for an Amazon Alexa account. These docs describe the code as built on branch `main` (version 0.2.5). Where an older decision record disagrees with the code, the code and these pages win, and the record carries a short status note.
+alexactl is an unofficial TypeScript command-line tool for an Amazon Alexa account. These docs describe the code as built on branch `main` (version 0.3.0). Where an older decision record disagrees with the code, the code and these pages win, and the record carries a short status note.
 
 ## Start here
 

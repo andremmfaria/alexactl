@@ -1,6 +1,6 @@
 {
   "name": "@andremmfaria/alexactl",
-  "version": "0.2.5",
+  "version": "0.3.0",
   "description": "Unofficial command-line control for an Amazon Alexa account (devices, groups, routines, settings).",
   "type": "module",
   "repository": {

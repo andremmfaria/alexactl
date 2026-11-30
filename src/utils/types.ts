@@ -1,7 +1,7 @@
 // Constants, enums (as const objects, erasable by any transformer), interfaces and types.
 // Imports nothing from the project and holds no runtime logic beyond constant tables.
 
-export const VERSION = "0.2.5";
+export const VERSION = "0.3.0";
 
 export const OpKind = {
   Read: "read",
