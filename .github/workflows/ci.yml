@@ -131,12 +131,11 @@ jobs:
           path: build/out/*
           if-no-files-found: error
 
-  # Unsigned Windows and macOS builds. continue-on-error keeps these jobs from failing the run, and
-  # so from gating the tag and publish on main, until they are proven. Remove it per job later.
+  # Unsigned Windows and macOS builds. All desktop jobs block the run, and so the tag and publish on
+  # main, like the six gate cells.
   desktop-bundle:
     name: Bundle (${{ matrix.target }})
     needs: gates
-    continue-on-error: true
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -194,7 +193,6 @@ jobs:
   desktop-smoke:
     name: Smoke (${{ matrix.target }})
     needs: desktop-bundle
-    continue-on-error: true
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -293,7 +291,6 @@ jobs:
   homebrew:
     name: Homebrew formula
     needs: gates
-    continue-on-error: true
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5

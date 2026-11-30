@@ -169,9 +169,8 @@ jobs:
           gh release upload "${TAG}" --clobber ./*.deb ./*.rpm sha256sums.txt
 
       # Unsigned Windows and macOS assets and the npm tarball for the Homebrew formula. Same guard as
-      # the upload above: only the release of the tag this commit created is touched. Until the
-      # desktop jobs are proven (they are continue-on-error in ci.yml), a missing asset is a
-      # warning here and the deb and rpm upload above stays as it was.
+      # the upload above: only the release of the tag this commit created is touched. A missing
+      # asset is a warning here and the deb and rpm upload above stays as it was.
       - name: Download the desktop builds made by CI
         uses: actions/download-artifact@v8
         with:
