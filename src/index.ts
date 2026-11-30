@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { exitWhenFlushed, main } from "./cli/main.js";
+import { exitWhenFlushed, installPipeGuard, main } from "./cli/main.js";
 
+installPipeGuard();
 await main(process.argv);
 await exitWhenFlushed();

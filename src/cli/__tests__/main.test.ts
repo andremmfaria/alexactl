@@ -1,5 +1,6 @@
 import { afterEach, expect, jest, test } from "@jest/globals";
-import { exitWhenFlushed, main } from "../main.js";
+import { EventEmitter } from "node:events";
+import { exitWhenFlushed, installPipeGuard, main } from "../main.js";
 
 const savedConfigDir = process.env["ALEXACTL_CONFIG_DIR"];
 const savedExitCode = process.exitCode;
@@ -35,6 +36,47 @@ test("exitWhenFlushed defaults to exit code 0", async () => {
     exit: (code) => void codes.push(code),
   });
   expect(codes).toEqual([0]);
+});
+
+function pipeGuardFixture(exitCode?: number) {
+  const stdout = new EventEmitter();
+  const stderr = new EventEmitter();
+  const codes: number[] = [];
+  installPipeGuard({
+    streams: [stdout as unknown as NodeJS.WriteStream, stderr as unknown as NodeJS.WriteStream],
+    exit: (code) => void codes.push(code),
+    exitCode: () => exitCode,
+  });
+  return { stdout, stderr, codes };
+}
+
+function epipe(): NodeJS.ErrnoException {
+  return Object.assign(new Error("write EPIPE"), { code: "EPIPE" });
+}
+
+test("installPipeGuard exits 0 quietly on EPIPE from stdout", () => {
+  const { stdout, codes } = pipeGuardFixture();
+  expect(stdout.emit("error", epipe())).toBe(true);
+  expect(codes).toEqual([0]);
+});
+
+test("installPipeGuard exits quietly on EPIPE from stderr", () => {
+  const { stderr, codes } = pipeGuardFixture();
+  expect(stderr.emit("error", epipe())).toBe(true);
+  expect(codes).toEqual([0]);
+});
+
+test("installPipeGuard keeps a failure exit code that was already set", () => {
+  const { stdout, codes } = pipeGuardFixture(4);
+  stdout.emit("error", epipe());
+  expect(codes).toEqual([4]);
+});
+
+test("installPipeGuard rethrows errors that are not EPIPE", () => {
+  const { stdout, codes } = pipeGuardFixture();
+  const other = Object.assign(new Error("boom"), { code: "EIO" });
+  expect(() => stdout.emit("error", other)).toThrow("boom");
+  expect(codes).toEqual([]);
 });
 
 test("a relative ALEXACTL_CONFIG_DIR is reported as a ConfigError with exit code 7 by commands that need the paths", async () => {

@@ -8,6 +8,30 @@ export interface ExitDeps {
   exitCode?: () => number | string | null | undefined;
 }
 
+export interface PipeGuardDeps {
+  streams?: Pick<NodeJS.WriteStream, "on">[];
+  exit?: (code: number) => never | void;
+  exitCode?: () => number | string | null | undefined;
+}
+
+// A reader that closes early (`alexactl session export --yes | head -1`) makes the next write fail
+// with EPIPE, which Node raises as an unhandled 'error' event and a stack trace. Exit quietly
+// instead: nothing more is written to either stream, so no partial output or secret can leak.
+// The status is 0 (a closed pipe is the reader's choice, as in most CLIs; 141 is a shell
+// convention that does not exist on Windows). A failure status already set is kept, and any other
+// stream error is rethrown so it stays as loud as it was without the listener.
+export function installPipeGuard(deps: PipeGuardDeps = {}): void {
+  const streams = deps.streams ?? [process.stdout, process.stderr];
+  const exit = deps.exit ?? process.exit;
+  const exitCode = deps.exitCode ?? (() => process.exitCode);
+  for (const stream of streams) {
+    stream.on("error", (err: NodeJS.ErrnoException) => {
+      if (err.code !== "EPIPE") throw err;
+      exit(Number(exitCode() ?? 0));
+    });
+  }
+}
+
 // Exits explicitly once stdout and stderr have flushed. An abandoned native call (a keyring probe
 // that never answered) can leave a pending promise that would otherwise keep the process alive.
 export async function exitWhenFlushed(deps: ExitDeps = {}): Promise<void> {

@@ -250,6 +250,8 @@ Example:
 
 Errors print as `alexactl: <message>` on stderr, followed by `hint: <advice>` when there is one.
 
+A reader that closes the pipe early (`alexactl session export --yes | head -1`) ends the command quietly with exit code 0 and no further output, since the reader chose to stop; a failure status that was already set is kept.
+
 ## Worked examples
 
 Each example is a sequence you can follow on a secondary account. Placeholders in angle brackets are ids you read from `inventory`, `groups list` or `routines list`. None of the output below is quoted from a live account: the shapes come from the code and the offline tests. Only the login and the read commands have been run live (see todo.md), never a write. Examples marked EXPERIMENTAL use unverified request shapes, so read safety.md first.

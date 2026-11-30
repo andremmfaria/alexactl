@@ -43,6 +43,9 @@ export interface Sandbox {
     extraEnv?: Record<string, string | undefined>,
     stdin?: string,
   ): Promise<CliRun>;
+  // Like run, but the parent closes its read end of stdout before the CLI writes, as
+  // `alexactl ... | head -1` does once head is done. Resolves with the exit code and stderr.
+  runWithClosedStdout(args: string[]): Promise<{ code: number | null; stderr: string }>;
   // Asserts the run never tripped the network guard, hit an unmocked path, or printed a secret.
   expectClean(run: CliRun): void;
   // Asserts the run sent nothing that could change an account: only GETs, the alexa-cookie2 token
@@ -153,6 +156,36 @@ export async function withSandbox(
       });
       const result = await exec(process.execPath, [cliEntry, ...args], { env, cwd: dir }, stdin);
       return { ...result, requests: readLog(log) };
+    },
+    runWithClosedStdout(args) {
+      const env = childEnv(dir, {
+        ALEXACTL_CONFIG_DIR: configDir,
+        ALEXACTL_SESSION_KEY_FILE: keyFile,
+        ALEXACTL_E2E_LOG: path.join(dir, `network-${++counter}.jsonl`),
+      });
+      return new Promise((resolve, reject) => {
+        const child = spawn(process.execPath, [cliEntry, ...args], {
+          env,
+          cwd: dir,
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        let stderr = "";
+        child.stderr?.setEncoding("utf8").on("data", (c: string) => (stderr += c));
+        // The CLI needs far longer to start than this takes, so its first write meets a dead pipe.
+        child.stdout?.destroy();
+        const timer = setTimeout(() => {
+          child.kill("SIGKILL");
+          reject(new Error(`CLI timed out after ${TIMEOUT_MS} ms: ${args.join(" ")}\n${stderr}`));
+        }, TIMEOUT_MS);
+        child.on("error", (err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+        child.on("close", (code) => {
+          clearTimeout(timer);
+          resolve({ code, stderr });
+        });
+      });
     },
     expectClean(run) {
       const bad = run.requests.filter((r) => r.kind === "violation" || r.kind === "unmocked");
