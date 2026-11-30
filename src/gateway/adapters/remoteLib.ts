@@ -225,6 +225,10 @@ export class RemoteLibAdapter implements AlexaGateway {
         new Promise<void>((resolve) => setImmediate(resolve)).then(async () => {
           scheduled = false;
           const data = remote.cookieData;
+          // The library emits "cookie" for the initial cookie string we hand it, and skips the
+          // refresh while the tokens are under 24h old. In both cases cookieData is still null:
+          // there is no renewed registration to judge, which is not an incomplete session.
+          if (data === null || data === undefined) return;
           // Nothing was renewed (the library skipped the refresh): leave the entry alone.
           if (
             data?.localCookie === before.localCookie &&

@@ -660,3 +660,98 @@ test("a failed session save is reported by flushSessionSaves", async () => {
   state.listener!("c", "s", macDmsArg);
   expect(await adapter.flushSessionSaves()).toEqual(["pass exited 1"]);
 });
+
+// Key names and value kinds of a session captured by a real login on amazon.co.uk (recorded
+// 2026-11-30, values replaced). Every field alexa-remote2 and alexa-cookie2 need to renew the
+// session is present under exactly the names isCompleteSession checks, so a login capture gap
+// or a renamed field is not the cause of the "incomplete" warning.
+const realShapeSession = () => ({
+  loginCookie: "login-cookie-1",
+  frc: "frc-1",
+  "map-md": "map-md-1",
+  deviceId: "device-id-1",
+  deviceAppName: "app-name-1",
+  deviceSerial: "device-serial-1",
+  refreshToken: "refresh-token-1",
+  accessToken: "access-token-1",
+  tokenDate: 1700000000000,
+  macDms: { device_private_key: "private-key-1", adp_token: "adp-token-1" },
+  amazonPage: "amazon.co.uk",
+  localCookie: "local-cookie-1",
+  csrf: "csrf-1",
+  dataVersion: 2,
+  region: "amazon.co.uk",
+  capturedAt: "2026-11-30T00:00:23.792Z",
+});
+
+const spyLogger = () => {
+  const warn = jest.fn();
+  const logger = { warn, info: jest.fn(), error: jest.fn(), debug: jest.fn() };
+  return { logger: logger as never, warn };
+};
+
+test("no renewal (cookieData still null, as when the library skips a young session) is silent", async () => {
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  const saved: string[] = [];
+  const { Spy, state } = spyRemote();
+  // Real library behaviour: the initial cookie is a string, so cookieData stays null and the
+  // library still emits "cookie" for it (and tokens under 24h old skip the refresh).
+  (state as { cookieData?: object | null }).cookieData = null;
+  const { logger, warn } = spyLogger();
+  const adapter = await RemoteLibAdapter.connect(
+    config,
+    storeFor(realShapeSession(), async (_e, c) => void saved.push(c)),
+    logger,
+    Spy as never,
+  );
+  state.listener!("c", "s", macDmsArg);
+  expect(await adapter.flushSessionSaves()).toEqual([]);
+  expect(warn).not.toHaveBeenCalled();
+  expect(saved).toEqual([]);
+});
+
+test("a real-shape session renewed by the library is persisted whole, with every field kept", async () => {
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  const saved: string[] = [];
+  const { Spy, state } = spyRemote();
+  state.cookieData = {
+    ...realShapeSession(),
+    localCookie: "local-cookie-2",
+    csrf: "csrf-2",
+    tokenDate: 1700000100000,
+  };
+  const { logger, warn } = spyLogger();
+  const adapter = await RemoteLibAdapter.connect(
+    config,
+    storeFor(realShapeSession(), async (_e, c) => void saved.push(c)),
+    logger,
+    Spy as never,
+  );
+  state.listener!("c", "s", macDmsArg);
+  expect(await adapter.flushSessionSaves()).toEqual([]);
+  expect(warn).not.toHaveBeenCalled();
+  expect(saved).toHaveLength(1);
+  const persisted = JSON.parse(saved[0]!) as Record<string, unknown>;
+  expect(Object.keys(persisted).sort()).toEqual(Object.keys(realShapeSession()).sort());
+  expect(persisted["localCookie"]).toBe("local-cookie-2");
+  expect(persisted["refreshToken"]).toBe("refresh-token-1");
+  expect(persisted["loginCookie"]).toBe("login-cookie-1");
+});
+
+test("a renewed but partial cookieData warns once per attempt and never overwrites the stored session", async () => {
+  const config = await loadConfig({ env: {}, configFile: "/nonexistent/config.json" });
+  const saved: string[] = [];
+  const { Spy, state } = spyRemote();
+  state.cookieData = { localCookie: "local-cookie-2", tokenDate: 1700000100000 };
+  const { logger, warn } = spyLogger();
+  const adapter = await RemoteLibAdapter.connect(
+    config,
+    storeFor(realShapeSession(), async (_e, c) => void saved.push(c)),
+    logger,
+    Spy as never,
+  );
+  expect(await adapter.flushSessionSaves()).toEqual([]);
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledWith("refreshed session is incomplete; not persisted");
+  expect(saved).toEqual([]);
+});

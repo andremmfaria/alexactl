@@ -24,6 +24,7 @@ test("a read-only run keeps refreshToken and loginCookie when it persists the re
     expect(authRequests(run).length).toBeGreaterThan(0);
     sb.expectReadOnly(run);
     sb.expectClean(run);
+    expect(run.stderr).not.toContain("incomplete");
 
     const seeded = staleSession();
     const stored = await sb.readSession();
@@ -70,6 +71,9 @@ test("a fresh session is not refreshed or rewritten", async () => {
     expect(run.code).toBe(0);
     expect(authRequests(run)).toEqual([]);
     sb.expectClean(run);
+    // Real-account finding: the library emits "cookie" for the initial cookie string while
+    // cookieData is still null, which used to log "refreshed session is incomplete" every run.
+    expect(run.stderr).not.toContain("incomplete");
     expect(readFileSync(sb.sessionFile).equals(before)).toBe(true);
   });
 });
