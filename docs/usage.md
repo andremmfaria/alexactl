@@ -63,7 +63,7 @@ IDs: `inventory` prints Echo serials and smart home endpoint ids (`amzn1.alexa.e
 
 | Command | Behavior |
 |---|---|
-| `inventory` | Lists Echo devices, smart home devices and groups with id, name, type, reachability and room. Reachability is `unknown` for every smart home device today because the query does not return it. Room is not populated. |
+| `inventory` | Lists Echo devices, smart home devices and groups with id, name, type, reachability and room. Smart home reachability comes from `applianceNetworkState.reachability` (only `REACHABLE` has been observed; the `UNREACHABLE` to offline mapping is an unverified guess; any other value is `unknown`). Room is not populated. |
 | `inventory stale` | Read-only heuristic report of duplicate and possibly stale smart home devices. Each row has its reasons and a confidence (`likely`, `possible`, `info`). Capped at 50 rows. Never a deletion list. |
 | `rename-device <deviceId> <newName>` | Renames an Echo device. |
 | `delete-smarthome-device <deviceId>` | EXPERIMENTAL, destructive. `<deviceId>` must be the endpoint id from `inventory`. An applianceId, an Echo device and an Amazon-registered endpoint are refused. Uses GraphQL `forgetEndpoint`. |

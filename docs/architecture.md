@@ -113,7 +113,7 @@ The group read falls back to the phoenix route only when the GraphQL read fails 
 
 `src/gateway/wire/` holds the zod schemas and mappers for Amazon shapes: `echoDevices.ts`, `smartHomeEndpoints.ts`, `groups.ts`, `routines.ts`, `graphqlMutations.ts`, `behaviors.ts` and `routineConvert.ts`. Schemas are tolerant (`looseObject`, minimal required fields), so a benign addition passes and structural drift becomes a `ResponseShapeError` at the boundary. GraphQL answers failures as HTTP 200 with an `errors` list, so mutation parsing treats an errors list, or a missing echoed field, as a failure.
 
-Reachability is tri-state (`online`, `offline`, `unknown`). The current endpoints query does not return reachability, so every smart home device maps to `unknown` today.
+Reachability is tri-state (`online`, `offline`, `unknown`). Smart home reachability is read from `legacyAppliance.applianceNetworkState.reachability` of the endpoints query: `REACHABLE` maps to `online`, `UNREACHABLE` to `offline` and anything else or missing to `unknown`. Only `REACHABLE` has been observed on a real account (96 of 96), so the `UNREACHABLE` mapping is an unverified guess. Room is always null: neither the endpoints query nor the Echo device list carries a room.
 
 ### Routine format
 
