@@ -177,16 +177,9 @@ test("recorded routines: all 12 parse, ids and names are present, status is ENAB
   expect(new Set(routines.map((r) => r.status))).toEqual(new Set(["ENABLED", "DISABLED"]));
 });
 
-test("recorded routines are not portable today: the converter refuses their extra top level fields", () => {
-  // Drift note: real routines carry @type, owner, clientAlias, type (and tags), which
-  // routineFromRead treats as fields that would be lost, so export marks all 12 as not convertible.
-  const reasons = (readFixture("recorded/routines.json") as unknown[]).map((raw) => {
-    const result = routineFromRead(raw);
-    return result.ok ? "ok" : result.reason;
-  });
-  expect(
-    reasons.every((r) => r.startsWith("routine fields that would be lost: @type, owner")),
-  ).toBe(true);
+test("recorded routines: all 12 convert to the portable shape", () => {
+  const results = (readFixture("recorded/routines.json") as unknown[]).map(routineFromRead);
+  expect(results.map((r) => (r.ok ? "ok" : r.reason))).toEqual(Array(12).fill("ok"));
 });
 
 test("recorded echo devices: all 17 parse, none carries a room, online flag maps to reachability", () => {

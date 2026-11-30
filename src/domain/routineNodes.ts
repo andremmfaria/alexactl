@@ -16,5 +16,5 @@ export async function mapActions(
   if (node.kind === "action") return { ...node, operationPayload: await fn(node) };
   const nodes: PortableNode[] = [];
   for (const child of node.nodes) nodes.push(await mapActions(child, fn));
-  return { kind: "serial", nodes };
+  return { kind: node.kind, nodes };
 }

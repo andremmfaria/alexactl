@@ -1,4 +1,6 @@
 import { expect, test } from "@jest/globals";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { parseJson, withSandbox } from "../../../support/sandbox.js";
 
 // Runs the read commands against the redacted recordings of one real account
@@ -50,5 +52,43 @@ test("routines list --json on the recorded account lists all 12", async () => {
     expect(routines.filter((r) => r.status === "DISABLED")).toHaveLength(3);
     sb.expectReadOnly(run);
     sb.expectClean(run);
+  });
+});
+
+test("routines export --yes on the recorded account converts all 12 and the file imports as a dry run", async () => {
+  await withSandbox({ seed: true }, async (sb) => {
+    const file = path.join(sb.dir, "routines.json");
+    const run = await sb.run(["routines", "export", file, "--yes", "--json"], RECORDED);
+    expect(run.code).toBe(0);
+    expect(parseJson(run.stdout)).toMatchObject({
+      applied: true,
+      count: 12,
+      convertible: 12,
+      notConvertible: 0,
+    });
+    const doc = JSON.parse(readFileSync(file, "utf8")) as {
+      routines: Array<{ sourceId: string; convertible: boolean }>;
+    };
+    expect(doc.routines.every((r) => r.convertible)).toBe(true);
+    sb.expectReadOnly(run);
+    sb.expectClean(run);
+
+    const imp = await sb.run(
+      [
+        "routines",
+        "import",
+        file,
+        "--routine",
+        doc.routines[0]!.sourceId,
+        "--allow-duplicate",
+        "--dry-run",
+        "--json",
+      ],
+      RECORDED,
+    );
+    expect(imp.code).toBe(0);
+    expect(parseJson<{ applied: boolean }>(imp.stdout).applied).toBe(false);
+    sb.expectReadOnly(imp);
+    sb.expectClean(imp);
   });
 });

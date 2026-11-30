@@ -65,15 +65,15 @@ export const singleActionRoutineFixture: Record<string, unknown> = {
   sequence: { "@type": SEQ, startNode: speak },
 };
 
-export const parallelRoutineFixture: Record<string, unknown> = {
+export const unsupportedNodeRoutineFixture: Record<string, unknown> = {
   automationId: "amzn1.alexa.automation.00000000-0000-0000-0000-0000000000a3",
-  name: "Parallel thing",
+  name: "Branching thing",
   status: "ENABLED",
   triggers: [utterance],
   sequence: {
     "@type": SEQ,
     startNode: {
-      "@type": "com.amazon.alexa.behaviors.model.ParallelNode",
+      "@type": "com.amazon.alexa.behaviors.model.ConditionalNode",
       nodesToExecute: [speak, lights],
     },
   },

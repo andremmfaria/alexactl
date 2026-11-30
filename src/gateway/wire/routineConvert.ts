@@ -14,13 +14,17 @@ import {
 const T_JAVA = "com.amazon.alexa.behaviors.model.Trigger";
 const SEQUENCE = "com.amazon.alexa.behaviors.model.Sequence";
 const SERIAL_NODE = "com.amazon.alexa.behaviors.model.SerialNode";
+const PARALLEL_NODE = "com.amazon.alexa.behaviors.model.ParallelNode";
+const AUTOMATION = "com.amazon.alexa.behaviors.model.Automation";
 const OP_NODE = "com.amazon.alexa.behaviors.model.OpaquePayloadOperationNode";
 
 // Copied from alexa-mcp, which reads it from the Alexa Android app and from alexa-remote.js. A stale
 // value is the first suspect when Amazon answers a write with "Input failed to validate".
 export const ROUTINES_VERSION = "3.0.264101";
 
-// Top level read fields that are bookkeeping and safe to leave out of a write.
+// Top level read fields that are bookkeeping and safe to leave out of a write. `@type` and `type`
+// are validated first, `owner` is checked to be the customer, `clientAlias` and `tags` are dropped
+// (see docs/decisions/routine-read-fields.md).
 const IGNORED_READ_KEYS = new Set([
   "automationId",
   "name",
@@ -30,8 +34,26 @@ const IGNORED_READ_KEYS = new Set([
   "creationTimeEpochMillis",
   "lastUpdatedTimeEpochMillis",
   "lastUpdateTimeEpochMillis",
+  "@type",
+  "type",
+  "owner",
+  "clientAlias",
+  "tags",
 ]);
-const IGNORED_NODE_KEYS = new Set(["@type", "type", "skillId", "operationPayload", "context"]);
+// `primitiveId` is a server assigned id and `nodeState` carries only a display name on the real
+// routines; neither is part of the write shape.
+const IGNORED_NODE_KEYS = new Set([
+  "@type",
+  "type",
+  "skillId",
+  "operationPayload",
+  "context",
+  "primitiveId",
+  "nodeState",
+]);
+// Trigger fields that are server assigned or display only. Anything else that has a value is
+// refused instead of dropped.
+const KNOWN_TRIGGER_KEYS = new Set(["skillId", "type", "payload", "id", "imageUrl", "primitiveId"]);
 
 export type ConvertResult = { ok: true; routine: PortableRoutine } | { ok: false; reason: string };
 
@@ -92,7 +114,12 @@ function nodeFromRead(raw: unknown, path: string): PortableNode | string {
       operationPayload: payload as Record<string, unknown>,
     };
   }
-  if (node["@type"].endsWith("SerialNode") && node.nodesToExecute) {
+  const container = node["@type"].endsWith("SerialNode")
+    ? "serial"
+    : node["@type"].endsWith("ParallelNode")
+      ? "parallel"
+      : null;
+  if (container && node.nodesToExecute) {
     if (dropped.length > 0) return `${path}: node fields that would be lost: ${dropped.join(", ")}`;
     const nodes: PortableNode[] = [];
     for (const [index, child] of node.nodesToExecute.entries()) {
@@ -100,8 +127,8 @@ function nodeFromRead(raw: unknown, path: string): PortableNode | string {
       if (typeof converted === "string") return converted;
       nodes.push(converted);
     }
-    if (nodes.length === 0) return `${path}: empty serial node`;
-    return { kind: "serial", nodes };
+    if (nodes.length === 0) return `${path}: empty ${container} node`;
+    return { kind: container, nodes };
   }
   return `${path}: unsupported node type ${node["@type"]}`;
 }
@@ -113,6 +140,29 @@ export function routineFromRead(raw: unknown): ConvertResult {
   const parsed = readRoutineSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, reason: "not the expected routine read shape" };
   const r = parsed.data;
+  if (r["@type"] !== undefined && r["@type"] !== AUTOMATION) {
+    return { ok: false, reason: `unsupported automation @type ${String(r["@type"])}` };
+  }
+  if (r["type"] !== undefined && r["type"] !== "ROUTINE") {
+    return { ok: false, reason: `unsupported automation type ${String(r["type"])}` };
+  }
+  const ownerType = (r["owner"] as { ownerType?: unknown } | null | undefined)?.ownerType;
+  if (hasValue(r["owner"]) && ownerType !== "CUSTOMER") {
+    return { ok: false, reason: "routine is not owned by the customer" };
+  }
+  const lostTriggerKeys = [
+    ...new Set(
+      r.triggers.flatMap((t) =>
+        Object.keys(t).filter((k) => !KNOWN_TRIGGER_KEYS.has(k) && hasValue(t[k])),
+      ),
+    ),
+  ];
+  if (lostTriggerKeys.length > 0) {
+    return {
+      ok: false,
+      reason: `trigger fields that would be lost: ${lostTriggerKeys.join(", ")}`,
+    };
+  }
   const dropped = Object.keys(r).filter((k) => !IGNORED_READ_KEYS.has(k) && hasValue(r[k]));
   if (dropped.length > 0) {
     return { ok: false, reason: `routine fields that would be lost: ${dropped.join(", ")}` };
@@ -150,7 +200,10 @@ function nodeToWrite(node: PortableNode): Record<string, unknown> {
         operationPayload: node.operationPayload,
         context: null,
       }
-    : { "@type": SERIAL_NODE, nodesToExecute: node.nodes.map(nodeToWrite) };
+    : {
+        "@type": node.kind === "parallel" ? PARALLEL_NODE : SERIAL_NODE,
+        nodesToExecute: node.nodes.map(nodeToWrite),
+      };
 }
 
 // PortableRoutine to the flat write body. Sub fields are JSON strings and each trigger payload is a
@@ -197,7 +250,10 @@ function nodeFromWrite(raw: unknown): PortableNode {
       operationPayload: node.operationPayload as Record<string, unknown>,
     };
   }
-  return { kind: "serial", nodes: (node.nodesToExecute ?? []).map(nodeFromWrite) };
+  return {
+    kind: node["@type"] === PARALLEL_NODE ? "parallel" : "serial",
+    nodes: (node.nodesToExecute ?? []).map(nodeFromWrite),
+  };
 }
 
 // The inverse of routineToWriteBody. It exists so the converter can be proven by a round trip, and
@@ -232,7 +288,10 @@ const portableNodeSchema: z.ZodType<PortableNode> = z.lazy(() =>
       skillId: z.string().nullable(),
       operationPayload: z.record(z.string(), z.unknown()),
     }),
-    z.strictObject({ kind: z.literal("serial"), nodes: z.array(portableNodeSchema).min(1) }),
+    z.strictObject({
+      kind: z.enum(["serial", "parallel"]),
+      nodes: z.array(portableNodeSchema).min(1),
+    }),
   ]),
 );
 

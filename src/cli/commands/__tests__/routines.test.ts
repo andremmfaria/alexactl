@@ -7,7 +7,7 @@ import { expectPrivateMode } from "../../../testing/fsAssert.js";
 import { UsageError } from "../../../utils/errors.js";
 import {
   lockRoutineFixture,
-  parallelRoutineFixture,
+  unsupportedNodeRoutineFixture,
   singleActionRoutineFixture,
 } from "../../../gateway/wire/__fixtures__/routineDetail.js";
 import { createRenderer } from "../../render.js";
@@ -45,7 +45,7 @@ test("listRoutines normalizes the gateway routines", async () => {
 
 test("exportRoutines writes the alexactl format only with --yes, importable, mode 0600", async () => {
   const file = tmp("export");
-  const raws = [singleActionRoutineFixture, parallelRoutineFixture];
+  const raws = [singleActionRoutineFixture, unsupportedNodeRoutineFixture];
   const { ctx: c } = ctx({
     listRoutines: () => raws.map((r, i) => routine(`r${i}`, (r as { name: string }).name, r)),
   });
@@ -77,12 +77,12 @@ test("import creates the routine DISABLED through saveRoutine", async () => {
 
 test("import refuses a duplicate name, a non convertible routine, raw Amazon JSON and ambiguity", async () => {
   const file = tmp("refuse");
-  await exported([singleActionRoutineFixture, parallelRoutineFixture], file);
+  await exported([singleActionRoutineFixture, unsupportedNodeRoutineFixture], file);
   const { ctx: c, gateway } = ctx({ listRoutines: () => [routine("x", "Say hi")] });
   await expect(routines.importRoutine(c, file, { routine: "Say hi" })).rejects.toThrow(
     /already exists/,
   );
-  await expect(routines.importRoutine(c, file, { routine: "Parallel thing" })).rejects.toThrow(
+  await expect(routines.importRoutine(c, file, { routine: "Branching thing" })).rejects.toThrow(
     /cannot be imported/,
   );
   await expect(routines.importRoutine(c, file)).rejects.toThrow(/choose one with --routine/);

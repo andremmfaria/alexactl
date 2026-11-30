@@ -210,7 +210,7 @@ export type PortableNode =
       skillId: string | null;
       operationPayload: Record<string, unknown>;
     }
-  | { kind: "serial"; nodes: PortableNode[] };
+  | { kind: "serial" | "parallel"; nodes: PortableNode[] };
 
 export const RoutineStatus = { Enabled: "ENABLED", Disabled: "DISABLED" } as const;
 export type RoutineStatus = (typeof RoutineStatus)[keyof typeof RoutineStatus];
