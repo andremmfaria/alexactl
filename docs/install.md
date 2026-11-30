@@ -43,15 +43,15 @@ None of this has been run on a real Windows machine yet (manual checks M1, M13 a
 
 ## Install from a .deb or .rpm
 
-Each GitHub Release (for example `0.2.2`) carries `alexactl_<version>_<arch>.deb` and `alexactl-<version>-1.<arch>.rpm` for amd64 (`x86_64`) and arm64 (`aarch64`), plus `sha256sums.txt`. The packages are unsigned and there is no apt or yum repository yet, so you download and install the file by hand. The repository is private, so download with an authenticated GitHub CLI (`gh auth login`) or with a token that can read the repository:
+Each GitHub Release (for example `0.2.3`) carries `alexactl_<version>_<arch>.deb` and `alexactl-<version>-1.<arch>.rpm` for amd64 (`x86_64`) and arm64 (`aarch64`), plus `sha256sums.txt`. The packages are unsigned and there is no apt or yum repository yet, so you download and install the file by hand. The repository is private, so download with an authenticated GitHub CLI (`gh auth login`) or with a token that can read the repository:
 
 ```
-gh release download 0.2.2 -R andremmfaria/alexactl -p 'alexactl_*_amd64.deb' -p sha256sums.txt
+gh release download 0.2.3 -R andremmfaria/alexactl -p 'alexactl_*_amd64.deb' -p sha256sums.txt
 sha256sum --ignore-missing -c sha256sums.txt
-sudo dpkg -i alexactl_0.2.2_amd64.deb
+sudo dpkg -i alexactl_0.2.3_amd64.deb
 ```
 
-For Fedora, RHEL and derivatives use the rpm and install it with the package manager so that dependencies resolve: `sudo dnf install ./alexactl-0.2.2-1.x86_64.rpm` (or `sudo rpm -i` if Node is already present). On Debian and Ubuntu `sudo apt install ./alexactl_0.2.2_amd64.deb` also resolves dependencies, where `dpkg -i` only reports a missing one. Without the GitHub CLI, call the API with a token: `curl -L -H "Authorization: Bearer $TOKEN" -H "Accept: application/octet-stream" https://api.github.com/repos/andremmfaria/alexactl/releases/assets/<asset id>` (list ids with `gh release view <tag> --json assets`).
+For Fedora, RHEL and derivatives use the rpm and install it with the package manager so that dependencies resolve: `sudo dnf install ./alexactl-0.2.3-1.x86_64.rpm` (or `sudo rpm -i` if Node is already present). On Debian and Ubuntu `sudo apt install ./alexactl_0.2.3_amd64.deb` also resolves dependencies, where `dpkg -i` only reports a missing one. Without the GitHub CLI, call the API with a token: `curl -L -H "Authorization: Bearer $TOKEN" -H "Accept: application/octet-stream" https://api.github.com/repos/andremmfaria/alexactl/releases/assets/<asset id>` (list ids with `gh release view <tag> --json assets`).
 
 The packages depend on `nodejs (>= 22.18)` and `pass`, and recommend `gnupg`. The rpm also depends on `util-linux`, because Fedora's `pass` script needs `getopt` and hangs without it on minimal installs. The distribution's own nodejs is often older than that. Debian 12 ships Node 18 and Ubuntu 22.04 ships Node 12, so the dependency cannot be satisfied from their repositories. On those, install Node 22 or newer from NodeSource or with nvm first. A Node from nvm or a tarball is not known to dpkg, so install with `sudo dpkg -i --ignore-depends=nodejs <file>` (deb) or `sudo rpm -i --nodeps <file>` (rpm), and make sure `node` is on the PATH that runs `/usr/bin/alexactl`. Fedora's `nodejs` package is new enough, which is how CI tests the rpm.
 
