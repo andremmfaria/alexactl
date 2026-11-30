@@ -1,5 +1,6 @@
 import { compileFilter, groupRecord } from "../../domain/filter.js";
 import { isEndpointId } from "../../domain/deviceTarget.js";
+import { checkGroups, type GroupCheckReport } from "../../domain/groupCheck.js";
 import { planMemberChange } from "../../domain/groupMembers.js";
 import { UsageError } from "../../utils/errors.js";
 import { GroupMemberOperation, type Device, type GroupMemberChange } from "../../utils/types.js";
@@ -28,6 +29,80 @@ export async function listGroups({ gateway, render }: CommandContext, filterExpr
       ],
       data,
     );
+  });
+  return result;
+}
+
+// Class of answer of a probe for one dangling member. No read-only by-id call can be derived from
+// the code the tool already has (the endpoints query takes no id filter there and
+// getSmarthomeEntities lists everything), and an invented request shape is worse than no answer,
+// so the only class today is "unsupported" and no request is sent. The shape leaves room for
+// found, not-found and error classes once a by-id read is confirmed.
+export interface MemberProbe {
+  id: string;
+  result: "unsupported";
+  detail: string;
+}
+
+const PROBE_UNSUPPORTED =
+  "no read-only by-id endpoint read is known from existing code; nothing was requested";
+
+export interface GroupCheckOutput extends GroupCheckReport {
+  probes?: MemberProbe[];
+}
+
+// Read-only integrity scan: groups against the device inventory (two reads, nothing written).
+// With probe, each dangling member gets an entry explaining what could be learned about it.
+export async function checkGroupIntegrity(
+  { gateway, render }: CommandContext,
+  options: { probe?: boolean; filter?: string | undefined } = {},
+): Promise<GroupCheckOutput> {
+  const filter = options.filter === undefined ? undefined : compileFilter(options.filter);
+  const [groups, devices] = await Promise.all([gateway.listGroups(), gateway.listDevices()]);
+  const report = checkGroups(
+    groups,
+    devices,
+    filter ? (g) => filter.matches(groupRecord(g)) : undefined,
+  );
+  const result: GroupCheckOutput = options.probe
+    ? {
+        ...report,
+        probes: report.groups
+          .flatMap((g) => g.dangling)
+          .map((id) => ({ id, result: "unsupported", detail: PROBE_UNSUPPORTED })),
+      }
+    : report;
+  render.print(result, (data, line) => {
+    if (data.groups.length === 0) return line("No groups.");
+    render.table(
+      [
+        { header: "id", value: (g) => g.id },
+        { header: "name", value: (g) => g.name },
+        { header: "members", value: (g) => g.members },
+        { header: "dangling", value: (g) => g.dangling.join(", ") },
+        { header: "duplicates", value: (g) => g.duplicates.join(", ") },
+        { header: "unresolved", value: (g) => g.unresolved.join(", ") },
+        { header: "empty", value: (g) => (g.empty ? "yes" : "") },
+      ],
+      data.groups,
+    );
+    const s = data.summary;
+    line(
+      `${s.groups} group(s), ${s.members} member(s): ${s.danglingMembers} dangling, ${s.duplicateMembers} duplicate, ${s.unresolvedMembers} unresolved, ${s.emptyGroups} empty group(s).`,
+    );
+    if (s.shared.length > 0) {
+      line("Devices in more than one group (informational):");
+      render.table(
+        [
+          { header: "id", value: (d) => d.id },
+          { header: "name", value: (d) => d.name },
+          { header: "groups", value: (d) => d.groups.join(", ") },
+        ],
+        s.shared,
+      );
+    }
+    for (const p of data.probes ?? []) line(`probe ${p.id}: ${p.result} (${p.detail})`);
+    line(s.clean ? "Clean." : "Findings exist (exit code 1).");
   });
   return result;
 }

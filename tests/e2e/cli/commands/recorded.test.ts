@@ -40,7 +40,43 @@ test("doctor --online on the recorded account reports every probe ok", async () 
     expect(by("online: inventory")?.detail).toContain("17 echo, 11 smart home");
     expect(by("online: groups")).toMatchObject({ status: "ok", detail: "7 group(s)" });
     expect(by("online: routines")).toMatchObject({ status: "ok", detail: "12 routine(s)" });
+    expect(by("online: group integrity")).toMatchObject({ status: "warn" });
+    expect(by("online: group integrity")?.detail).toContain("28 dangling");
     sb.expectReadOnly(run);
+    sb.expectClean(run);
+  });
+});
+
+test("groups check on the recorded account flags the orphan among the sampled-out members, exits 1 and sends no write", async () => {
+  await withSandbox({ seed: true }, async (sb) => {
+    const run = await sb.run(["groups", "check", "--probe", "--json"], RECORDED);
+    expect(run.code).toBe(1);
+    const report = parseJson<{
+      groups: Array<{ id: string; dangling: string[]; duplicates: string[]; unresolved: string[] }>;
+      summary: { groups: number; danglingMembers: number; clean: boolean };
+      probes: Array<{ id: string; result: string }>;
+    }>(run.stdout);
+    expect(report.groups).toHaveLength(7);
+    // The recorded endpoints are a sample of 11 of 96, so 28 of the 33 members are dangling here;
+    // only 0901 is a genuine orphan (a member id that is not in the full inventory either).
+    expect(report.summary).toMatchObject({ groups: 7, danglingMembers: 28, clean: false });
+    const all = report.groups.flatMap((g) => g.dangling);
+    expect(all).toContain("amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000901");
+    expect(report.probes.map((p) => p.id)).toEqual(all);
+    expect(report.probes.every((p) => p.result === "unsupported")).toBe(true);
+    sb.expectReadOnly(run);
+    sb.expectClean(run);
+  });
+});
+
+test("groups check in human mode prints the table and the exit 1 note", async () => {
+  await withSandbox({ seed: true }, async (sb) => {
+    const run = await sb.run(["groups", "check"], RECORDED);
+    expect(run.code).toBe(1);
+    expect(run.stdout).toMatch(
+      /^id\s+name\s+members\s+dangling\s+duplicates\s+unresolved\s+empty$/m,
+    );
+    expect(run.stdout).toContain("Findings exist (exit code 1).");
     sb.expectClean(run);
   });
 });

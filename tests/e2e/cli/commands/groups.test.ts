@@ -26,3 +26,15 @@ test("groups list in human mode prints a table with one row per group", async ()
     sb.expectClean(run);
   });
 });
+
+test("groups check on the default scenario is clean and exits 0", async () => {
+  await withSandbox({ seed: true }, async (sb) => {
+    const run = await sb.run(["groups", "check", "--json"]);
+    expect(run.code).toBe(0);
+    const report = parseJson<{ groups: unknown[]; summary: { clean: boolean } }>(run.stdout);
+    expect(report.groups).toHaveLength(1);
+    expect(report.summary.clean).toBe(true);
+    sb.expectReadOnly(run);
+    sb.expectClean(run);
+  });
+});

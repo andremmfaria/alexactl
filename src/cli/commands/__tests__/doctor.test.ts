@@ -134,14 +134,16 @@ test("online probes read inventory, groups and routines only", async () => {
       { kind: "echo", id: "S1", name: "E", type: "ECHO", reachability: "online", groups: [] },
       {
         kind: "smarthome",
-        id: "e1",
+        id: "amzn1.alexa.endpoint.e1",
         name: "L",
         type: "LIGHT",
         reachability: "unknown",
         groups: [],
       },
     ],
-    listGroups: () => [{ id: "g", name: "G", memberIds: [], source: "graphql" }],
+    listGroups: () => [
+      { id: "g", name: "G", memberIds: ["amzn1.alexa.endpoint.e1"], source: "graphql" },
+    ],
     listRoutines: () => [],
   });
   const report = await runDoctor(await ctx({ online: true, gateway }));
@@ -150,7 +152,26 @@ test("online probes read inventory, groups and routines only", async () => {
     "ok",
     "ok",
     "ok",
+    "ok",
   ]);
+  expect(status(report, "online: group integrity")).toBe("ok");
+  expect(report.ok).toBe(true);
+});
+
+test("group integrity warns about dangling members without extra reads and does not fail the run", async () => {
+  const gateway = createFakeGateway({
+    listDevices: () => [],
+    listGroups: () => [
+      { id: "g", name: "G", memberIds: ["amzn1.alexa.endpoint.gone"], source: "graphql" },
+    ],
+    listRoutines: () => [],
+  });
+  const report = await runDoctor(await ctx({ online: true, gateway }));
+  expect(gateway.calls.map(([op]) => op)).toEqual(["listDevices", "listGroups", "listRoutines"]);
+  expect(status(report, "online: group integrity")).toBe("warn");
+  expect(report.checks.find((c) => c.name === "online: group integrity")!.detail).toContain(
+    "1 dangling",
+  );
   expect(report.ok).toBe(true);
 });
 
@@ -170,6 +191,7 @@ test("schema drift, auth and ambiguous 403 are reported distinctly and fail the 
   expect(report.checks.filter((c) => c.name.startsWith("online")).map((c) => c.status)).toEqual([
     "drift",
     "rejected",
+    "skipped",
     "auth",
   ]);
   expect(report.ok).toBe(false);

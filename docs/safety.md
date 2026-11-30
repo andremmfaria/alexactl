@@ -91,13 +91,17 @@ These reach Amazon through request shapes taken from other projects' source. The
 
 Also unverified: the `Routines-Version` header value `3.0.264101` (the recordings hold no headers; reads do not send it, see [research/routine-recordings.md](research/routine-recordings.md)), the sensitive keyword list (checked against the 12 recorded routines: none flagged, but the real smart home action names only an opaque endpoint id, so a lock targeted by `turnOn` or `turnOff` is invisible to it), the `ParallelNode` write shape, the offline side of reachability (smart home reachability is read from `legacyAppliance.applianceNetworkState.reachability`; only `REACHABLE` was observed on one real account, and the `UNREACHABLE` mapping is a guess), and the whole routine converter against Amazon. The non-experimental commands use alexa-remote2 methods that other projects exercise daily, but their writes have not been run from this repository against a live account either. Only the read commands (`doctor --online`, `inventory`, `groups list`, `routines list`) have been checked live, on one amazon.co.uk account on 2026-11-30 (see [todo.md](todo.md)).
 
+## Group integrity scan
+
+`groups check` is read-only: it needs no `--yes`, makes only the groups and device inventory reads, and has no write path. It exits 1 when it finds a dangling, duplicate or unresolved member or an empty group, so scripts can gate on it. `--probe` never sends a request today, because no read-only by-id endpoint read is derivable from existing code with reasonable confidence; each dangling member is reported as `unsupported` instead of guessing a request shape. A dangling member can be an orphan left behind by a deleted or third party device, or an inventory read that was cut short, so check the result before changing a group; the scan never removes anything.
+
 ## Safe order for live tests
 
 From the safety review (docs/decisions/fix-review-safety.md). Run each step only when the previous one is clean, on a secondary account for the writes. Stop everything on a CAPTCHA, a burst of 403s, or an Amazon security email. Keep the 600 ms spacing for reads, leave several seconds between writes, cap writes per run at a small number, and never loop a write.
 
 1. Offline gate: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, then `npm run build` and `npm run test:e2e` (the mocked Amazon end to end tests). Dry-run guarantees, snapshot, audit and the region check are covered offline.
 2. `alexactl login` once on the dedicated account, then `login check`. If you change the login User-Agent default, this is the one login that tests it.
-3. Read only: `doctor --online`, `inventory`, `groups list`, `routines list`. Record scrubbed baselines and replace the UNVERIFIED fixtures. Compare against what you know about your devices.
+3. Read only: `doctor --online`, `inventory`, `groups list`, `groups check`, `routines list`. Record scrubbed baselines and replace the UNVERIFIED fixtures. Compare against what you know about your devices.
 4. `inventory stale`, read only. Check every flagged row by hand.
 5. `routines export` of real routines (read only on Amazon), check which are convertible. The converter needs real exports from the real account, not the secondary one.
 6. Non-experimental writes: `devices rename` on a throwaway device name, then rename it back. Then settings (volume, DND) on one device.

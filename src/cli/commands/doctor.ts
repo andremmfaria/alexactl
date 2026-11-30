@@ -10,6 +10,7 @@ import {
 } from "../../session/keyProvider.js";
 import { isLazySessionStore } from "../../session/lazySessionStore.js";
 import { probeWithTimeout, type StoreSelectionInfo } from "../../session/selectStore.js";
+import { checkGroups } from "../../domain/groupCheck.js";
 import { resolvePaths, type Paths } from "../../utils/paths.js";
 import { configSources, type Config } from "../../utils/config.js";
 import {
@@ -25,6 +26,8 @@ import {
   GroupSource,
   OPERATIONS,
   type AlexaGateway,
+  type Device,
+  type Group,
   type OperationMeta,
   type OperationName,
 } from "../../utils/types.js";
@@ -432,9 +435,13 @@ async function onlineChecks(ctx: DoctorContext): Promise<Check[]> {
     return [{ name: "online: connect", ...failure }];
   }
   const gateway = ctx.gateway;
-  return [
+  // The integrity line reuses the two reads below; it adds no request of its own.
+  let devicesRead: Device[] | undefined;
+  let groupsRead: Group[] | undefined;
+  const checks = [
     await probe("online: inventory (getDevices + getSmarthomeDevicesV2)", async () => {
       const devices = await gateway.listDevices();
+      devicesRead = devices;
       const smart = devices.filter((d) => d.kind === "smarthome");
       const unknown = smart.filter((d) => d.reachability === "unknown").length;
       return {
@@ -443,6 +450,7 @@ async function onlineChecks(ctx: DoctorContext): Promise<Check[]> {
     }),
     await probe("online: groups (listDeviceGroups)", async () => {
       const groups = await gateway.listGroups();
+      groupsRead = groups;
       if (groups.some((g) => g.source === GroupSource.PhoenixLegacy)) {
         return {
           status: CheckStatus.Warn,
@@ -455,6 +463,23 @@ async function onlineChecks(ctx: DoctorContext): Promise<Check[]> {
       detail: `${(await gateway.listRoutines()).length} routine(s)`,
     })),
   ];
+  if (devicesRead && groupsRead) {
+    const { summary } = checkGroups(groupsRead, devicesRead);
+    checks.splice(2, 0, {
+      name: "online: group integrity",
+      status: summary.clean ? CheckStatus.Ok : CheckStatus.Warn,
+      detail: summary.clean
+        ? "no dangling, duplicate or unresolved group members"
+        : `${summary.danglingMembers} dangling, ${summary.duplicateMembers} duplicate, ${summary.unresolvedMembers} unresolved, ${summary.emptyGroups} empty group(s); run "alexactl groups check"`,
+    });
+  } else {
+    checks.splice(2, 0, {
+      name: "online: group integrity",
+      status: CheckStatus.Skipped,
+      detail: "needs the inventory and groups probes to succeed",
+    });
+  }
+  return checks;
 }
 
 // Read-only diagnostics. Offline checks use local state only; the online probes run only when the

@@ -441,6 +441,23 @@ export function buildProgram(deps: ProgramDeps): Command {
     groups.listGroups(ctx, filterOf(flags)),
   );
   gatewayAction(
+    addFilterOption(
+      grp
+        .command("check")
+        .description(
+          "Scan groups for dangling, duplicate and unresolved members (read-only; exit 1 when findings exist)",
+        )
+        .option("--probe", "explain each dangling member with a read-only lookup, when one exists"),
+    ),
+    async (ctx, _args, flags) => {
+      const result = await groups.checkGroupIntegrity(ctx, {
+        probe: Boolean(flags["probe"]),
+        filter: filterOf(flags),
+      });
+      if (!result.summary.clean) deps.setExitCode(1);
+    },
+  );
+  gatewayAction(
     addWriteFlags(
       grp
         .command("create <name> <deviceIds>")

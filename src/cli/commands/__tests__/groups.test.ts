@@ -41,6 +41,57 @@ test("listGroups normalizes the gateway groups", async () => {
   ]);
 });
 
+test("checkGroupIntegrity reads groups and devices only and reports the dangling member", async () => {
+  const {
+    ctx: c,
+    gateway,
+    out,
+  } = ctx({
+    listGroups: () => [
+      { id: "g1", name: "Office", memberIds: [E(1), E(9)], source: "graphql" },
+      { id: "g2", name: "Other", memberIds: [E(2)], source: "graphql" },
+    ],
+  });
+  const result = await groups.checkGroupIntegrity(c);
+  expect(result.groups[0]).toMatchObject({ id: "g1", dangling: [E(9)] });
+  expect(result.summary.clean).toBe(false);
+  expect(result).not.toHaveProperty("probes");
+  expect(ops(gateway).sort()).toEqual(["listDevices", "listGroups"]);
+  expect(JSON.parse(out.join("")).summary.danglingMembers).toBe(1);
+});
+
+test("checkGroupIntegrity --probe sends no request and says no by-id read is known", async () => {
+  const { ctx: c, gateway } = ctx({
+    listGroups: () => [{ id: "g1", name: "Office", memberIds: [E(9)], source: "graphql" }],
+  });
+  const result = await groups.checkGroupIntegrity(c, { probe: true });
+  expect(result.probes).toEqual([
+    { id: E(9), result: "unsupported", detail: expect.stringContaining("nothing was requested") },
+  ]);
+  expect(ops(gateway).sort()).toEqual(["listDevices", "listGroups"]);
+});
+
+test("checkGroupIntegrity --filter limits the groups and prints a human table", async () => {
+  const out: string[] = [];
+  const gateway = createFakeGateway({
+    listDevices: () => [E(1)].map(device),
+    listGroups: () => [
+      { id: "g1", name: "Office", memberIds: [E(1), E(9)], source: "graphql" },
+      { id: "g2", name: "Kitchen", memberIds: [E(1)], source: "graphql" },
+    ],
+  });
+  const render = createRenderer({ json: false, write: (t) => void out.push(t), color: false });
+  const result = await groups.checkGroupIntegrity(
+    { gateway, render },
+    { probe: true, filter: "name:Office" },
+  );
+  expect(result.groups.map((g) => g.id)).toEqual(["g1"]);
+  const text = out.join("");
+  expect(text).toMatch(/^id\s+name\s+members\s+dangling/m);
+  expect(text).toContain("Findings exist (exit code 1).");
+  expect(text).toContain(`probe ${E(9)}: unsupported`);
+});
+
 test("createGroup reports a skipped dry-run with the planned request, not applied", async () => {
   const { ctx: c, out } = ctx({
     createGroup: () => ({
