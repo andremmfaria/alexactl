@@ -73,6 +73,34 @@ A skipped write exits 0. The output has `"applied": false` and a `reason`. A dry
 
 The delete commands are `delete-smarthome-device`, `groups delete`, `routines delete` and `settings alarms-timers delete`. The confirm value is the same id you pass as the argument, for example `groups delete <id> --yes --confirm <id>`.
 
+## Filter expressions
+
+The list commands take `--filter <expression>` (wired up per command in the Commands section). An expression is one or more terms combined with `|` (OR) and `&` (AND). `&` binds tighter than `|`, so `a&b|c` means `(a AND b) OR c`. There is no grouping with parentheses and no negation. Whitespace around a term is ignored, and whitespace inside a term is kept.
+
+| Term | Meaning |
+|---|---|
+| `field:value` | Case-insensitive substring match on that field. `name:kitchen` matches `Kitchen Echo`. |
+| `field:{regex}` | Case-insensitive regular expression (JavaScript syntax, unanchored, so use `^` and `$` to anchor) on that field. One pair of matching single or double quotes inside the braces is stripped, so `type:{'^T.*'}` and `type:{^T.*}` are the same. |
+| `value` (no field) | Matches against id, name, type, manufacturer and model. Treated as a regex when it contains any of `\ ^ $ . * + ? ( ) [ ] { }`, otherwise as a case-insensitive substring. `{regex}` with no field is always a regex. |
+
+Fields: `id`, `name`, `type`, `status` (`online`, `offline` or `unknown`), `room`, `manufacturer`, `model`, `kind` (`echo`, `smarthome`, or `group` for a group), and `group` (the name or id of a group the device belongs to; a group is its own group). `type` matches the label shown in the table, so an Alexa app entry matches both `app` and `VOX`. Field names are case-insensitive. A field that a listed item does not have (for example `room` on a routine) never matches. Routines have the fields `id`, `name` and `status`; groups have `id`, `name`, `kind` and `group`.
+
+A `|` or `&` inside braces belongs to the regex, so `name:{^(kitchen|office)}` is one term. Braces inside a regex may nest if they balance, for example `{a{1,2}}`. A colon in a bare term is read as a field separator; to search text that contains a colon, put it in braces: `{a:b}`.
+
+Examples:
+
+```
+alexactl devices list --filter 'type:{^T.*}|amzn1.alexa.endpoint.*'
+alexactl devices list --filter 'kind:smarthome&status:offline'
+alexactl devices list --filter 'group:office|name:lamp'
+alexactl groups list --filter 'office'
+alexactl routines list --filter 'status:disabled'
+```
+
+The first example lists devices whose type starts with `T`, plus any device whose id matches `amzn1.alexa.endpoint.*`. The quotes inside the braces are optional, so `type:{'^T.*'}|amzn1.alexa.endpoint.*` is the same expression.
+
+Errors: an unknown field, an empty term, an unbalanced brace or an invalid regular expression is a usage error (exit 64) with a one line message, never a stack trace. Limits against catastrophic patterns: the whole expression may be at most 1000 characters, a pattern at most 200, and there may be at most 32 terms. Patterns with a nested quantifier such as `(a+)+` and backreferences are refused. Regular expressions are compiled with the case-insensitive flag only; there is no way to pass other flags.
+
 ## Commands
 
 IDs: `inventory` prints Echo serials and smart home endpoint ids (`amzn1.alexa.endpoint.*`). Device arguments marked `serial or name` are handed to alexa-remote2, which accepts a serial number or a device name.
