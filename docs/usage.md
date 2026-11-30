@@ -35,6 +35,7 @@ Put these before the subcommand.
 | Flag | Meaning |
 |---|---|
 | `--json` | Machine-readable output on stdout. Notices and warnings stay on stderr. |
+| `--wide` | Do not truncate table columns to the terminal width. Tables are only fitted when stdout is a terminal; piped output is never truncated and never coloured. |
 | `--region <region>` | `amazon.co.uk` (default), `amazon.ie` or `amazon.com`. Overrides the config file and environment. |
 | `-v`, `--verbose` | Log to stderr at info. `-vv` for debug. Without it the level comes from `logLevel` (default `warn`). |
 | `--version` | Print the version. |
@@ -63,8 +64,8 @@ IDs: `inventory` prints Echo serials and smart home endpoint ids (`amzn1.alexa.e
 
 | Command | Behavior |
 |---|---|
-| `inventory` | Lists Echo devices, smart home devices and groups with id, name, type, reachability and room. Smart home reachability comes from `applianceNetworkState.reachability` (only `REACHABLE` has been observed; the `UNREACHABLE` to offline mapping is an unverified guess; any other value is `unknown`). Room is not populated. |
-| `inventory stale` | Read-only heuristic report of duplicate and possibly stale smart home devices. Each row has its reasons and a confidence (`likely`, `possible`, `info`). Capped at 50 rows. Never a deletion list. |
+| `inventory` | Prints one aligned table per kind (Echo devices, smart home devices, groups). Columns are id, name, type, status and room, plus manufacturer and model for smart home devices and members for groups. On a terminal, long ids and names are cut with an ellipsis to fit the width; `--wide` disables that, and `--json` is unchanged. Smart home reachability comes from `applianceNetworkState.reachability` (only `REACHABLE` has been observed; the `UNREACHABLE` to offline mapping is an unverified guess; any other value is `unknown`). Room is not populated. |
+| `inventory stale` | Read-only heuristic report (a table with a reasons column) of duplicate and possibly stale smart home devices. Each row has its reasons and a confidence (`likely`, `possible`, `info`). Capped at 50 rows. Never a deletion list. |
 | `rename-device <deviceId> <newName>` | Renames an Echo device. |
 | `delete-smarthome-device <deviceId>` | EXPERIMENTAL, destructive. `<deviceId>` must be the endpoint id from `inventory`. An applianceId, an Echo device and an Amazon-registered endpoint are refused. Uses GraphQL `forgetEndpoint`. |
 
@@ -72,7 +73,7 @@ IDs: `inventory` prints Echo serials and smart home endpoint ids (`amzn1.alexa.e
 
 | Command | Behavior |
 |---|---|
-| `groups list` | Lists groups with id, name, member ids and source. |
+| `groups list` | Table of groups with id, name, member count and source. |
 | `groups create <name> <deviceIds>` | EXPERIMENTAL. `deviceIds` is comma-separated endpoint ids. Each must be an endpoint id that a fresh read knows. Duplicates are dropped. |
 | `groups set-members <groupId> <deviceIds>` | EXPERIMENTAL. Default operation adds. `--operation add\|remove\|replace`. ADD and REMOVE go one id per call. `replace` is refused if it would drop a current member (Echo members included) unless `--allow-removal`. The dry run shows what would be added, removed and kept. A change that does nothing prints `Nothing to change.` and sends nothing. |
 | `groups delete <groupId>` | EXPERIMENTAL, destructive. |
@@ -81,7 +82,7 @@ IDs: `inventory` prints Echo serials and smart home endpoint ids (`amzn1.alexa.e
 
 | Command | Behavior |
 |---|---|
-| `routines list` | Lists routines with id, name and status. |
+| `routines list` | Table of routines with id, name and status. |
 | `routines export <filePath>` | Writes every routine to a file in alexactl's own `alexactl-routines-export` version 2 format, mode 0600. Needs `--yes` because it writes a file. Routines the converter cannot write back faithfully are listed with `convertible: false` and a reason. |
 | `routines import <filePath>` | EXPERIMENTAL. Creates a routine, always `DISABLED`, from an export file. `--routine <nameOrId>` picks one entry from a multi-routine file (required when the file holds more than one). `--allow-duplicate` allows a name that already exists. `--allow-sensitive` allows actions that look like they touch locks, doors or security. |
 | `routines edit <routineId> <filePath>` | EXPERIMENTAL. Full replace of an existing routine from an export file. Accepts `--routine` and `--allow-sensitive`. The routine is snapshotted first. Test on a clone. |

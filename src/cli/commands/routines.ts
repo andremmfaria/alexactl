@@ -28,7 +28,15 @@ export async function listRoutines({ gateway, render }: CommandContext) {
     status: r.status,
   }));
   render.print(result, (data, line) => {
-    for (const r of data) line(`[routine] ${r.id}  ${r.name || "(unnamed)"}  status=${r.status}`);
+    if (data.length === 0) return line("No routines.");
+    render.table(
+      [
+        { header: "id", value: (r) => r.id },
+        { header: "name", value: (r) => r.name || "(unnamed)" },
+        { header: "status", value: (r) => r.status },
+      ],
+      data,
+    );
   });
   return result;
 }

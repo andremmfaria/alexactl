@@ -1,6 +1,41 @@
 import { resolveForgetTarget } from "../../domain/deviceTarget.js";
 import { findStaleDevices, type StaleFinding } from "../../domain/staleness.js";
-import { printOutcome, type CommandContext } from "../render.js";
+import { printOutcome, type CommandContext, type TableColumn } from "../render.js";
+import type { Device } from "../../utils/types.js";
+
+const DEVICE_COLUMNS: TableColumn<Device>[] = [
+  { header: "id", value: (d) => d.id },
+  { header: "name", value: (d) => d.name },
+  { header: "type", value: (d) => (typeof d.type === "string" ? d.type : undefined) },
+  { header: "status", value: (d) => d.reachability },
+  { header: "room", value: (d) => d.room },
+];
+
+const SMARTHOME_COLUMNS: TableColumn<Device>[] = [
+  { header: "id", value: (d) => d.id },
+  { header: "name", value: (d) => d.name },
+  { header: "type", value: (d) => (typeof d.type === "string" ? d.type : undefined) },
+  { header: "manufacturer", value: (d) => d.smarthome?.manufacturerName },
+  { header: "model", value: (d) => d.smarthome?.modelName },
+  { header: "status", value: (d) => d.reachability },
+  { header: "room", value: (d) => d.room },
+];
+
+const GROUP_COLUMNS: TableColumn<{ id: string; name: string | undefined; members: number }>[] = [
+  { header: "id", value: (g) => g.id },
+  { header: "name", value: (g) => g.name },
+  { header: "members", value: (g) => g.members },
+];
+
+const STALE_COLUMNS: TableColumn<StaleFinding>[] = [
+  { header: "confidence", value: (f) => f.confidence },
+  { header: "id", value: (f) => f.id },
+  { header: "name", value: (f) => f.name ?? "(unnamed)" },
+  { header: "source", value: (f) => f.source },
+  { header: "status", value: (f) => f.reachability },
+  { header: "enablement", value: (f) => f.enablement ?? "unknown" },
+  { header: "reasons", value: (f) => f.reasons.join("; ") },
+];
 
 export async function listInventory({ gateway, render }: CommandContext) {
   const [devices, groups] = await Promise.all([gateway.listDevices(), gateway.listGroups()]);
@@ -11,16 +46,14 @@ export async function listInventory({ gateway, render }: CommandContext) {
   };
 
   render.print(result, (data, line) => {
-    const row = (tag: string, d: (typeof devices)[number]) =>
-      line(
-        `  [${tag}] ${d.id}  ${d.name}  (${String(d.type)})  ${d.reachability}  room=${d.room || "-"}`,
-      );
     line(`Echo devices: ${data.echoDevices.length}`);
-    data.echoDevices.forEach((d) => row("echo", d));
+    if (data.echoDevices.length > 0) render.table(DEVICE_COLUMNS, data.echoDevices);
+    line("");
     line(`Smart home devices: ${data.smarthomeDevices.length}`);
-    data.smarthomeDevices.forEach((d) => row("smarthome", d));
+    if (data.smarthomeDevices.length > 0) render.table(SMARTHOME_COLUMNS, data.smarthomeDevices);
+    line("");
     line(`Groups: ${data.groups.length}`);
-    for (const g of data.groups) line(`  [group] ${g.id}  ${g.name}  members=${g.members}`);
+    if (data.groups.length > 0) render.table(GROUP_COLUMNS, data.groups);
   });
   return result;
 }
@@ -46,13 +79,7 @@ export async function staleReport({ gateway, render }: CommandContext) {
   const report = findStaleDevices(await gateway.listDevices());
   render.print(report, (data, line) => {
     line(`Scanned ${data.scanned} smart home device(s); ${data.findings.length} row(s) flagged.`);
-    const row = (f: StaleFinding) =>
-      line(
-        `  [${f.confidence}] ${f.id}  ${f.name ?? "(unnamed)"}  source=${f.source}  ` +
-          `reachability=${f.reachability}  enablement=${f.enablement ?? "unknown"}\n` +
-          `      ${f.reasons.join("; ")}`,
-      );
-    data.findings.forEach(row);
+    if (data.findings.length > 0) render.table(STALE_COLUMNS, data.findings);
     for (const w of data.warnings) line(`warning: ${w}`);
     line("This is a heuristic report. Nothing was changed and nothing here is a deletion list.");
   });

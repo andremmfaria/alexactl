@@ -23,7 +23,7 @@ import * as loginCmd from "./commands/login.js";
 import * as routines from "./commands/routines.js";
 import * as sessionCmd from "./commands/session.js";
 import * as settings from "./commands/settings.js";
-import { createRenderer, type CommandContext, type Renderer } from "./render.js";
+import { createRenderer, terminalOptions, type CommandContext, type Renderer } from "./render.js";
 
 // Everything the program needs from the outside world, injected so tests can run it in-process.
 export interface ProgramDeps {
@@ -108,6 +108,7 @@ export function defaultDeps(): ProgramDeps {
 
 interface GlobalOptions {
   json?: boolean;
+  wide?: boolean;
   region?: string;
   verbose?: number;
 }
@@ -149,6 +150,7 @@ export function buildProgram(deps: ProgramDeps): Command {
   const program = new Command();
   program.name("alexactl").description("Unofficial Amazon Alexa account CLI").version(VERSION);
   program.option("--json", "machine-readable JSON output", false);
+  program.option("--wide", "do not truncate table columns to the terminal width", false);
   program.option("--region <region>", "Amazon region (amazon.co.uk, amazon.ie, amazon.com)");
   program.option(
     "-v, --verbose",
@@ -159,7 +161,12 @@ export function buildProgram(deps: ProgramDeps): Command {
 
   const global = () => program.opts<GlobalOptions>();
   const renderer = (): Renderer =>
-    createRenderer({ json: Boolean(global().json), write: deps.write });
+    createRenderer({
+      json: Boolean(global().json),
+      write: deps.write,
+      wide: Boolean(global().wide),
+      ...terminalOptions(),
+    });
 
   async function setup() {
     const config = await deps.loadConfig({ region: global().region });

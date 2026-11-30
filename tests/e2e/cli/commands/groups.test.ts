@@ -16,11 +16,12 @@ test("groups list --json parses the GraphQL answer", async () => {
   });
 });
 
-test("groups list in human mode prints one line per group", async () => {
+test("groups list in human mode prints a table with one row per group", async () => {
   await withSandbox({ seed: true }, async (sb) => {
     const run = await sb.run(["groups", "list"]);
     expect(run.code).toBe(0);
-    expect(run.stdout).toContain("[group] amzn1.alexa.group.00000000-0000-0000-0000-00000000000a");
+    expect(run.stdout).toMatch(/^id\s+name\s+members\s+source$/m);
+    expect(run.stdout).toMatch(/amzn1\.alexa\.group\.00000000-0000-0000-0000-00000000000a\s+/);
     expect(run.stdout).toContain("Office");
     sb.expectClean(run);
   });

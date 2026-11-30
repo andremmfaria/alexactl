@@ -12,10 +12,19 @@ export async function listGroups({ gateway, render }: CommandContext) {
     source: g.source,
   }));
   render.print(result, (data, line) => {
-    for (const g of data) {
-      const tag = g.source === "phoenix-legacy" ? "group, legacy phoenix read" : "group";
-      line(`[${tag}] ${g.id}  ${g.name}  members=${g.memberIds.length}`);
-    }
+    if (data.length === 0) return line("No groups.");
+    render.table(
+      [
+        { header: "id", value: (g) => g.id },
+        { header: "name", value: (g) => g.name },
+        { header: "members", value: (g) => g.memberIds.length },
+        {
+          header: "source",
+          value: (g) => (g.source === "phoenix-legacy" ? "legacy phoenix" : g.source),
+        },
+      ],
+      data,
+    );
   });
   return result;
 }

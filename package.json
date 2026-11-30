@@ -45,6 +45,7 @@
     "@napi-rs/keyring": "2.1.2",
     "alexa-cookie2": "^5.0.6",
     "alexa-remote2": "^8.1.1",
+    "cli-table3": "^0.6.5",
     "commander": "^15.1.0",
     "cosmiconfig": "^10.0.1",
     "pino": "^10.4.0",

@@ -1,0 +1,48 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`inventory on the recorded account prints one aligned table per kind (snapshot) 1`] = `
+"Echo devices: 17
+id              name    type           status   room
+ECHO-SERIAL-1   echo-1  WHA            online   -
+ECHO-SERIAL-1   echo-2  ROOK           online   -
+ECHO-SERIAL-2   echo-3  KNIGHT         online   -
+ECHO-SERIAL-2   echo-4  REAVER         offline  -
+ECHO-SERIAL-6   echo-1  KNIGHT         online   -
+ECHO-SERIAL-3   echo-5  ECHO           offline  -
+ECHO-SERIAL-10  echo-6  UNKNOWN        online   -
+ECHO-SERIAL-7   echo-7  VOX            online   -
+ECHO-SERIAL-8   echo-8  ECHO           offline  -
+ECHO-SERIAL-9   echo-8  ECHO           offline  -
+ECHO-SERIAL-10  echo-8  ECHO           offline  -
+ECHO-SERIAL-11  echo-8  ECHO           online   -
+ECHO-SERIAL-12  echo-9  VOX_ACCESSORY  offline  -
+ECHO-SERIAL-13  echo-9  VOX_ACCESSORY  offline  -
+ECHO-SERIAL-14  echo-9  VOX_ACCESSORY  offline  -
+ECHO-SERIAL-15  echo-9  VOX_ACCESSORY  online   -
+ECHO-SERIAL-16  echo-7  VOX            online   -
+
+Smart home devices: 11
+id                                                         name       type                 manufacturer    model    status  room
+amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000001  device-1   CONTACT_SENSOR       Home Assistant  text-1   online  -
+amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000003  device-3   TV                   Home Assistant  text-2   online  -
+amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000004  device-4   SWITCH               Home Assistant  text-3   online  -
+amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000007  device-7   TEMPERATURE_SENSOR   Home Assistant  text-4   online  -
+amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000008  device-8   CAMERA               Amazon          text-7   online  -
+amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000009  device-9   THERMOSTAT           tevolve         -        online  -
+amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000017  device-17  SMARTPLUG            Home Assistant  text-3   online  -
+amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000025  device-25  LIGHT                Home Assistant  text-8   online  -
+amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000037  device-37  MOTION_SENSOR        Home Assistant  text-1   online  -
+amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000042  device-42  ALEXA_VOICE_ENABLED  Samsung         text-11  online  -
+amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000044  device-44  SPEAKER              Home Assistant  text-2   online  -
+
+Groups: 7
+id                                                      name     members
+amzn1.alexa.group.00000000-0000-0000-0000-000000000001  group-1  1
+amzn1.alexa.group.00000000-0000-0000-0000-000000000002  group-2  4
+amzn1.alexa.group.00000000-0000-0000-0000-000000000003  group-3  3
+amzn1.alexa.group.00000000-0000-0000-0000-000000000004  group-4  4
+amzn1.alexa.group.00000000-0000-0000-0000-000000000005  group-5  2
+amzn1.alexa.group.00000000-0000-0000-0000-000000000006  group-6  15
+amzn1.alexa.group.00000000-0000-0000-0000-000000000007  group-7  4
+"
+`;

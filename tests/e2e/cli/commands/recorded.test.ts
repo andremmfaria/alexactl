@@ -120,3 +120,25 @@ test("every exported recorded routine passes the import dry run, sensitive scan 
     sb.expectClean(exp);
   });
 });
+
+test("inventory on the recorded account prints one aligned table per kind (snapshot)", async () => {
+  await withSandbox({ seed: true }, async (sb) => {
+    const run = await sb.run(["inventory"], RECORDED);
+    expect(run.code).toBe(0);
+    // Not a TTY: no truncation and no escape codes.
+    expect(run.stdout).not.toContain("\u001b");
+    expect(run.stdout).not.toContain("\u2026");
+    expect(run.stdout).toMatchSnapshot();
+    sb.expectReadOnly(run);
+    sb.expectClean(run);
+  });
+});
+
+test("inventory --wide matches the plain output when stdout is not a terminal", async () => {
+  await withSandbox({ seed: true }, async (sb) => {
+    const plain = await sb.run(["inventory"], RECORDED);
+    const wide = await sb.run(["--wide", "inventory"], RECORDED);
+    expect(wide.code).toBe(0);
+    expect(wide.stdout).toBe(plain.stdout);
+  });
+});
