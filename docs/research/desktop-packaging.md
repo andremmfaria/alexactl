@@ -8,7 +8,7 @@ Ship a self-contained "app tree" per OS and arch: the official Node binary, the 
 
 For a solo maintainer with no certificates the cheapest, lowest risk order is: (1) per-OS zip/tarball archives with a checksum file on the release, built and smoke tested on native runners; (2) a Homebrew tap formula (macOS, plus Linuxbrew for free) that depends on `node` and installs the npm tarball, with no signing needed because brew downloads do not get the quarantine flag; (3) a Windows per-user MSI (WiX) or Inno Setup EXE, unsigned at first; (4) Scoop and winget only once the repo or release assets are public; (5) macOS `.pkg`/`.dmg` last, because without a Developer ID and notarization they are the worst user experience of all options.
 
-The repository is private. This is the dominant constraint: winget, Scoop and plain `curl` installs cannot work against a private release without a token, and homebrew-core and winget-pkgs are closed to private projects.
+Update 2026-12-01: the repository is public (verified with `gh`), so the private-repository constraints in this file no longer apply; the legal gate in `docs/legal.md` still does. At the time of writing the repository was private. This was the dominant constraint: winget, Scoop and plain `curl` installs cannot work against a private release without a token, and homebrew-core and winget-pkgs are closed to private projects.
 
 ## What the repo does today (read only)
 

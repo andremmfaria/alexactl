@@ -14,7 +14,7 @@ Check Node first with `node --version`. If it is below 22.18, install a current 
 
 ## Install from GitHub Packages
 
-The repository is private, so GitHub Packages requires authentication even to read. Create a classic personal access token with the `read:packages` scope (GitHub, Settings, Developer settings, Personal access tokens) for an account that can read the repository. Then add the scope mapping and the token to your user `.npmrc` (`~/.npmrc` on Linux and macOS, `%USERPROFILE%\.npmrc` on Windows):
+The repository is public, but the GitHub Packages npm registry still requires authentication even to read. Create a classic personal access token with the `read:packages` scope (GitHub, Settings, Developer settings, Personal access tokens) for an account that can read the repository. Then add the scope mapping and the token to your user `.npmrc` (`~/.npmrc` on Linux and macOS, `%USERPROFILE%\.npmrc` on Windows):
 
 ```
 @andremmfaria:registry=https://npm.pkg.github.com
@@ -197,7 +197,7 @@ If you used `npm link`, run `npm unlink -g @andremmfaria/alexactl` instead. For 
 | Symptom | Cause and fix |
 |---|---|
 | `EACCES` on `npm install -g` | npm cannot write to the global prefix. Do not use `sudo`. Set a user prefix with `npm config set prefix ~/.local` and add `~/.local/bin` to PATH, or use a Node version manager. On Windows the default prefix is in your profile and this does not normally happen. |
-| `401 Unauthorized` or `403` from `npm.pkg.github.com` | Token missing, expired, or lacking `read:packages`, or the account cannot read the private repository. Check the `.npmrc` scope line and token line (`~/.npmrc`, or `%USERPROFILE%\.npmrc` on Windows), and make a new token if needed. |
+| `401 Unauthorized` or `403` from `npm.pkg.github.com` | Token missing, expired, or lacking `read:packages`, or the token belongs to an account that GitHub does not accept for the package. Check the `.npmrc` scope line and token line (`~/.npmrc`, or `%USERPROFILE%\.npmrc` on Windows), and make a new token if needed. |
 | `404 Not Found` for `@andremmfaria/alexactl` | The `@andremmfaria:registry=` line is missing, so npm asks the public registry. Add it. GitHub Packages also returns 404 when the token has no access. |
 | `alexactl` is not recognised after install on Windows | The global npm prefix is not on PATH. Run `npm config get prefix`, add that folder to PATH and open a new terminal. |
 | `doctor` shows `[fail] key source` or `[fail] secret backend` | No key is reachable. Unlock or start the OS keyring, or create a key file with `alexactl session keygen --out <file>` and set `ALEXACTL_SESSION_KEY_FILE`. Over SSH, in a container or in a scheduled task there is often no keyring. |

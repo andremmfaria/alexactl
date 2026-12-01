@@ -8,7 +8,8 @@ alexactl is a short-lived CLI process. It loads config, opens a stored session (
 src/index.ts               thin entry with shebang, calls main(process.argv) and exitWhenFlushed() from cli/main.ts
 src/cli/                   commander wiring, commands, renderer
 src/domain/                pure rules (no I/O)
-src/gateway/               facade composition, decorators, adapters, wire schemas
+src/gateway/               facade composition, decorators, adapters, wire schemas, client barrel and bridge
+lib/alexa-client/          generated Alexa client library (npm workspace), imported only by src/gateway/client
 src/session/               secret stores, key providers, session store, session import, login proxy
 src/utils/                 types, errors, config, paths, private file helpers, logging
 src/testing/               fake gateway, stateful fake remote, file mode assertion (test helpers)
@@ -18,7 +19,7 @@ src/types/                 declare module shim for alexa-cookie2
 The dependency rules, kept by convention and review:
 
 - `cli` talks to `gateway`, `session` and `utils`, and to `domain` for pure helpers.
-- Only `gateway/adapters/remoteLib.ts` imports alexa-remote2. Only `session/authProxy.ts` imports alexa-cookie2.
+- Only `gateway/adapters/remoteLib.ts` and its sibling `remoteLibTransport.ts` import alexa-remote2. Only `session/authProxy.ts` imports alexa-cookie2. `lib/alexa-client` imports nothing from `src`, alexa-remote2 or alexa-cookie2 (an ESLint rule and a test on the built output enforce it), and alexactl imports it only through `src/gateway/client/index.ts`.
 - `utils/types.ts` imports nothing from the project. It holds constants, enums as `as const` objects, interfaces, the operation registry, the region bundles and the experimental command list.
 - `domain` holds pure functions only: device id and name resolution for show, delete and forget (`deviceTarget.ts`), the group list per device (`deviceGroups.ts`, `attachGroups`), the `--filter` expression engine (`filter.ts`, `compileFilter`), the Alexa app device label (`appDevices.ts`), group member planning and verification (`groupMembers.ts`), routine tree walking (`routineNodes.ts`), the sensitive-action scan (`routineSensitivity.ts`) and stale device heuristics (`staleness.ts`).
 
@@ -108,13 +109,17 @@ The group read falls back to the phoenix route only when the GraphQL read fails 
 
 ### Transport port
 
-`Transport.request({ method, path, body, headers, timeoutMs })` is authenticated raw HTTP to the Alexa host that reuses alexa-remote2's cookie, CSRF and User-Agent. `RemoteLibAdapter` implements it with `httpsGet`. Every non-GET request sets `isRetry: true` so alexa-remote2 does not replay it on a 503 or throttle answer. The GraphQL and behaviors adapters test offline against a fake transport.
+`Transport.request({ method, path, body, headers, timeoutMs })` is authenticated raw HTTP to the Alexa host that reuses alexa-remote2's cookie, CSRF and User-Agent. `RemoteLibAdapter` implements it with `httpsGet`. Every non-GET request sets `isRetry: true` so alexa-remote2 does not replay it on a 503 or throttle answer. The library bridge (`RemoteLibTransport`, plan Phase 4) sets it on every request, GET included. The GraphQL and behaviors adapters test offline against a fake transport.
 
 ### Wire layer
 
 `src/gateway/wire/` holds the zod schemas and mappers for Amazon shapes: `echoDevices.ts`, `smartHomeEndpoints.ts`, `groups.ts`, `routines.ts`, `graphqlMutations.ts`, `behaviors.ts`, `routineConvert.ts` and `shapeSummary.ts` (key names and value kinds only, used to describe a drifted shape in an error without quoting values). Schemas are tolerant (`looseObject`, minimal required fields), so a benign addition passes and structural drift becomes a `ResponseShapeError` at the boundary. GraphQL answers failures as HTTP 200 with an `errors` list, so mutation parsing treats an errors list, or a missing echoed field, as a failure.
 
 Reachability is tri-state (`online`, `offline`, `unknown`). Smart home reachability is read from `legacyAppliance.applianceNetworkState.reachability` of the endpoints query: `REACHABLE` maps to `online`, `UNREACHABLE` to `offline` and anything else or missing to `unknown`. Only `REACHABLE` has been observed on a real account (96 of 96), so the `UNREACHABLE` mapping is an unverified guess. Neither the endpoints query nor the Echo device list carries a room or a group, so every device leaves the wire adapters with an empty `groups` array and `attachGroups` in `src/domain/deviceGroups.ts` fills it from the groups list (the domain layer does the join, it is called from `cli/commands/inventory.ts`, not from an adapter or decorator): a smart home device gets the names of the groups that list its endpoint id, and an Echo is joined to its own endpoint by serial number (the `legacyIdentifiers.dmsIdentifier` of the endpoints query, also checking the device type) before the same lookup, falling back to a group member equal to the Echo serial. Names are deduplicated and sorted; a device in no group has an empty array.
+
+### Client library and bridge
+
+Planned, not built yet (plan `docs/plans/alexa-client-implementation.md`, Phase 4 onward; this section is extended after each phase). The library `lib/alexa-client` owns generated operation documents, schemas, validators, the HTTP identity ladder and `classifyResponse`. It defines the ports `HttpTransport`, `Credentials` and `IdentityStore`. alexactl supplies `RemoteLibTransport` (over `httpsGet` and `cookieData`, `isRetry` on every request, status and headers not observable), `errorMap.ts` (`ClientError.kind` to the existing error classes), `identityStore.ts` (attempt log, verdict, 24 hour marker, `live-halt`, files 0600 in the config directory) and the barrel. The library is its own package, built in CI and published to the repository's GitHub Packages npm registry, and alexactl consumes it by subpath import; the root tarball, deb, rpm, desktop and Homebrew staging must work with the library bundled or copied rather than resolved from the registry (plan T1.5). A table of migrated families and their state (legacy default or library default, kill switch variable `ALEXACTL_LEGACY_<FAMILY>` until T11.2) is added here after the first migration.
 
 ### Routine format
 
@@ -137,7 +142,7 @@ All errors extend `AlexaError`, which carries `code`, `exitCode`, `cause` and an
 | `KeyringError` | `CONFIG` | 7 | The OS keyring failed (locked, unreachable, access denied), as opposed to holding no key. Carries a hint to unlock it or use a key file. |
 | `UsageError` | `USAGE` | 64 | Bad arguments or a refused target. |
 
-`classifyHttpFailure(status, contentType, path, cause, body)` in `utils/errors.ts` and `classifyLibError` in `remoteLib.ts` do the mapping. alexa-remote2 reports failures as `Error` or string messages that sometimes carry the status, and passes the raw body as the second callback argument when JSON parsing failed, so classification uses the status found in the message plus that body. Only `\b401\b` is read as auth.
+`classifyLibError` in `remoteLib.ts` does the mapping for every call that goes through alexa-remote2 (status-less, from the message and the body). `classifyHttpFailure(status, contentType, path, cause, body)` in `utils/errors.ts` is status based and has no production caller today, only its tests. alexa-remote2 reports failures as `Error` or string messages that sometimes carry the status, and passes the raw body as the second callback argument when JSON parsing failed, so classification uses the status found in the message plus that body. Only `\b401\b` is read as auth.
 
 ## Session and auth flow
 
