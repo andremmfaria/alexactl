@@ -4,4 +4,5 @@ One file per working day, named `YYYY-MM-DD.md`, written at the end of the day f
 
 Newest first listing:
 
+- [2026-12-02](2026-12-02.md): Phase 0 spikes and Phase 1 skeleton done locally, unpushed commits and branch, finding that the research documents are already public.
 - [2026-12-01](2026-12-01.md): research of the Alexa app API, plan for the generated client `lib/alexa-client`, owner answers, doc edits.
