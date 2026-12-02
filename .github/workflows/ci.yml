@@ -47,6 +47,9 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: npm run format:check
 
+      - name: Identifier hygiene scan
+        run: npm run scan:hygiene
+
       - name: Test
         run: npm test
 

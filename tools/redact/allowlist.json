@@ -1,0 +1,263 @@
+[
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A3C9PE6TNYLTCH",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A10A33FOX2NUBK",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A1RTAM01W29CUP",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A11QM4H9HGV71H",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A3RMGO6LYLH7YN",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A1NABAU7AV5I4D",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A2TF17PFR55MTB",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A2IVLV5VM2W81",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "AS8OPU4NNXJI8",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "ALWUIN0P635PT",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "AE9FIEPOC6D9B",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A16MZVIFVHX6P6",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A2QDHDQIWC2LTG",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A3HVREY4JWAZ6K",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A31PMVIWCRNTX2",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/devices.json",
+    "kind": "customer-id",
+    "value": "A15QWUTQ6FSMYX",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/recorded/routines.json",
+    "kind": "customer-id",
+    "value": "A1F83G8C2ARO7P",
+    "reason": "Amazon marketplace id, a public constant of the region, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/routines.json",
+    "kind": "customer-id",
+    "value": "A1F83G8C2ARO7P",
+    "reason": "Amazon marketplace id, a public constant of the region, not an account id."
+  },
+  {
+    "path": "tests/support/fixtures/routines.json",
+    "kind": "amzn1-ask",
+    "reason": "Hand-written fixture skill ids of the form amzn1.ask.1p.<name>: first party skill names, not account ids."
+  },
+  {
+    "path": "docs/decisions/fix-review-maintainability.md",
+    "kind": "customer-id",
+    "value": "A2IVLV5VM2W81",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/decisions/fix-review-safety.md",
+    "kind": "atna-token",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/decisions/fix-review-safety.md",
+    "kind": "atnr-token",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/handovers/2026-12-01.md",
+    "kind": "customer-id",
+    "value": "A2TF17PFR55MTB",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/handovers/2026-12-01.md",
+    "kind": "customer-id",
+    "value": "A2IVLV5VM2W81",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/plans/alexa-client-implementation-review-2.md",
+    "kind": "amzn1-account",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/plans/alexa-client-implementation-review-3.md",
+    "kind": "customer-id",
+    "value": "A2IVLV5VM2W81",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/plans/alexa-client-implementation-review-3.md",
+    "kind": "customer-id",
+    "value": "A2TF17PFR55MTB",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/plans/alexa-client-implementation.md",
+    "kind": "customer-id",
+    "value": "A2TF17PFR55MTB",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/plans/alexa-client-implementation.md",
+    "kind": "atna-token",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/plans/alexa-client-implementation.md",
+    "kind": "atnr-token",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/plans/alexa-client-implementation.md",
+    "kind": "amzn1-account",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/plans/alexa-client-implementation.md",
+    "kind": "amzn1-ask",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/plans/app-spec-adoption.md",
+    "kind": "customer-id",
+    "value": "A2TF17PFR55MTB",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/plans/app-spec-adoption.md",
+    "kind": "amzn1-account",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/research/alexa-api-fixes.md",
+    "kind": "customer-id",
+    "value": "A2IVLV5VM2W81",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/research/alexa-api-fixes.md",
+    "kind": "customer-id",
+    "value": "A2TF17PFR55MTB",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/research/alexa-api-sources.md",
+    "kind": "customer-id",
+    "value": "A2IVLV5VM2W81",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/research/alexa-api-sources.md",
+    "kind": "customer-id",
+    "value": "A1PA6795UKMFR9",
+    "reason": "Amazon marketplace id, a public constant of the region, not an account id."
+  },
+  {
+    "path": "docs/research/alexa-app-api-spec.md",
+    "kind": "customer-id",
+    "value": "A2TF17PFR55MTB",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/research/alexa-app-api-spec.md",
+    "kind": "customer-id",
+    "value": "A2IVLV5VM2W81",
+    "reason": "Amazon device type id of an Echo or app registration, a public constant, not an account id."
+  },
+  {
+    "path": "docs/safety.md",
+    "kind": "atna-token",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/safety.md",
+    "kind": "atnr-token",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/todo.md",
+    "kind": "atna-token",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/todo.md",
+    "kind": "atnr-token",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/todo.md",
+    "kind": "amzn1-account",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  },
+  {
+    "path": "docs/todo.md",
+    "kind": "amzn1-ask",
+    "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
+  }
+]

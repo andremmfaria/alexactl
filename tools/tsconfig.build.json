@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": ".",
+    "outDir": "../build/tools"
+  },
+  "include": ["redact"],
+  "exclude": ["redact/**/__tests__/**"]
+}
