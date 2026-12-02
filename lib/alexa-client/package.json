@@ -1,0 +1,39 @@
+{
+  "name": "@andremmfaria/alexa-client",
+  "version": "0.0.0",
+  "description": "Typed client library for the Alexa app APIs (skeleton, no generated content yet).",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andremmfaria/alexactl.git",
+    "directory": "lib/alexa-client"
+  },
+  "homepage": "https://github.com/andremmfaria/alexactl#readme",
+  "bugs": {
+    "url": "https://github.com/andremmfaria/alexactl/issues"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./spec": {
+      "types": "./dist/spec.d.ts",
+      "default": "./dist/spec.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT"
+}
