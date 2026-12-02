@@ -40,6 +40,10 @@ The entry point is `src/index.ts`, which compiles to `dist/index.js` (the `bin` 
 - `lib/alexa-client` is an npm workspace with its own tsconfigs and a `tsconfig.tools.json` for the generator tools (run by Node, `.ts` specifiers, erasable syntax only); Jest maps `@andremmfaria/alexa-client` and `@andremmfaria/alexa-client/spec` to the library source. It is its own package: CI builds it and publishes it to the repository's GitHub Packages npm registry, while alexactl consumes it by subpath import and the packaging stages a copy (plan T1.5).
 - Enums are `as const` objects with a derived type (for example `OpKind`, `ErrorCode`), because `@swc/jest` and plain type-stripping handle them without a transform step.
 
+## Upgrading alexa-remote2 and alexa-cookie2
+
+Both packages are pinned to exact versions in `package.json` (no range operator), because Amazon-facing behavior can change in a patch release and a surprise bump must not arrive through `npm install`. To upgrade, bump one package at a time with `npm install --save-exact <name>@<version>`, check that `package-lock.json` changed only for that package, run the gates (`npm ci`, `typecheck`, `lint`, `format:check`, `test`, `test:e2e`, `build`) and the recorded fixture tests, and then do a live read-only check on vermelho against the real account (for example `alexactl doctor --online` and an inventory read) before merging.
+
 ## Jest and ESM
 
 Jest runs in ESM mode: `extensionsToTreatAsEsm: [".ts"]`, the `@swc/jest` transform, and `node --experimental-vm-modules` in the `test` script. Without the flag Jest fails to load ESM-only dependencies such as commander 15. The flag prints an `ExperimentalWarning` on every run; that is expected. Calling `jest` directly without the flag will fail, so use `npm test` or the same node command.
