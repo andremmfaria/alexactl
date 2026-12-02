@@ -69,6 +69,9 @@ jobs:
           else
             "$RUNNER_TEMP/p/bin/alexactl" --version
           fi
+          # The workspace library rides inside the tarball (bundleDependencies), never from a registry.
+          tar -tzf andremmfaria-alexactl-*.tgz | grep -q '^package/node_modules/@andremmfaria/alexa-client/dist/index.js$'
+          node packaging/verify-lib.mjs "$(npm root -g --prefix "$RUNNER_TEMP/p")/@andremmfaria/alexactl"
 
   package:
     name: Package (${{ matrix.arch }})
@@ -309,6 +312,7 @@ jobs:
           version="$(node -p "require('./package.json').version")"
           mkdir -p build/desktop/out
           npm pack --pack-destination build/desktop/out
+          tar -tzf build/desktop/out/andremmfaria-alexactl-*.tgz | grep -q '^package/node_modules/@andremmfaria/alexa-client/dist/index.js$'
           mv build/desktop/out/andremmfaria-alexactl-*.tgz "build/desktop/out/alexactl-${version}.tgz"
           ls -l build/desktop/out
 

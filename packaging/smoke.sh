@@ -23,6 +23,11 @@ echo "alexactl --version: $got"
 [ "$got" = "$want" ] || { echo "version mismatch: want $want" >&2; exit 1; }
 ls /usr/share/doc/alexactl/README.md /usr/share/doc/alexactl/docs/install.md
 
+# The workspace library ships as a real copy, not a link that dangles (D8, T1.5).
+lib=/usr/lib/alexactl/node_modules/@andremmfaria/alexa-client
+[ -f "$lib/dist/index.js" ] && [ ! -L "$lib" ] || { echo "$lib is missing or a link" >&2; exit 1; }
+node --input-type=module -e "await import('$lib/dist/index.js'); console.log('alexa-client loads from $lib')"
+
 # The system default config selects the pass backend and pass is installed as a dependency.
 [ -f /etc/alexactl/config.json ] || { echo "/etc/alexactl/config.json missing" >&2; exit 1; }
 command -v pass > /dev/null || { echo "pass is not installed" >&2; exit 1; }

@@ -62,7 +62,10 @@ mkdir -p "$stage/bin" "$stage/app" build/desktop/node-extract
 # Application: production dependencies only. --ignore-scripts is safe because the keyring ships as
 # a prebuilt optional package for this platform and nothing needs a build step.
 cp package.json package-lock.json "$stage/app/"
+# The lib/alexa-client workspace package is copied in, never resolved from a registry (D8, T1.5).
+node packaging/stage-lib.mjs prepare "$stage/app"
 (cd "$stage/app" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
+node packaging/stage-lib.mjs finalize "$stage/app"
 cp -R dist "$stage/app/dist"
 
 # Node: keep only the runtime binary and its licence (no npm, corepack or headers).
@@ -103,6 +106,8 @@ for d in "$stage"/app/node_modules/@napi-rs/keyring-*; do found="${found:+$found
 [ "$found" = "$keyring_pkg" ] || { echo "keyring prebuild: found '$found', want '$keyring_pkg'" >&2; exit 1; }
 (cd "$stage" && "./${node_bin#"$stage"/}" -e "require('./app/node_modules/@napi-rs/keyring'); console.log('keyring loads under the bundled node')")
 [ "$("$launcher" --version)" = "$version" ] || { echo "launcher --version is not $version" >&2; exit 1; }
+# The workspace library must resolve from the staged copy, under the bundled Node.
+"$node_bin" packaging/verify-lib.mjs "$stage/app"
 
 # Signature facts, logged only: the Node binary stays exactly as the OpenJS Foundation shipped it.
 if [ "${target%%-*}" = darwin ]; then

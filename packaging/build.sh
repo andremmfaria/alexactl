@@ -34,9 +34,12 @@ fi
 rm -rf build/pkg
 mkdir -p build/pkg
 cp package.json package-lock.json build/pkg/
+# The lib/alexa-client workspace package is copied in, never resolved from a registry (D8, T1.5).
+node packaging/stage-lib.mjs prepare build/pkg
 # --ignore-scripts: nothing here needs a build step, and the prebuilt native binaries come as
 # optional packages for this platform.
 (cd build/pkg && npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
+node packaging/stage-lib.mjs finalize build/pkg
 cp -R dist build/pkg/dist
 
 export PKG_VERSION="$version" PKG_ARCH="$arch"
