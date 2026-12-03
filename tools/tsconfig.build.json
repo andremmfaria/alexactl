@@ -5,7 +5,15 @@
     "rootDir": ".",
     "outDir": "../build/tools"
   },
-  "include": ["redact", "extract", "seed-graphql", "gen-rest", "infer-sdl", "gen-check", "codegen-rest"],
+  "include": [
+    "redact",
+    "extract",
+    "seed-graphql",
+    "gen-rest",
+    "infer-sdl",
+    "gen-check",
+    "codegen-rest"
+  ],
   "exclude": [
     "redact/**/__tests__/**",
     "extract/**/__tests__/**",
