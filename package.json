@@ -41,6 +41,7 @@
     "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testMatch \"**/tests/e2e/**/*.test.ts\" --testTimeout 120000",
     "test:live": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testMatch \"**/tests/live/**/*.test.ts\" --testTimeout 180000",
     "test:live:write": "node tests/live-write/run.mjs",
+    "test:live:client": "npm run build -w @andremmfaria/alexa-client && tsc -p tests/live/alexa-client/tsconfig.build.json && node tests/live/alexa-client/run.mjs",
     "spec:extract": "tsc -p tools/tsconfig.build.json && node build/tools/extract/cli.js",
     "spec:extract-identity": "tsc -p tools/tsconfig.build.json && node build/tools/extract/identityCli.js",
     "spec:seed-graphql": "tsc -p tools/tsconfig.build.json && node build/tools/seed-graphql/cli.js",
