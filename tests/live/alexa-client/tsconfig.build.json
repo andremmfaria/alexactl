@@ -1,0 +1,11 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "../../..",
+    "outDir": "../../../build/live-client",
+    "sourceMap": false
+  },
+  "include": ["cli.ts", "real.ts"],
+  "exclude": ["__tests__"]
+}
