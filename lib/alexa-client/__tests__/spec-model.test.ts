@@ -189,6 +189,21 @@ describe("committed spec files", () => {
     expect(validateScope(d).ok).toBe(true);
     expect(validateScope({ ...(d as object), extra: true }).ok).toBe(false);
     expect(validateScope({}).ok).toBe(false);
+    const noFamilies = { ...(d as Record<string, unknown>) };
+    delete noFamilies["restFamilies"];
+    expect(validateScope(noFamilies).ok).toBe(false);
+    expect(validateScope({ ...(d as object), restFamilies: [] }).ok).toBe(false);
+  });
+
+  test("scope.yaml carries the REST families and the scoped count (T2.4)", () => {
+    const r = validateScope(readYaml("scope.yaml"));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.value.restFamilies).toHaveLength(14);
+      expect(r.value.restFamilies).toContain("smarthome");
+      expect(r.value.restCatalogCount).toBe(75);
+      expect(r.value.excludedCounts.rest).toBe(531);
+    }
   });
 
   test("spec.json is valid, semver, and matches SPEC_VERSION", () => {

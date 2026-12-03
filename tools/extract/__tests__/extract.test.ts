@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { load } from "js-yaml";
 import { describe, expect, test } from "@jest/globals";
 import { extractAppendixB, renderAppendixB } from "../appendixB.ts";
 import { extractCallsites, renderCallsites } from "../callsites.ts";
+import { loadScope } from "../scope.ts";
+import { validateScope } from "../../../lib/alexa-client/src/spec/validate.ts";
 
 // Synthetic rows written for this test: they exercise each D3 item 1 rule, none is a real row.
 const doc = (...rows: string[]): string =>
@@ -64,7 +67,7 @@ describe("callsites", () => {
     expect(res.emitted[4]?.labels).toEqual(["Mss", "MssAgain"]);
     expect(res.emitted[4]?.evidence).toEqual({ source: "R-011-appendix-a", fn: "5", rows: [6, 7] });
     expect(res.rows).toBe(res.emitted.length + res.collapsed + res.rejected.length);
-    const out = renderCallsites(res);
+    const out = renderCallsites(res, ["devices", "dnd", "np", "activities"]);
     const committed = JSON.parse(out.committed) as {
       counts: Record<string, unknown>;
       operations: { operationId: string }[];
@@ -161,11 +164,54 @@ describe("committed research documents", () => {
     const res = extractCallsites(md);
     expect(res.rows).toBe(615);
     expect(res.emitted.length + res.collapsed + res.rejected.length).toBe(615);
-    expect(renderCallsites(extractCallsites(md))).toEqual(renderCallsites(res));
+    const fams = loadScope(
+      readFileSync(join(root, "lib/alexa-client/spec/scope.yaml"), "utf8"),
+    ).restFamilies;
+    expect(renderCallsites(extractCallsites(md), fams)).toEqual(renderCallsites(res, fams));
     const b = read("R-010-alexa-app-api-spec.md");
     expect(extractAppendixB(b).names).toHaveLength(357);
     expect(renderAppendixB(extractAppendixB(b), [])).toEqual(
       renderAppendixB(extractAppendixB(b), []),
     );
+  });
+});
+
+describe("scope.yaml as the family source", () => {
+  const scopeText = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), "../../../lib/alexa-client/spec/scope.yaml"),
+    "utf8",
+  );
+
+  test("the tool loader and the library validator accept the committed file", () => {
+    const scope = loadScope(scopeText);
+    expect(scope.restFamilies).toHaveLength(14);
+    expect(scope.restFamilies[0]).toBe("devices");
+    expect(validateScope(load(scopeText)).ok).toBe(true);
+  });
+
+  test("the loader rejects a missing or malformed family list", () => {
+    expect(() => loadScope("schemaVersion: 1\n")).toThrow(/scope/);
+    expect(() =>
+      loadScope("restFamilies: [a b]\nrestCatalogCount: 1\nexcludedCounts: {rest: 0}\n"),
+    ).toThrow(/scope/);
+    expect(() =>
+      loadScope("restFamilies: []\nrestCatalogCount: 1\nexcludedCounts: {rest: 0}\n"),
+    ).toThrow(/scope/);
+  });
+
+  test("committed callsites.json agrees with scope.yaml", () => {
+    const scope = loadScope(scopeText);
+    const committed = JSON.parse(
+      readFileSync(
+        join(
+          dirname(fileURLToPath(import.meta.url)),
+          "../../../lib/alexa-client/spec/extracted/callsites.json",
+        ),
+        "utf8",
+      ),
+    ) as { scopedFamilies: string[]; counts: { scoped: number; outOfScope: number } };
+    expect(committed.scopedFamilies).toEqual(scope.restFamilies);
+    expect(committed.counts.scoped).toBe(scope.restCatalogCount);
+    expect(committed.counts.outOfScope).toBe(scope.excludedRest);
   });
 });
