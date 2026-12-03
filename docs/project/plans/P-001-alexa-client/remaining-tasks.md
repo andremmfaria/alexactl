@@ -38,9 +38,9 @@ Live task list for the legacy plan. The original plan is `implementation.md` in 
 | P-001-T3.9 | T3.9 | Library README, CHANGELOG, coverage report | S | T3.1 to T3.8 | C | none | done, verified | 3d21a2a: library README (unofficial, OG-LEGAL open), CHANGELOG, generated COVERAGE.md with --check in gen:check |
 | P-001-T4.1 | T4.1 | remoteLibTransport.ts and errorMap.ts | M | T3.4, T3.5, T0.8 | C | none | done, verified | b57549d: remoteLibTransport (4 argument httpsGet, isRetry always, Cookie and csrf stripped) and errorMap, 22 tests; no behavior change yet |
 | P-001-T4.2 | T4.2 | Barrel, identityStore.ts, doctor self check | S | T4.1 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
-| P-001-T4.3 | T4.3 | e2e mock and sandbox for library reads | S | T4.1 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
+| P-001-T4.3 | T4.3 | e2e mock and sandbox for library reads | S | T4.1 | C | none | done, verified | c3e3a5b: mock classifies GraphQL documents by parsed operation type, serves library reads from fixtures; unparsable GraphQL POST now counts as a write |
 | P-001-T4.4 | T4.4 | Conditional: FetchTransport pulled forward | M | T0.4 (only if the spike says so) | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
-| P-001-T5.0 | T5.0 | Live harness in tests/live/alexa-client | S | T3.7, T3.6, T4.1 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
+| P-001-T5.0 | T5.0 | Live harness in tests/live/alexa-client | S | T3.7, T3.6, T4.1 | C | none | done, verified | 24afa99: tests/live/alexa-client harness, guard matrix tested with fakes, never run against Amazon; uses an in-memory identity store until T4.2 lands |
 | P-001-T5.1 | T5.1 | Introspection (D4 path 1) | S | T5.0, T0.2 | O | OG-READ, OG-ACCT, OG-LADDER if 403 | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
 | P-001-T5.2 | T5.2 | By id reads | S | T5.1 | O | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
 | P-001-T5.3 | T5.3 | State reads | S | T5.2 | O | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
