@@ -110,6 +110,7 @@
   {
     "path": "tests/support/fixtures/routines.json",
     "kind": "amzn1-ask",
+    "count": 3,
     "reason": "Hand-written fixture skill ids of the form amzn1.ask.1p.<name>: first party skill names, not account ids."
   },
   {
@@ -121,11 +122,13 @@
   {
     "path": "docs/project/archive/decisions-legacy/fix-review-safety.md",
     "kind": "atna-token",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
     "path": "docs/project/archive/decisions-legacy/fix-review-safety.md",
     "kind": "atnr-token",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
@@ -143,6 +146,7 @@
   {
     "path": "docs/project/plans/P-001-alexa-client/review-notes/review-2.md",
     "kind": "amzn1-account",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
@@ -166,21 +170,25 @@
   {
     "path": "docs/project/plans/P-001-alexa-client/implementation.md",
     "kind": "atna-token",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
     "path": "docs/project/plans/P-001-alexa-client/implementation.md",
     "kind": "atnr-token",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
     "path": "docs/project/plans/P-001-alexa-client/implementation.md",
     "kind": "amzn1-account",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
     "path": "docs/project/plans/P-001-alexa-client/implementation.md",
     "kind": "amzn1-ask",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
@@ -192,6 +200,7 @@
   {
     "path": "docs/project/archive/plans/app-spec-adoption.md",
     "kind": "amzn1-account",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
@@ -233,31 +242,37 @@
   {
     "path": "docs/project/reference/ops/safety.md",
     "kind": "atna-token",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
     "path": "docs/project/reference/ops/safety.md",
     "kind": "atnr-token",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
     "path": "docs/project/archive/todo-legacy-2026-12-03.md",
     "kind": "atna-token",
+    "count": 2,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
     "path": "docs/project/archive/todo-legacy-2026-12-03.md",
     "kind": "atnr-token",
+    "count": 2,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
     "path": "docs/project/archive/todo-legacy-2026-12-03.md",
     "kind": "amzn1-account",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   },
   {
     "path": "docs/project/archive/todo-legacy-2026-12-03.md",
     "kind": "amzn1-ask",
+    "count": 1,
     "reason": "Documentation names this pattern while describing the redaction rules; the line holds no token or id."
   }
 ]

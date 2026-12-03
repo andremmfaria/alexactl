@@ -12,8 +12,11 @@ export interface Finding {
 export interface AllowEntry {
   path: string;
   kind: Kind;
-  // Optional exact matched text; without it the entry covers every hit of that kind in the file.
+  // Exact matched text. An entry needs a value, a count, or both, so no entry is an open ended
+  // file and kind exemption.
   value?: string;
+  // Maximum number of hits the entry may suppress; a hit beyond it is reported.
+  count?: number;
   reason: string;
 }
 
@@ -71,6 +74,12 @@ export function validateAllowlist(entries: unknown): AllowEntry[] {
       throw new Error(`allowlist entry ${i} (${entry.path}) needs a real reason`);
     }
     if (entry.path.includes("*")) throw new Error(`allowlist entry ${i} must name one file`);
+    if (entry.count !== undefined && (!Number.isInteger(entry.count) || entry.count < 1)) {
+      throw new Error(`allowlist entry ${i} (${entry.path}) count must be a positive integer`);
+    }
+    if (entry.value === undefined && entry.count === undefined) {
+      throw new Error(`allowlist entry ${i} (${entry.path}) needs a value or a count`);
+    }
     return entry as AllowEntry;
   });
 }
@@ -89,7 +98,7 @@ export function scanTree(
 ): ScanResult {
   const files: string[] = [];
   for (const dir of scope) listFiles(join(root, dir), files);
-  const used = new Set<AllowEntry>();
+  const used = new Map<AllowEntry, number>();
   const hits: Finding[] = [];
   let suppressed = 0;
   let filesScanned = 0;
@@ -101,10 +110,13 @@ export function scanTree(
     for (const f of scanText(buf.toString("utf8"), rel)) {
       const entry = allow.find(
         (a) =>
-          a.path === f.path && a.kind === f.kind && (a.value === undefined || a.value === f.match),
+          a.path === f.path &&
+          a.kind === f.kind &&
+          (a.value === undefined || a.value === f.match) &&
+          (a.count === undefined || (used.get(a) ?? 0) < a.count),
       );
       if (entry) {
-        used.add(entry);
+        used.set(entry, (used.get(entry) ?? 0) + 1);
         suppressed += 1;
       } else {
         hits.push(f);

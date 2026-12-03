@@ -95,6 +95,15 @@ describe("allowlist", () => {
     ).toThrow();
     expect(() => validateAllowlist({})).toThrow();
   });
+
+  test("rejects an open ended entry and a bad count", () => {
+    const base = { path: "docs/a.md", kind: "mac", reason: "documented rule text" };
+    expect(() => validateAllowlist([base])).toThrow(/value or a count/);
+    expect(() => validateAllowlist([{ ...base, count: 0 }])).toThrow(/count/);
+    expect(() => validateAllowlist([{ ...base, count: 1.5 }])).toThrow(/count/);
+    expect(validateAllowlist([{ ...base, count: 2 }])).toHaveLength(1);
+    expect(validateAllowlist([{ ...base, value: "x" }])).toHaveLength(1);
+  });
 });
 
 describe("scanTree", () => {
@@ -122,7 +131,7 @@ describe("scanTree", () => {
 
   test("a file and kind entry suppresses only that file and kind", () => {
     const allow = validateAllowlist([
-      { path: "docs/a.md", kind: "atna-token", reason: "documents the redaction rule" },
+      { path: "docs/a.md", kind: "atna-token", count: 1, reason: "documents the redaction rule" },
     ]);
     const r = scanTree(root, allow);
     expect(r.suppressed).toBe(1);
@@ -137,5 +146,44 @@ describe("scanTree", () => {
     const r = scanTree(root, allow);
     expect(r.hits.some((h) => h.path === "docs/b.md")).toBe(true);
     expect(r.unusedAllow).toHaveLength(1);
+  });
+
+  test("a count entry caps the hits, so an extra hit beyond the cap fails", () => {
+    const extra = join(root, "docs/capped.md");
+    writeFileSync(extra, `${j("Atna", "|")} one\n${j("Atna", "|")} two\n`);
+    try {
+      const entry = (count: number) =>
+        validateAllowlist([
+          { path: "docs/capped.md", kind: "atna-token", count, reason: "documents the rule" },
+        ]);
+      const at = scanTree(root, entry(2)).hits.filter((h) => h.path === "docs/capped.md");
+      expect(at).toHaveLength(0);
+      const over = scanTree(root, entry(1));
+      expect(over.hits.filter((h) => h.path === "docs/capped.md")).toHaveLength(1);
+      expect(over.suppressed).toBe(1);
+      expect(over.unusedAllow).toHaveLength(0);
+    } finally {
+      rmSync(extra);
+    }
+  });
+
+  test("a value entry with a count caps only that value", () => {
+    const extra = join(root, "docs/pinned.md");
+    writeFileSync(extra, `${j("Atna", "|")}\n${j("Atna", "|")}\n`);
+    try {
+      const allow = validateAllowlist([
+        {
+          path: "docs/pinned.md",
+          kind: "atna-token",
+          value: j("Atna", "|"),
+          count: 1,
+          reason: "documents the rule",
+        },
+      ]);
+      const r = scanTree(root, allow);
+      expect(r.hits.filter((h) => h.path === "docs/pinned.md")).toHaveLength(1);
+    } finally {
+      rmSync(extra);
+    }
   });
 });

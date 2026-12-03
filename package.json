@@ -32,7 +32,7 @@
   "scripts": {
     "build": "npm run build -w @andremmfaria/alexa-client && tsc -p tsconfig.build.json",
     "postbuild": "node -e \"require('node:fs').chmodSync('dist/index.js', 0o755)\"",
-    "typecheck": "npm run build -w @andremmfaria/alexa-client && tsc --noEmit && npm run typecheck -w @andremmfaria/alexa-client",
+    "typecheck": "npm run build -w @andremmfaria/alexa-client && tsc --noEmit && tsc -p tools/tsconfig.json && npm run typecheck -w @andremmfaria/alexa-client",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -86,7 +86,9 @@
       ]
     },
     "moduleNameMapper": {
-      "^(\\.{1,2}/.*)\\.js$": "$1"
+      "^(\\.{1,2}/.*)\\.js$": "$1",
+      "^@andremmfaria/alexa-client$": "<rootDir>/lib/alexa-client/src/index.ts",
+      "^@andremmfaria/alexa-client/spec$": "<rootDir>/lib/alexa-client/src/spec.ts"
     },
     "testMatch": [
       "**/__tests__/**/*.test.ts"
