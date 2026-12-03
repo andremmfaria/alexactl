@@ -43,6 +43,7 @@
     "test:live:write": "node tests/live-write/run.mjs",
     "spec:extract": "tsc -p tools/tsconfig.build.json && node build/tools/extract/cli.js",
     "spec:seed-graphql": "tsc -p tools/tsconfig.build.json && node build/tools/seed-graphql/cli.js",
+    "spec:infer-sdl": "tsc -p tools/tsconfig.build.json && node build/tools/infer-sdl/cli.js",
     "gen:check": "node -e \"console.log('gen:check: the generator is not built yet, nothing to check')\"",
     "scan:hygiene": "tsc -p tools/tsconfig.build.json && node build/tools/redact/cli.js check",
     "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build"

@@ -9,5 +9,5 @@
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["redact", "extract", "seed-graphql"]
+  "include": ["redact", "extract", "seed-graphql", "infer-sdl"]
 }

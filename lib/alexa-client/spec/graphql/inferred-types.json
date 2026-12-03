@@ -1,0 +1,1506 @@
+{
+  "status": "RECONSTRUCTED",
+  "label": "INFERRED",
+  "generatedBy": "tools/infer-sdl",
+  "note": "Every type below was inferred from the operation documents, none is verified against Amazon.",
+  "counts": {
+    "operations": 17,
+    "types": 152,
+    "fields": 314
+  },
+  "types": [
+    {
+      "name": "Query",
+      "kind": "object",
+      "reason": "root operation type, fields are the root fields of the operation documents",
+      "fields": ["automations", "endpoint", "endpoints", "listDeviceGroups", "listEndpoints"],
+      "implements": [],
+      "members": [],
+      "usedBy": [
+        "CustomerSmartHome",
+        "DevicesChannelGetEndpointState",
+        "automations",
+        "getEndpointsBySerialNumber",
+        "listDeviceGroups",
+        "listEndpoints"
+      ]
+    },
+    {
+      "name": "Mutation",
+      "kind": "object",
+      "reason": "root operation type, fields are the root fields of the operation documents",
+      "fields": [
+        "createDeviceGroup",
+        "deleteDeviceGroup",
+        "deregisterEndpoint",
+        "forgetEndpoint",
+        "setEndpointEnablement",
+        "setEndpointFeatures",
+        "setEndpointFeaturesV2",
+        "setEndpointFriendlyName",
+        "setEndpointPrimaryDisplayCategory",
+        "updateDeviceGroup"
+      ],
+      "implements": [],
+      "members": [],
+      "usedBy": [
+        "SetEndpointFeatures",
+        "SetEndpointPrimaryDisplayCategory",
+        "SettingsEndpointEnablement",
+        "createDeviceGroup",
+        "deleteDeviceGroup",
+        "deregisterEndpoint",
+        "forgetEndpoint",
+        "setEndpointFeaturesV2",
+        "setEndpointFriendlyName",
+        "setFeatureForEndpoint",
+        "updateDeviceGroup"
+      ]
+    },
+    {
+      "name": "Automations",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["items", "nextToken"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["automations"]
+    },
+    {
+      "name": "AutomationsFilterInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["types"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["automations"]
+    },
+    {
+      "name": "AutomationsInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["filter", "nextToken"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["automations"]
+    },
+    {
+      "name": "AutomationsItems",
+      "kind": "interface",
+      "reason": "abstract field: shared selections are interface fields, inline fragments implement it",
+      "fields": ["id"],
+      "implements": [],
+      "members": ["Routine"],
+      "usedBy": ["automations"]
+    },
+    {
+      "name": "CollectionOperationOptions",
+      "kind": "scalar",
+      "reason": "named variable type with no observed members or fields, declared as scalar (an empty enum or input object is invalid SDL)",
+      "fields": [],
+      "implements": [],
+      "members": [],
+      "usedBy": ["updateDeviceGroup"]
+    },
+    {
+      "name": "CreateDeviceGroup",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["deviceGroup"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["createDeviceGroup"]
+    },
+    {
+      "name": "CreateDeviceGroupDeviceGroup",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["childDeviceGroups", "friendlyName", "id", "memberDevices"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["createDeviceGroup"]
+    },
+    {
+      "name": "CreateDeviceGroupDeviceGroupChildDeviceGroups",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["id"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["createDeviceGroup"]
+    },
+    {
+      "name": "CreateDeviceGroupDeviceGroupFriendlyName",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["createDeviceGroup"]
+    },
+    {
+      "name": "CreateDeviceGroupDeviceGroupFriendlyNameValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["createDeviceGroup"]
+    },
+    {
+      "name": "CreateDeviceGroupDeviceGroupMemberDevices",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["items"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["createDeviceGroup"]
+    },
+    {
+      "name": "CreateDeviceGroupDeviceGroupMemberDevicesItems",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["id"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["createDeviceGroup"]
+    },
+    {
+      "name": "CreateDeviceGroupInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["childDeviceGroupIds", "friendlyName", "homeIds", "memberDeviceIds"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["createDeviceGroup"]
+    },
+    {
+      "name": "DeleteDeviceGroup",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["deviceGroupId"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["deleteDeviceGroup"]
+    },
+    {
+      "name": "DeleteDeviceGroupInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["deviceGroupId"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["deleteDeviceGroup"]
+    },
+    {
+      "name": "DeregisterEndpoint",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["endpointId", "error"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["deregisterEndpoint"]
+    },
+    {
+      "name": "DeregisterEndpointError",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["code", "message"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["deregisterEndpoint"]
+    },
+    {
+      "name": "DeregisterEndpointInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["deregistrationReason", "endpointId"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["deregisterEndpoint"]
+    },
+    {
+      "name": "Endpoint",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": [
+        "displayCategories",
+        "enablement",
+        "endpointReports",
+        "features",
+        "friendlyNameObject",
+        "id",
+        "legacyIdentifiers"
+      ],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointDisplayCategories",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["all", "primary"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointDisplayCategoriesAll",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointDisplayCategoriesPrimary",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointEndpointReports",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["reporter", "skillStatus"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointEndpointReportsReporter",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["id", "namespace"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointEndpointReportsSkillStatus",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["skillName", "status"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointFeatures",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["instance", "name", "properties"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointFeaturesProperties",
+      "kind": "interface",
+      "reason": "abstract field: shared selections are interface fields, inline fragments implement it",
+      "fields": ["name", "type"],
+      "implements": [],
+      "members": [
+        "Lock",
+        "Power",
+        "Reachability",
+        "Setpoint",
+        "TemperatureSensor",
+        "ThermostatMode"
+      ],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointFriendlyNameObject",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointFriendlyNameObjectValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointId",
+      "kind": "scalar",
+      "reason": "named variable type with no observed members or fields, declared as scalar (an empty enum or input object is invalid SDL)",
+      "fields": [],
+      "implements": [],
+      "members": [],
+      "usedBy": ["deregisterEndpoint", "forgetEndpoint", "setEndpointFriendlyName"]
+    },
+    {
+      "name": "EndpointLegacyIdentifiers",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["dmsIdentifier"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointLegacyIdentifiersDmsIdentifier",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["deviceSerialNumber", "deviceType"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointLegacyIdentifiersDmsIdentifierDeviceSerialNumber",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointLegacyIdentifiersDmsIdentifierDeviceSerialNumberValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointLegacyIdentifiersDmsIdentifierDeviceType",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "EndpointLegacyIdentifiersDmsIdentifierDeviceTypeValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "Endpoints",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["items"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItems",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": [
+        "associatedUnits",
+        "description",
+        "displayCategories",
+        "endpointId",
+        "friendlyName",
+        "friendlyNameObject",
+        "id",
+        "isEnabled",
+        "legacyAppliance",
+        "legacyIdentifiers",
+        "serialNumber",
+        "softwareVersion"
+      ],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsAssociatedUnits",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["id"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsDescription",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["type", "value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsDescriptionValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsDisplayCategories",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["all", "primary"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsDisplayCategoriesAll",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsDisplayCategoriesPrimary",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsFriendlyNameObject",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsFriendlyNameObjectValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsLegacyAppliance",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": [
+        "actions",
+        "additionalApplianceDetails",
+        "alexaDeviceIdentifierList",
+        "aliases",
+        "applianceId",
+        "applianceKey",
+        "applianceNetworkState",
+        "appliancePairs",
+        "applianceTypes",
+        "capabilities",
+        "connectedVia",
+        "customerDefinedDeviceType",
+        "customerPreference",
+        "deduplicatedAliasesByEntityId",
+        "deduplicatedPairs",
+        "driverIdentity",
+        "endpointTypeId",
+        "entityId",
+        "entityPairs",
+        "friendlyDescription",
+        "friendlyName",
+        "isConsentRequired",
+        "isEnabled",
+        "manufacturerName",
+        "mergedApplianceIds",
+        "modelName",
+        "relations",
+        "version"
+      ],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsLegacyIdentifiers",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["chrsIdentifier", "dmsIdentifier"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsLegacyIdentifiersChrsIdentifier",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["entityId"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsLegacyIdentifiersDmsIdentifier",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["deviceSerialNumber", "deviceType"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsLegacyIdentifiersDmsIdentifierDeviceSerialNumber",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["type", "value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsLegacyIdentifiersDmsIdentifierDeviceSerialNumberValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsLegacyIdentifiersDmsIdentifierDeviceType",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["type", "value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsLegacyIdentifiersDmsIdentifierDeviceTypeValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsSerialNumber",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["type", "value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsSerialNumberValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsSoftwareVersion",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["type", "value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsItemsSoftwareVersionValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsQueryParamsInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["paginationParams"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "EndpointsQueryParamsPaginationParamsInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["disablePagination"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["CustomerSmartHome"]
+    },
+    {
+      "name": "Error",
+      "kind": "object",
+      "reason": "named by an inline fragment type condition, fields from its selections",
+      "fields": ["message"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SettingsEndpointEnablement"]
+    },
+    {
+      "name": "FeatureName",
+      "kind": "scalar",
+      "reason": "named variable type with no observed members or fields, declared as scalar (an empty enum or input object is invalid SDL)",
+      "fields": [],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setFeatureForEndpoint"]
+    },
+    {
+      "name": "FeatureOperationName",
+      "kind": "scalar",
+      "reason": "named variable type with no observed members or fields, declared as scalar (an empty enum or input object is invalid SDL)",
+      "fields": [],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setFeatureForEndpoint"]
+    },
+    {
+      "name": "ForgetEndpoint",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["endpointId"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["forgetEndpoint"]
+    },
+    {
+      "name": "ForgetEndpointInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["allowDmsBackedEndpoint", "endpointId"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["forgetEndpoint"]
+    },
+    {
+      "name": "GenericFeatureResponse",
+      "kind": "object",
+      "reason": "named by an inline fragment type condition, fields from its selections",
+      "fields": ["genericResponse", "type"],
+      "implements": ["SetEndpointFeaturesV2FeatureControlResponsesResponsePayload"],
+      "members": [],
+      "usedBy": ["setEndpointFeaturesV2"]
+    },
+    {
+      "name": "HomeId",
+      "kind": "scalar",
+      "reason": "named variable type with no observed members or fields, declared as scalar (an empty enum or input object is invalid SDL)",
+      "fields": [],
+      "implements": [],
+      "members": [],
+      "usedBy": ["createDeviceGroup"]
+    },
+    {
+      "name": "LatencyToleranceValue",
+      "kind": "scalar",
+      "reason": "named variable type with no observed members or fields, declared as scalar (an empty enum or input object is invalid SDL)",
+      "fields": [],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "ListDeviceGroups",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["completeResult", "deviceGroups", "paginationInfo"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroups",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": [
+        "childDeviceGroups",
+        "friendlyName",
+        "id",
+        "memberDevices",
+        "speakerConfiguration"
+      ],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsChildDeviceGroups",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["id"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsFriendlyName",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsFriendlyNameValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsMemberDevices",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["items"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsMemberDevicesItems",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["displayCategories", "dmsIdentifier", "endpointId", "friendlyNameObject", "id"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsMemberDevicesItemsDisplayCategories",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["primary"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsMemberDevicesItemsDisplayCategoriesPrimary",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsMemberDevicesItemsDmsIdentifier",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["deviceType", "dsn"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsMemberDevicesItemsFriendlyNameObject",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["type", "value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsMemberDevicesItemsFriendlyNameObjectValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsSpeakerConfiguration",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["playMusicTargetingType", "selectedSpeakers"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsDeviceGroupsSpeakerConfigurationSelectedSpeakers",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["endpointId", "type"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsInput",
+      "kind": "scalar",
+      "reason": "named variable type with no observed members or fields, declared as scalar (an empty enum or input object is invalid SDL)",
+      "fields": [],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListDeviceGroupsPaginationInfo",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["nextToken", "totalCount"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listDeviceGroups"]
+    },
+    {
+      "name": "ListEndpoints",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["endpoints"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["getEndpointsBySerialNumber", "listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpoints",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": [
+        "alexaEnabledMetadata",
+        "displayCategories",
+        "enablement",
+        "endpointReports",
+        "friendlyNameObject",
+        "id",
+        "legacyIdentifiers",
+        "model",
+        "serialNumber"
+      ],
+      "implements": [],
+      "members": [],
+      "usedBy": ["getEndpointsBySerialNumber", "listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsAlexaEnabledMetadata",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["category", "isVisible"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsDisplayCategories",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["all", "primary"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsDisplayCategoriesAll",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsDisplayCategoriesPrimary",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsEndpointReports",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["reporter"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsEndpointReportsReporter",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["id", "namespace"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsFriendlyNameObject",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsFriendlyNameObjectValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsLegacyIdentifiers",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["chrsIdentifier", "dmsIdentifier"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["getEndpointsBySerialNumber", "listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsLegacyIdentifiersChrsIdentifier",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["entityId"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsLegacyIdentifiersDmsIdentifier",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["deviceSerialNumber", "deviceType"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["getEndpointsBySerialNumber", "listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsLegacyIdentifiersDmsIdentifierDeviceSerialNumber",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["getEndpointsBySerialNumber", "listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsLegacyIdentifiersDmsIdentifierDeviceSerialNumberValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["getEndpointsBySerialNumber", "listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsLegacyIdentifiersDmsIdentifierDeviceType",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["getEndpointsBySerialNumber", "listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsLegacyIdentifiersDmsIdentifierDeviceTypeValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["getEndpointsBySerialNumber", "listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsModel",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsModelValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsSerialNumber",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsEndpointsSerialNumberValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["listEndpoints"]
+    },
+    {
+      "name": "ListEndpointsFilterExpressionsInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["filterKey", "filterValue"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["getEndpointsBySerialNumber"]
+    },
+    {
+      "name": "ListEndpointsInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["enablement", "filterExpressions", "includeHouseholdDevices"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["getEndpointsBySerialNumber", "listEndpoints"]
+    },
+    {
+      "name": "Lock",
+      "kind": "object",
+      "reason": "named by an inline fragment type condition, fields from its selections",
+      "fields": ["accuracy", "lockState", "name", "type"],
+      "implements": ["EndpointFeaturesProperties"],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "Power",
+      "kind": "object",
+      "reason": "named by an inline fragment type condition, fields from its selections",
+      "fields": ["accuracy", "name", "powerStateValue", "type"],
+      "implements": ["EndpointFeaturesProperties"],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "Reachability",
+      "kind": "object",
+      "reason": "named by an inline fragment type condition, fields from its selections",
+      "fields": ["accuracy", "name", "reachabilityStatusValue", "type"],
+      "implements": ["EndpointFeaturesProperties"],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "Routine",
+      "kind": "object",
+      "reason": "named by an inline fragment type condition, fields from its selections",
+      "fields": ["id", "tags"],
+      "implements": ["AutomationsItems"],
+      "members": [],
+      "usedBy": ["automations"]
+    },
+    {
+      "name": "SetEndpointEnablement",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["endpoint", "error"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SettingsEndpointEnablement"]
+    },
+    {
+      "name": "SetEndpointEnablementEndpoint",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["enablement", "id"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SettingsEndpointEnablement"]
+    },
+    {
+      "name": "SetEndpointEnablementError",
+      "kind": "union",
+      "reason": "abstract field with only inline fragment selections",
+      "fields": [],
+      "implements": [],
+      "members": ["Error"],
+      "usedBy": ["SettingsEndpointEnablement"]
+    },
+    {
+      "name": "SetEndpointEnablementInput",
+      "kind": "scalar",
+      "reason": "named variable type with no observed members or fields, declared as scalar (an empty enum or input object is invalid SDL)",
+      "fields": [],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SettingsEndpointEnablement"]
+    },
+    {
+      "name": "SetEndpointFeatures",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["errors", "featureControlResponses"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SetEndpointFeatures", "setFeatureForEndpoint"]
+    },
+    {
+      "name": "SetEndpointFeaturesErrors",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": [
+        "code",
+        "endpointId",
+        "featureName",
+        "featureOperationName",
+        "instance",
+        "message"
+      ],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SetEndpointFeatures", "setFeatureForEndpoint"]
+    },
+    {
+      "name": "SetEndpointFeaturesFeatureControlRequestsInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["endpointId", "featureName", "featureOperationName"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setFeatureForEndpoint"]
+    },
+    {
+      "name": "SetEndpointFeaturesFeatureControlResponses",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": [
+        "code",
+        "endpointId",
+        "featureName",
+        "featureOperationName",
+        "instance",
+        "payload"
+      ],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SetEndpointFeatures", "setFeatureForEndpoint"]
+    },
+    {
+      "name": "SetEndpointFeaturesInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["featureControlRequests"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setFeatureForEndpoint"]
+    },
+    {
+      "name": "SetEndpointFeaturesV2",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["errors", "featureControlResponses"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setEndpointFeaturesV2"]
+    },
+    {
+      "name": "SetEndpointFeaturesV2Errors",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["code", "endpointId", "featureName", "featureOperationName", "message"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setEndpointFeaturesV2"]
+    },
+    {
+      "name": "SetEndpointFeaturesV2FeatureControlResponses",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": [
+        "code",
+        "endpointId",
+        "featureName",
+        "featureOperationName",
+        "instance",
+        "payload",
+        "responsePayload"
+      ],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setEndpointFeaturesV2"]
+    },
+    {
+      "name": "SetEndpointFeaturesV2FeatureControlResponsesResponsePayload",
+      "kind": "interface",
+      "reason": "abstract field: shared selections are interface fields, inline fragments implement it",
+      "fields": ["type"],
+      "implements": [],
+      "members": ["GenericFeatureResponse"],
+      "usedBy": ["setEndpointFeaturesV2"]
+    },
+    {
+      "name": "SetEndpointFriendlyName",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["endpoint"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setEndpointFriendlyName"]
+    },
+    {
+      "name": "SetEndpointFriendlyNameEndpoint",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["friendlyNameObject", "id"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setEndpointFriendlyName"]
+    },
+    {
+      "name": "SetEndpointFriendlyNameEndpointFriendlyNameObject",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setEndpointFriendlyName"]
+    },
+    {
+      "name": "SetEndpointFriendlyNameEndpointFriendlyNameObjectValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setEndpointFriendlyName"]
+    },
+    {
+      "name": "SetEndpointFriendlyNameInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["endpointId", "friendlyName"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setEndpointFriendlyName"]
+    },
+    {
+      "name": "SetEndpointPrimaryDisplayCategory",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["endpoint"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SetEndpointPrimaryDisplayCategory"]
+    },
+    {
+      "name": "SetEndpointPrimaryDisplayCategoryEndpoint",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["displayCategories", "id"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SetEndpointPrimaryDisplayCategory"]
+    },
+    {
+      "name": "SetEndpointPrimaryDisplayCategoryEndpointDisplayCategories",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["all", "primary"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SetEndpointPrimaryDisplayCategory"]
+    },
+    {
+      "name": "SetEndpointPrimaryDisplayCategoryEndpointDisplayCategoriesAll",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SetEndpointPrimaryDisplayCategory"]
+    },
+    {
+      "name": "SetEndpointPrimaryDisplayCategoryEndpointDisplayCategoriesPrimary",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SetEndpointPrimaryDisplayCategory"]
+    },
+    {
+      "name": "SetEndpointPrimaryDisplayCategoryInput",
+      "kind": "scalar",
+      "reason": "named variable type with no observed members or fields, declared as scalar (an empty enum or input object is invalid SDL)",
+      "fields": [],
+      "implements": [],
+      "members": [],
+      "usedBy": ["SetEndpointPrimaryDisplayCategory"]
+    },
+    {
+      "name": "SetGenericEndpointFeaturesInput",
+      "kind": "scalar",
+      "reason": "named variable type with no observed members or fields, declared as scalar (an empty enum or input object is invalid SDL)",
+      "fields": [],
+      "implements": [],
+      "members": [],
+      "usedBy": ["setEndpointFeaturesV2"]
+    },
+    {
+      "name": "Setpoint",
+      "kind": "object",
+      "reason": "named by an inline fragment type condition, fields from its selections",
+      "fields": ["accuracy", "deviceNativeScaleValue", "name", "type", "value"],
+      "implements": ["EndpointFeaturesProperties"],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "SetpointValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["scale", "value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "TemperatureSensor",
+      "kind": "object",
+      "reason": "named by an inline fragment type condition, fields from its selections",
+      "fields": ["accuracy", "name", "type", "value"],
+      "implements": ["EndpointFeaturesProperties"],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "TemperatureSensorValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["scale", "value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "ThermostatMode",
+      "kind": "object",
+      "reason": "named by an inline fragment type condition, fields from its selections",
+      "fields": ["accuracy", "name", "thermostatModeValue", "type"],
+      "implements": ["EndpointFeaturesProperties"],
+      "members": [],
+      "usedBy": ["DevicesChannelGetEndpointState"]
+    },
+    {
+      "name": "Unverified",
+      "kind": "scalar",
+      "reason": "leaf type of every selection leaf and literal value, mapped to unknown by codegen",
+      "fields": [],
+      "implements": [],
+      "members": [],
+      "usedBy": []
+    },
+    {
+      "name": "UpdateDeviceGroup",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["deviceGroup"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["updateDeviceGroup"]
+    },
+    {
+      "name": "UpdateDeviceGroupDeviceGroup",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["childDeviceGroups", "friendlyName", "id", "memberDevices"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["updateDeviceGroup"]
+    },
+    {
+      "name": "UpdateDeviceGroupDeviceGroupChildDeviceGroups",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["id"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["updateDeviceGroup"]
+    },
+    {
+      "name": "UpdateDeviceGroupDeviceGroupFriendlyName",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["value"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["updateDeviceGroup"]
+    },
+    {
+      "name": "UpdateDeviceGroupDeviceGroupFriendlyNameValue",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["text"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["updateDeviceGroup"]
+    },
+    {
+      "name": "UpdateDeviceGroupDeviceGroupMemberDevices",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["items"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["updateDeviceGroup"]
+    },
+    {
+      "name": "UpdateDeviceGroupDeviceGroupMemberDevicesItems",
+      "kind": "object",
+      "reason": "named from the selection path, fields from its selections",
+      "fields": ["id"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["updateDeviceGroup"]
+    },
+    {
+      "name": "UpdateDeviceGroupInput",
+      "kind": "input",
+      "reason": "input object built from literal arguments, field types unknown",
+      "fields": ["deviceGroupId", "memberDeviceIds", "memberDeviceIdsUpdateOperation"],
+      "implements": [],
+      "members": [],
+      "usedBy": ["updateDeviceGroup"]
+    }
+  ]
+}
