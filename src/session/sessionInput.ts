@@ -68,7 +68,7 @@ function readHidden(input: SessionInput, write: (text: string) => void): Promise
 // Reads the session JSON without ever taking it from argv: a hidden prompt on a terminal, all of
 // stdin when piped. It is returned to the caller and never echoed or logged here.
 export async function readSessionJson(deps: ReadSessionDeps = {}): Promise<string> {
-  const input = deps.input ?? (process.stdin as SessionInput);
+  const input = deps.input ?? process.stdin;
   const write = deps.write ?? ((text: string) => void process.stderr.write(text));
   const raw = input.isTTY ? await readHidden(input, write) : await readPiped(input);
   return checkInput(raw);

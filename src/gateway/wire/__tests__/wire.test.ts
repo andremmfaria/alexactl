@@ -60,14 +60,14 @@ test("reachability comes from applianceNetworkState and is never defaulted to on
     id: "e",
     legacyAppliance: { applianceNetworkState: { reachability } },
   });
-  expect(parseEndpoints([withState("REACHABLE")], "x")[0]!.reachability).toBe("online");
-  expect(parseEndpoints([withState("UNREACHABLE")], "x")[0]!.reachability).toBe("offline");
-  expect(parseEndpoints([withState("SOMETHING_NEW")], "x")[0]!.reachability).toBe("unknown");
-  expect(parseEndpoints([withState(null)], "x")[0]!.reachability).toBe("unknown");
-  expect(parseEndpoints([{ id: "e" }], "x")[0]!.reachability).toBe("unknown");
+  expect(parseEndpoints([withState("REACHABLE")], "x")[0].reachability).toBe("online");
+  expect(parseEndpoints([withState("UNREACHABLE")], "x")[0].reachability).toBe("offline");
+  expect(parseEndpoints([withState("SOMETHING_NEW")], "x")[0].reachability).toBe("unknown");
+  expect(parseEndpoints([withState(null)], "x")[0].reachability).toBe("unknown");
+  expect(parseEndpoints([{ id: "e" }], "x")[0].reachability).toBe("unknown");
   // The old guess (a top level reachability object) is not part of the query and is ignored.
   expect(
-    parseEndpoints([{ id: "e", reachability: { reachable: true } }], "x")[0]!.reachability,
+    parseEndpoints([{ id: "e", reachability: { reachable: true } }], "x")[0].reachability,
   ).toBe("unknown");
   const scenario = parseEndpoints(endpointsV2Fixture, "getSmarthomeDevicesV2");
   expect(scenario.map((d) => d.reachability)).toEqual(["online", "online", "offline"]);
@@ -157,7 +157,7 @@ test("routines keep the raw object and fall back to the sequence name", () => {
     ["amzn1.alexa.automation.1", "Good Morning", "ENABLED"],
     ["amzn1.alexa.automation.2", "Bedtime", "DISABLED"],
   ]);
-  expect(routines[0]!.raw).toBe((routinesFixture as unknown[])[0]);
+  expect(routines[0].raw).toBe((routinesFixture as unknown[])[0]);
   expect(() => parseRoutines({}, "x")).toThrow(ResponseShapeError);
 });
 
@@ -196,7 +196,7 @@ test("recorded echo devices: all 17 parse, groups start empty, online flag maps 
 
 test("recorded echo devices keep software version, device type code, capabilities and clusters", () => {
   const devices = parseEchoDevices(readFixture("recorded/devices.json"), "getDevices");
-  const first = devices[0]!;
+  const first = devices[0];
   expect(first.echo).toMatchObject({
     deviceType: "A3C9PE6TNYLTCH",
     softwareVersion: "version-2",

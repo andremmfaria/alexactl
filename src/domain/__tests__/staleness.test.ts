@@ -65,7 +65,7 @@ test("same name and manufacturer plus unreachable are two independent signals: l
 test("a name match alone is only possible, never likely", () => {
   const report = findStaleDevices([dev("a", "Lamp"), dev("b", "Lamp", { manufacturer: "Other" })]);
   expect(report.findings.map((f) => f.confidence)).toEqual(["possible", "possible"]);
-  expect(report.findings[0]!.signals).toEqual(["duplicate_name"]);
+  expect(report.findings[0].signals).toEqual(["duplicate_name"]);
 });
 
 test("unknown reachability produces no unreachable signal", () => {
@@ -77,8 +77,8 @@ test("DISABLED_BY_CUSTOMER is information, not staleness", () => {
   const report = findStaleDevices([
     dev("a", "Fan", { enablement: "DISABLED_BY_CUSTOMER", reachability: "offline" }),
   ]);
-  expect(report.findings[0]!.confidence).toBe("info");
-  expect(report.findings[0]!.reasons.join(" ")).toMatch(/user choice/);
+  expect(report.findings[0].confidence).toBe("info");
+  expect(report.findings[0].reasons.join(" ")).toMatch(/user choice/);
 });
 
 test("echo devices and DMS-backed endpoints are never candidates", () => {

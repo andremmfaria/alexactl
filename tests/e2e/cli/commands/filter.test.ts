@@ -150,7 +150,7 @@ test("groups list and routines list take --filter", async () => {
     const allGroups = parseJson<Array<{ id: string; name: string }>>(
       (await sb.run(["groups", "list", "--json"], RECORDED)).stdout,
     );
-    const firstGroup = allGroups[0]!;
+    const firstGroup = allGroups[0];
     const one = await sb.run(
       ["groups", "list", "--filter", `id:${firstGroup.id}`, "--json"],
       RECORDED,
@@ -170,11 +170,11 @@ test("groups list and routines list take --filter", async () => {
     expect(out).toHaveLength(3);
     expect(out.every((r) => r.status === "DISABLED")).toBe(true);
     const byId = await sb.run(
-      ["routines", "list", "--filter", `id:${allRoutines[0]!.id}|name:{^no such$}`, "--json"],
+      ["routines", "list", "--filter", `id:${allRoutines[0].id}|name:{^no such$}`, "--json"],
       RECORDED,
     );
     expect(parseJson<Array<{ id: string }>>(byId.stdout).map((r) => r.id)).toEqual([
-      allRoutines[0]!.id,
+      allRoutines[0].id,
     ]);
     sb.expectReadOnly(disabled);
     sb.expectClean(disabled);

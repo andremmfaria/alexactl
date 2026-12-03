@@ -13,7 +13,38 @@ export default tseslint.config(
     ],
   },
   js.configs.recommended,
-  tseslint.configs.recommended,
+  ...tseslint.configs.recommendedTypeChecked,
+  {
+    // Typed linting: the rules that catch floating and misused promises need type information.
+    // A dropped await on a write path can silently skip or apply a call. The four tsconfigs are the
+    // ones the repo already uses: root (src, tests), the client library (src, __tests__), and the
+    // tools. Plain JS and ESM scripts have no program, so they get the untyped rule set only.
+    files: ["**/*.ts"],
+    languageOptions: {
+      parserOptions: {
+        project: ["./tsconfig.json", "./lib/alexa-client/tsconfig.json", "./tools/tsconfig.json"],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
+    // Tests mock typed interfaces with loose JSON and async stubs. The no-unsafe-* family (85
+    // findings, all in tests) and require-await (162, async mocks that satisfy an async
+    // interface) are off here only. no-floating-promises and no-misused-promises stay on.
+    files: ["**/__tests__/**/*.ts", "tests/**/*.ts", "src/testing/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+      "@typescript-eslint/require-await": "off",
+    },
+  },
+  {
+    files: ["**/*.{js,mjs,cjs}"],
+    ...tseslint.configs.disableTypeChecked,
+  },
   {
     // Boundary for the generated client library (plan T1.2): it must stay free of the CLI and of
     // the third-party Alexa libraries, so it can be published and consumed on its own. The

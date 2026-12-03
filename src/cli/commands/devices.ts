@@ -35,6 +35,7 @@ export async function showDevice({ gateway, render }: CommandContext, idOrName: 
   render.print(result, (data, line) => {
     const field = (label: string, value: unknown) =>
       line(
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- value is a scalar field in practice; stringification is the intended display
         `${label.padEnd(18)}${value === undefined || value === null || value === "" ? "-" : String(value)}`,
       );
     const d = data.device;

@@ -67,7 +67,7 @@ export function statefulRemote(behaviour: Behaviour = "applies"): StatefulRemote
       }
       state.writes.push([method, path, variables]);
       if (query.includes("forgetEndpoint")) {
-        const id = variables.input.endpointId as string;
+        const id = variables.input.endpointId;
         return cb(
           null,
           mutate(
@@ -100,7 +100,7 @@ export function statefulRemote(behaviour: Behaviour = "applies"): StatefulRemote
           mutate(
             () => {
               const g = state.groups.find((x) => x.id === input.deviceGroupId)!;
-              const ids = input.memberDeviceIds as string[];
+              const ids = input.memberDeviceIds;
               if (input.memberDeviceIdsUpdateOperation === "ADD") g.members.push(...ids);
               else if (input.memberDeviceIdsUpdateOperation === "REMOVE")
                 g.members = g.members.filter((m) => !ids.includes(m));
@@ -112,7 +112,7 @@ export function statefulRemote(behaviour: Behaviour = "applies"): StatefulRemote
         );
       }
       if (query.includes("deleteDeviceGroup")) {
-        const id = variables.in.deviceGroupId as string;
+        const id = variables.in.deviceGroupId;
         return cb(
           null,
           mutate(
@@ -127,7 +127,7 @@ export function statefulRemote(behaviour: Behaviour = "applies"): StatefulRemote
     if (method === "DELETE" && deregister) {
       state.writes.push([method, path, body]);
       if (state.behaviour === "graphql-error") return cb(new Error("403 Forbidden"));
-      const serial = decodeURIComponent(deregister[1]!);
+      const serial = decodeURIComponent(deregister[1]);
       if (state.behaviour === "applies") {
         state.echoes = state.echoes.filter((e) => e.serial !== serial);
       }

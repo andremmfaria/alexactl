@@ -18,7 +18,7 @@ export function resolveDevice(devices: Device[], idOrName: string): Device {
   if (byId) return byId;
   const lower = wanted.toLowerCase();
   const byName = devices.filter((d) => d.name !== undefined && d.name.toLowerCase() === lower);
-  if (byName.length === 1) return byName[0]!;
+  if (byName.length === 1) return byName[0];
   if (byName.length > 1) {
     throw new UsageError(
       `${byName.length} devices are named "${wanted}"; pass one of these ids: ${byName
@@ -48,7 +48,7 @@ export function resolveDeleteTarget(devices: Device[], idOrName: string): Device
   }
   const lower = wanted.toLowerCase();
   const byName = devices.filter((d) => d.name !== undefined && d.name.toLowerCase() === lower);
-  if (byName.length === 1) return byName[0]!;
+  if (byName.length === 1) return byName[0];
   if (byName.length > 1) {
     throw new UsageError(
       `${byName.length} devices are named "${wanted}"; nothing deleted. Pass one of these ids:\n` +

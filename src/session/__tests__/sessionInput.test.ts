@@ -8,7 +8,7 @@ import { readSessionFile, readSessionJson, type SessionInput } from "../sessionI
 function pipe(text: string): SessionInput {
   const stream = new PassThrough();
   stream.end(text);
-  return stream as unknown as SessionInput;
+  return stream;
 }
 
 function terminal() {

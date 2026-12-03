@@ -72,7 +72,7 @@ test("login records the active region in the stored session", async () => {
       },
     },
   );
-  expect(JSON.parse(saved[0]!)).toMatchObject({ csrf: "x", region: "amazon.com" });
+  expect(JSON.parse(saved[0])).toMatchObject({ csrf: "x", region: "amazon.com" });
 });
 
 test("login defaults to loopback: prints the 127.0.0.1 URL on stdout and warns nothing", async () => {
@@ -175,7 +175,7 @@ test("login --session-file stores the complete session and prints no secret", as
     { file: "/some/session.json" },
     { readFile: () => JSON.stringify(COMPLETE), warn: () => undefined },
   );
-  expect(JSON.parse(saved[0]!)).toMatchObject({ ...COMPLETE, region: "amazon.co.uk" });
+  expect(JSON.parse(saved[0])).toMatchObject({ ...COMPLETE, region: "amazon.co.uk" });
   expect(out.join("")).toMatch(/imported and stored/);
   expect(out.join("")).not.toContain("SECRET");
 });
@@ -188,7 +188,7 @@ test("login --session-stdin reads through the stdin reader and stores the sessio
     { stdin: true },
     { readStdin: async () => JSON.stringify(COMPLETE), warn: () => undefined },
   );
-  expect(JSON.parse(saved[0]!)).toMatchObject({ refreshToken: "Atnr|SECRET-RT" });
+  expect(JSON.parse(saved[0])).toMatchObject({ refreshToken: "Atnr|SECRET-RT" });
 });
 
 test("login --session-stdin without a region in the session stamps the active region", async () => {
@@ -200,7 +200,7 @@ test("login --session-stdin without a region in the session stamps the active re
     { stdin: true },
     { readStdin: async () => JSON.stringify(noRegion), warn: () => undefined },
   );
-  expect(JSON.parse(saved[0]!)).toMatchObject({ region: "amazon.co.uk" });
+  expect(JSON.parse(saved[0])).toMatchObject({ region: "amazon.co.uk" });
 });
 
 test("login --session-file refuses an incomplete session and stores nothing", async () => {

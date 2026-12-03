@@ -50,7 +50,7 @@ test("forgetEndpoint sends the documented mutation with the endpoint id and no p
   expect(outcome).toEqual({ applied: true, result: undefined });
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({ method: "POST", path: "/nexus/v1/graphql" });
-  const body = JSON.parse(sent[0]!.body!);
+  const body = JSON.parse(sent[0].body!);
   expect(body.query).toContain("forgetEndpoint(forgetEndpointInput: $input) { endpointId }");
   expect(body.variables).toEqual({ input: { endpointId: FORGOTTEN_ID } });
 });
@@ -103,7 +103,7 @@ test("plan describes the forget request as experimental without sending anything
     path: "/nexus/v1/graphql",
     experimental: true,
   });
-  expect(JSON.parse(planned[0]!.data!).variables).toEqual({ input: { endpointId: FORGOTTEN_ID } });
+  expect(JSON.parse(planned[0].data!).variables).toEqual({ input: { endpointId: FORGOTTEN_ID } });
   expect(adapterOf(transport).plan("renameDevice", [])).toEqual([]);
   expect(sent).toEqual([]);
 });
@@ -113,12 +113,12 @@ test("createGroup sends friendlyName and memberDeviceIds as a real array, never 
   const outcome = await adapterOf(transport).createGroup("Office", [E(1), E(2)]);
   expect(outcome).toEqual({ applied: true, result: { __typename: "CreateDeviceGroupResponse" } });
   expect(sent).toHaveLength(1);
-  expect(JSON.parse(sent[0]!.body!).query).toContain(
+  expect(JSON.parse(sent[0].body!).query).toContain(
     "createDeviceGroup(createDeviceGroupInput:$in)",
   );
-  expect(vars(sent[0]!)).toEqual({ friendlyName: "Office", memberDeviceIds: [E(1), E(2)] });
-  expect(Array.isArray(vars(sent[0]!).memberDeviceIds)).toBe(true);
-  expect(sent[0]!.body).not.toContain("associatedUnitIds");
+  expect(vars(sent[0])).toEqual({ friendlyName: "Office", memberDeviceIds: [E(1), E(2)] });
+  expect(Array.isArray(vars(sent[0]).memberDeviceIds)).toBe(true);
+  expect(sent[0].body).not.toContain("associatedUnitIds");
 });
 
 test("createGroup refuses an empty name, no members and non endpoint ids before any request", async () => {
@@ -174,7 +174,7 @@ test("REPLACE is one call with the full list and carries an Echo member through"
   const adapter = adapterOf(transport, [group([E(1), ECHO])]);
   await adapter.setGroupMembers("g1", { operation: "REPLACE", members: [E(1), ECHO, E(2)] });
   expect(sent).toHaveLength(1);
-  expect(vars(sent[0]!)).toEqual({
+  expect(vars(sent[0])).toEqual({
     deviceGroupId: "g1",
     memberDeviceIds: [E(1), ECHO, E(2)],
     memberDeviceIdsUpdateOperation: "REPLACE",
@@ -246,10 +246,10 @@ test("deleteGroup sends deleteDeviceGroup with the group id and fails on an erro
     applied: true,
     result: undefined,
   });
-  expect(JSON.parse(ok.sent[0]!.body!).query).toContain(
+  expect(JSON.parse(ok.sent[0].body!).query).toContain(
     "deleteDeviceGroup(deleteDeviceGroupInput:$in)",
   );
-  expect(vars(ok.sent[0]!)).toEqual({ deviceGroupId: "g1" });
+  expect(vars(ok.sent[0])).toEqual({ deviceGroupId: "g1" });
   const bad = fakeTransport(graphqlErrorsOn200);
   await expect(adapterOf(bad.transport).deleteGroup("g1")).rejects.toBeInstanceOf(
     ResponseShapeError,

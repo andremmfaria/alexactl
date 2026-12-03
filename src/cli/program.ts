@@ -40,7 +40,7 @@ export interface ProgramDeps {
   ): Promise<AlexaGateway>;
   // Waits for background session saves and throws if any failed, so a lost refresh is never silent.
   flushSession(): Promise<void>;
-  write(text: string): void;
+  write: (text: string) => void;
   // Warnings and notices (stderr), kept off stdout so --json output stays parseable.
   writeErr?(text: string): void;
   setExitCode(code: number): void;
@@ -400,7 +400,7 @@ export function buildProgram(deps: ProgramDeps): Command {
     .description("List, show, rename and delete devices (devices <id|name> shows one)")
     .argument("[idOrName]", "shorthand for: devices show <id|name>");
   const showShorthand = gatewayHandler(dev, (ctx, [idOrName]) =>
-    devicesCmd.showDevice(ctx, idOrName!),
+    devicesCmd.showDevice(ctx, idOrName),
   );
   dev.action(async (...actionArgs: unknown[]) => {
     if (actionArgs[0] === undefined) {

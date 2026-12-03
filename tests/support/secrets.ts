@@ -43,7 +43,7 @@ export const SECRET_STRINGS: readonly string[] = [
   SEED_REFRESH_TOKEN,
   SEED_PRIVATE_KEY,
   SEED_ADP_TOKEN,
-  minted["accessToken"] as string,
-  minted["mintedSessionId"] as string,
-  minted["mintedCsrf"] as string,
+  minted["accessToken"],
+  minted["mintedSessionId"],
+  minted["mintedCsrf"],
 ];

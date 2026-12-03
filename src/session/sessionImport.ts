@@ -31,7 +31,7 @@ export function validateCompleteSession(value: unknown): Session {
         "It must come from a finished proxy login (localCookie, refreshToken, loginCookie and macDms).",
     );
   }
-  return parsed.data as Session;
+  return parsed.data;
 }
 
 // Parses session JSON text. A JSON syntax error is reported without quoting the text, because

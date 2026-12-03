@@ -53,8 +53,8 @@ test("save adds capturedAt and writes JSON to the configured pass entry", async 
   );
   const saved = await store.save({ cookie: "c" });
   expect(saved.capturedAt).toEqual(expect.any(String));
-  expect(writes[0]![0]).toBe("my/entry");
-  expect(JSON.parse(writes[0]![1]!).cookie).toBe("c");
+  expect(writes[0][0]).toBe("my/entry");
+  expect(JSON.parse(writes[0][1]).cookie).toBe("c");
 });
 
 test("save keeps an existing capturedAt", async () => {

@@ -29,11 +29,11 @@ export function fitColumnWidths(natural: number[], floors: number[], width: numb
   while (total() > width) {
     let pick = -1;
     widths.forEach((w, i) => {
-      const floor = Math.min(natural[i]!, Math.max(floors[i]!, MIN_COLUMN));
-      if (w > floor && (pick === -1 || w > widths[pick]!)) pick = i;
+      const floor = Math.min(natural[i], Math.max(floors[i], MIN_COLUMN));
+      if (w > floor && (pick === -1 || w > widths[pick])) pick = i;
     });
     if (pick === -1) break;
-    widths[pick]!--;
+    widths[pick]--;
   }
   return widths;
 }
@@ -55,7 +55,7 @@ export function formatTable<T>(
     }),
   );
   const natural = columns.map((c, i) =>
-    Math.max(c.header.length, ...cells.map((r) => r[i]!.length)),
+    Math.max(c.header.length, ...cells.map((r) => r[i].length)),
   );
   const widths =
     options.wide || options.width === undefined
@@ -89,7 +89,7 @@ export function formatTable<T>(
     wordWrap: false,
   });
   const head = columns.map((c) => (options.color ? BOLD(c.header) : c.header));
-  table.push(head, ...cells.map((r) => r.map((text, i) => cut(text, widths[i]!))));
+  table.push(head, ...cells.map((r) => r.map((text, i) => cut(text, widths[i]))));
   return table
     .toString()
     .split("\n")

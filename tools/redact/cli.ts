@@ -6,7 +6,7 @@ const USAGE = "usage: node tools/redact/cli.ts check [--root <dir>] [--allowlist
 
 function option(args: string[], name: string, fallback: string): string {
   const i = args.indexOf(name);
-  return i >= 0 && args[i + 1] ? (args[i + 1] as string) : fallback;
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 }
 
 function main(args: string[]): number {

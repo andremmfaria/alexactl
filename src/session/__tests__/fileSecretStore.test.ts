@@ -184,7 +184,7 @@ test("missing key with an existing file fails with the hint and creates no key",
 test("first save calls getOrCreateKey before the atomic write", async () => {
   const events: string[] = [];
   const keys = fakeKeys(null);
-  const orig = keys.getOrCreateKey;
+  const orig = keys.getOrCreateKey.bind(keys);
   keys.getOrCreateKey = async () => {
     events.push("key");
     return orig();

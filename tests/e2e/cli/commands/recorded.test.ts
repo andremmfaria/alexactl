@@ -117,7 +117,7 @@ test("routines export --yes on the recorded account converts all 12 and the file
         "import",
         file,
         "--routine",
-        doc.routines[0]!.sourceId,
+        doc.routines[0].sourceId,
         "--allow-duplicate",
         "--dry-run",
         "--json",
