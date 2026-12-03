@@ -6,14 +6,14 @@ Functional means: the CLI reads the real account reliably on all six CI cells, w
 
 ## Now (max 5, in order)
 
-- [ ] P-001-T3.9 Library README, CHANGELOG, coverage report. [agent]
-- [ ] P-001-T4.1 remoteLibTransport and errorMap. [agent]
+- [ ] P-001-T4.2 Barrel, identityStore, doctor self check. [agent]
+- [ ] P-001-T4.3 e2e mock and sandbox for library reads. [agent]
+- [ ] P-001-T5.0 Live harness in tests/live/alexa-client. [agent]
 - [ ] P-001-T0.3 Live baseline on vermelho: `login check`, `doctor --online`, `groups check`; expect 17 Echo, 96 smart home, 7 groups, 12 routines. [owner-gate] [none]
 
 ## Next (ordered)
 
 - [ ] P-001-T12.6 Accept the coverage map in [R-013](research/R-013-open-items-coverage-map.md) and the Q9 comparison it proposes is done (D-034). [owner-gate]
-- [ ] P-001-T5.0 Live harness. [blocked by P-001-T4.1]
 - [ ] P-001-T5.1 Live reads on vermelho, introspection first. [owner-gate] [blocked by P-001-T5.0, P-001-T0.10]
 - [ ] P-001-T6.1 First read migrations with kill switch. [blocked by P-001-T5.6]
 - [ ] P-001-T8.1 Move group writes into the library. [blocked by P-001-T6.3]
