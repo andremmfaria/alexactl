@@ -50,6 +50,11 @@ jobs:
       - name: Identifier hygiene scan
         run: npm run scan:hygiene
 
+      # Stub until the spec generator exists (P-001-T2.7); one cell is enough.
+      - name: Generated files check
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: npm run gen:check
+
       - name: Test
         run: npm test
 
@@ -73,7 +78,9 @@ jobs:
             "$RUNNER_TEMP/p/bin/alexactl" --version
           fi
           # The workspace library rides inside the tarball (bundleDependencies), never from a registry.
-          tar -tzf andremmfaria-alexactl-*.tgz | grep -q '^package/node_modules/@andremmfaria/alexa-client/dist/index.js$'
+          # List first, grep after: `tar | grep -q` makes tar die of SIGPIPE under pipefail.
+          listing="$(tar -tzf andremmfaria-alexactl-*.tgz)"
+          grep -q '^package/node_modules/@andremmfaria/alexa-client/dist/index.js$' <<<"$listing"
           node packaging/verify-lib.mjs "$(npm root -g --prefix "$RUNNER_TEMP/p")/@andremmfaria/alexactl"
 
   package:
@@ -315,7 +322,8 @@ jobs:
           version="$(node -p "require('./package.json').version")"
           mkdir -p build/desktop/out
           npm pack --pack-destination build/desktop/out
-          tar -tzf build/desktop/out/andremmfaria-alexactl-*.tgz | grep -q '^package/node_modules/@andremmfaria/alexa-client/dist/index.js$'
+          listing="$(tar -tzf build/desktop/out/andremmfaria-alexactl-*.tgz)"
+          grep -q '^package/node_modules/@andremmfaria/alexa-client/dist/index.js$' <<<"$listing"
           mv build/desktop/out/andremmfaria-alexactl-*.tgz "build/desktop/out/alexactl-${version}.tgz"
           ls -l build/desktop/out
 
