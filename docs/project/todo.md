@@ -1,6 +1,6 @@
 # TODO
 
-Updated: 2026-12-03 09:45 UTC by orchestrator. Last handover: [2026-12-03-0939](handovers/2026-12-03-0939.md).
+Updated: 2026-12-03 14:48 UTC by orchestrator. Last handover: [2026-12-03-1448](handovers/2026-12-03-1448.md).
 
 Functional means: the CLI reads the real account reliably on all six CI cells, writes only through the verified gateway path, and the generated client library backs the reads. A tick means verified live, with evidence in a handover. Done work lives in handovers and `ledger.md`; the old changelog style todo is `archive/todo-legacy-2026-12-03.md`.
 

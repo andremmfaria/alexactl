@@ -4,6 +4,7 @@ One file per working session, named `YYYY-MM-DD-HHMM.md` (UTC time of the last c
 
 Newest first listing:
 
+- [2026-12-03-1448](2026-12-03-1448.md): end of day: nothing unpushed, CI green, ledger refreshed, resume instructions.
 - [2026-12-03-1220](2026-12-03-1220.md): P-001 phases 2 to 4 and the live harness built, branch CI green, Q9 closed, owner gate reached for live reads.
 - [2026-12-03-1000](2026-12-03-1000.md): owner answers applied, CI tarball fix, typed ESLint, tools typecheck and allowlist caps, Node 26 pass, R-013.
 - [2026-12-03-0939](2026-12-03-0939.md): migration to the project-docs-workflow layout, baseline of open work and ledger, finding that the skeleton branch is pushed and CI red.
