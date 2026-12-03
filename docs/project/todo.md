@@ -6,13 +6,12 @@ Functional means: the CLI reads the real account reliably on all six CI cells, w
 
 ## Now (max 5, in order)
 
-- [ ] P-001-T1.5 Get the branch CI green: the tarball smoke fix is committed locally, needs a branch push (Q-002) and the six cells plus package, smoke and Homebrew jobs to pass. [agent] [owner-gate: push] plan: [remaining-tasks](plans/P-001-alexa-client/remaining-tasks.md)
 - [ ] P-001-T0.3 Live baseline on vermelho: `login check`, `doctor --online`, `groups check`; expect 17 Echo, 96 smart home, 7 groups, 12 routines. [owner-gate] [none]
-- [ ] P-001-T12.6 Accept the coverage map in [R-013](research/R-013-open-items-coverage-map.md) and run the second source APK comparison it proposes (owner step, see Q-006). [owner-gate]
+- [ ] P-001-T12.6 Accept the coverage map in [R-013](research/R-013-open-items-coverage-map.md) and the Q9 comparison it proposes is done (D-034). [owner-gate]
 
 ## Next (ordered)
 
-- [ ] P-001-T12.9 Re-record the spike verdicts in the plan and copy the spike evidence into the repo. [blocked by P-001-T1.5]
+- [ ] P-001-T12.9 Re-record the spike verdicts in the plan Answers section and copy the spike evidence into the repo. [agent]
 - [ ] P-001-T2.1 Spec data model. [blocked by P-001-T12.9]
 - [ ] P-001-T2.2 Extractor for call-site rows and Appendix B. [blocked by P-001-T2.1]
 - [ ] P-001-T2.3 Identity facts and hosts. [blocked by P-001-T2.2]
@@ -26,7 +25,7 @@ Functional means: the CLI reads the real account reliably on all six CI cells, w
 - [ ] P-001-T5.1 Live reads on vermelho, introspection first. [owner-gate] [blocked by P-001-T5.0, P-001-T0.10]
 - [ ] P-001-T6.1 First read migrations with kill switch. [blocked by P-001-T5.6]
 - [ ] P-001-T8.1 Move group writes into the library. [blocked by P-001-T6.3]
-- [ ] P-001-T8.3 Live lamp disable and enable. [owner-gate] [blocked by P-001-T8.2, P-001-T0.9, P-001-T0.10]
+- [ ] P-001-T8.3 Live lamp disable and enable. [owner-gate] [blocked by P-001-T8.2, P-001-T0.10]
 - [ ] P-001-T11.3 Legal gate check. [owner-gate] [blocked by P-001-T11.2]
 - [ ] P-002-T12 Fix stale private wording in R-006 lines 159 to 164.
 - [ ] P-002-T13 Repeat the unchecked commands live on the current release. [owner-gate]
@@ -36,11 +35,10 @@ Phases 7 to 12 beyond the lines above are in the P-001 remaining-tasks table, in
 ## Waiting on owner
 
 - Q-001 Public documents finding (research, plan and legal docs already on origin/main). Default if no answer: accept, no rewrite, no force push; scanner hits get fixed forward. Links: D-018, D-019.
-- Q-002 Skeleton branch and tag `lib-alexa-client-skeleton-0.3.0` already pushed. Default: keep both, allow further pushes of this branch only, never main without a go. Link: P-001-T1.5.
+- Q-002 Skeleton branch and tag `lib-alexa-client-skeleton-0.3.0` exist on origin; each branch push may create a tag. Default: keep both, allow pushes of this branch only, never main without a go.
 - Q-003 OG-LEGAL project and package name (both contain "alexa"). Default: keep the name, no package publish or distribution until answered. Link: R-012 section 8.
 - Q-004 OG-LEGAL README non affiliation and risk disclaimer. Default: agent drafts it on a branch, owner approves before it lands on main.
 - Q-005 OG-LEGAL solicitor consultation. Default: no solicitor, ladder stays opt in and unexported (D-026), not used live until OG-LADDER is recorded.
-- Q-006 Q9 APKMirror fingerprint for 2.2.734327.0 (P-001-T0.9): agent attempt failed, Cloudflare blocks this host (headless browser and web fetch). Needs a normal browser or a second source (R-013). Default: not done, so T8.3, T9.2 and T10.3 stay blocked.
 - Q-007 Create `live-test-devices.json` and `live-approvals.json` by hand and confirm what is on sockets 3 and 4 (P-001-T0.10). Default: no files, all live writes stay blocked, reads proceed under OG-READ.
 - Q-008 Write single use approval entries per gate as each step comes up. Default: none exist, the runner refuses every write.
 - Q-009 Name an OG id for group writes (T12.1) and routine writes (T12.4). Default: no, single use approvals only.
@@ -64,7 +62,7 @@ Phases 7 to 12 beyond the lines above are in the P-001 remaining-tasks table, in
 
 ## Open incidents and anomalies
 
-- I-001 CI red on branch lib/alexa-client-skeleton (packed tarball smoke fails on 4 of 6 cells). Handled by P-001-T1.5.
+None.
 
 ---
 Rules: one or two lines per item. No commit shas, no narrative, no done items, no superseded text. Every item has an ID that resolves to a plan task or an incident. Detail lives in the linked plan.

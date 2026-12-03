@@ -28,7 +28,7 @@ The long certificate lifetime and the self-signed Amazon CA match what one expec
 
 - Same version exists: Amazon Alexa 2.2.734327.0 (967032705), uploaded 2026-11-17, bundle (.apkm) with base APK 326.91 MB (MD5 `8eaa914475d90aaf05838cf2205cdcc5`) plus arch and DPI splits. Page text states the base and split APKs "are signed by Amazon Mobile LLC and upgrade your existing app".
 - Version and versionCode match the APKPure copy exactly.
-- Certificate fingerprint block: not retrievable (empty in extract, Cloudflare blocks direct fetch and browser). Not compared.
+- Certificate fingerprint block: read on 2026-12-03 through the Fortress browser (the page's hidden "Safe to Download" modal, no consent banner clicked). APK certificate SHA-256 `2f19adeb284eb36f7f07786152b9a1d14b21653203ad0b04ebbf9c73ab6d7625` and SHA-1 `a183524c3c8f8153aad02c0a346aef505fd397ea`, certificate CN=Amazon Services LLC. The SHA-256 equals the APKPure base APK certificate above in full, and the SHA-1 equals the Softpedia fingerprint. Q9 certificate comparison is closed. APKMirror bundle file hashes: SHA-256 `412418971ba1c0e9c94d55f9684dd4135ea151740993830c1a381bfeb3956271` (the .apkm bundle, not comparable to the APKPure base APK); the dex hash comparison was not done.
 - Download: not attempted, it needs the Cloudflare-protected download flow and the file is an .apkm bundle. MD5 of the base APK is the only hash recorded; the APKPure base APK md5 was not computed against it (APKMirror's base may be repacked, so a mismatch would not be conclusive anyway).
 
 ### Other source for the cert
@@ -66,7 +66,7 @@ classes20.dex b03e7d0617249e53bd1c701fa042b151e763285a92a0ed1fd440700c45673609
 
 - High: APKPure APK is version 2.2.734327.0 (967032705), same as APKMirror's listing; it is signed with v2/v3 by Amazon Services LLC; the cert values above.
 - Medium: cert SHA-1 matches a third-party public listing (Softpedia, older version, snippet only).
-- Not verified: APKMirror's own cert SHA-256 for this version, and dex hash equality with the APKMirror file. To close the gap, open the APKMirror page in a normal browser, read the "APK certificate fingerprints" SHA-256, and compare with `2f19adeb...6d7625`. Or download the .apkm, unzip `base.apk`, and compare the dex hashes above.
+- Closed 2026-12-03: APKMirror's own cert SHA-256 for this version equals the APKPure cert. Not verified: dex hash equality with the APKMirror file. To close the gap, open the APKMirror page in a normal browser, read the "APK certificate fingerprints" SHA-256, and compare with `2f19adeb...6d7625`. Or download the .apkm, unzip `base.apk`, and compare the dex hashes above.
 
 ## Sources
 

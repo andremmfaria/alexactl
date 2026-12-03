@@ -76,7 +76,7 @@ Revisit when: T11.1 removes the duplicate.
 
 Date: 2026-12-01. Decided by: owner. Source: P-001 plan D8, Q6, T1.5.
 
-Decision: Own package @andremmfaria/alexa-client, ESM, Node >=22.18, one runtime dependency zod; alexactl imports it through one barrel; boundaries enforced by ESLint and a build output grep; packaging must bundle or copy it. Proposed as provisional: the T1.5 workspace route is not accepted until CI is green (4 of 6 cells red 2026-12-02); the subpath import fallback stays available.
+Decision: Own package @andremmfaria/alexa-client, ESM, Node >=22.18, one runtime dependency zod; alexactl imports it through one barrel; boundaries enforced by ESLint and a build output grep; packaging must bundle or copy it. Accepted 2026-12-03: the T1.5 packaging route passed CI (run 47082577317); the subpath import fallback stays available.
 
 Why: A plain folder has no enforceable boundary; a separate repo doubles release work. Workspaces touch every packaging job. Open: npm 11 bundling of a workspace link was observed only on npm 10.
 
@@ -331,3 +331,14 @@ Decision: Node 26 is supported. `engines` (`>=22.18`) already admits it, so it i
 Why: The alternative was an allowed to fail CI cell; the owner chose to support it.
 
 Revisit when: Node 26 test fails and blocks the widening.
+
+## D-034 Q9 closed: APKMirror certificate fingerprint matches
+
+Date: 2026-12-03. Decided by: owner (task assigned), evidence by orchestrator. Source: Q-006, P-001-T0.9, R-009.
+
+Decision: The APKMirror page for Amazon Alexa 2.2.734327.0 lists the APK certificate SHA-256 `2f19adeb284eb36f7f07786152b9a1d14b21653203ad0b04ebbf9c73ab6d7625`, identical to the certificate of the APKPure base APK. The write tasks P-001-T8.3, P-001-T9.2 and P-001-T10.3 are no longer blocked by Q9 (D-028 satisfied for the certificate comparison).
+
+Why: Two independent mirrors agree on the signing certificate. The dex hash comparison was not done and the page value is APKMirror's own claim, so trust stays medium-high rather than proven; those tasks keep their other gates (T0.10, OG-W*, reviewer passes).
+
+Revisit when: a new APK build is imported or the optional dex comparison disagrees.
+

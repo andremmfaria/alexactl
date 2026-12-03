@@ -1,6 +1,6 @@
 # I-001 CI red on the skeleton branch (packed tarball smoke)
 
-Status: open
+Status: resolved
 Detected: 2026-12-03 09:30 UTC. Detected by: review (orchestrator audit of CI runs during the docs migration).
 Impact: the branch `lib/alexa-client-skeleton` cannot pass CI on 4 of 6 cells, so the package, smoke, desktop and Homebrew jobs are skipped and P-001-T1.5 is unproven. `main` is green and no release is affected.
 
@@ -11,11 +11,11 @@ Impact: the branch `lib/alexa-client-skeleton` cannot pass CI on 4 of 6 cells, s
 
 ## Cause
 
-Hypothesis, matching the ubuntu log (`tar: stdout: write error`, exit 2; windows exit 141): `tar -tzf <tgz> | grep -q ...` under bash pipefail. `grep -q` exits at the first match, tar receives SIGPIPE and the pipeline fails. macOS bsdtar tolerates it. The same pattern is in the Homebrew job. Not yet proven by a rerun.
+Hypothesis, matching the ubuntu log (`tar: stdout: write error`, exit 2; windows exit 141): `tar -tzf <tgz> | grep -q ...` under bash pipefail. `grep -q` exits at the first match, tar receives SIGPIPE and the pipeline fails. macOS bsdtar tolerates it. The same pattern is in the Homebrew job. Proven by the rerun on 2026-12-03 (below).
 
 ## Fix and prevention
 
-Planned under P-001-T1.5: capture the listing to a variable or file before grepping. Add the same fix to the Homebrew job.
+Fixed in c88210b (P-001-T1.5): the listing is captured to a variable before grepping, in the gates smoke step and the Homebrew job. Reproduced on devel first (old pattern exit 141, new pattern passes, negative grep fails). Rerun after the push of 96d840d: CI run 47082577317 passed every job.
 
 ## Follow-ups
 
