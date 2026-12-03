@@ -1,0 +1,16 @@
+{
+  "_note": "Synthetic response for the library read document CustomerSmartHome, shaped after CustomerSmartHomeResultSchema in lib/alexa-client/src/generated/validators/graphql.ts. Not a recording; ids and names are made up. The e2e mock serves this file (minus _note) for any GraphQL query whose operation name is CustomerSmartHome.",
+  "data": {
+    "endpoints": {
+      "items": [
+        {
+          "endpointId": "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000091",
+          "id": "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000091",
+          "friendlyName": "Library Fixture Lamp",
+          "displayCategories": { "all": [{ "value": "LIGHT" }], "primary": { "value": "LIGHT" } },
+          "friendlyNameObject": { "value": { "text": "Library Fixture Lamp" } }
+        }
+      ]
+    }
+  }
+}

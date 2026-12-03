@@ -26,6 +26,7 @@ import { PassThrough } from "node:stream";
 import { EventEmitter } from "node:events";
 import tls from "node:tls";
 import { fileURLToPath } from "node:url";
+import { classifyDocument, operationName } from "./graphqlDocument.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const logFile = process.env["ALEXACTL_E2E_LOG"];
@@ -91,6 +92,19 @@ function graphqlQuery(body) {
   }
 }
 
+// Library read documents are answered from fixtures/library/<OperationName>.json (the _note key is
+// dropped). The operation name comes from the parsed document, never from a regex on the raw text,
+// and the name is checked against a strict pattern before it touches the file system.
+function libraryFixture(query) {
+  const name = operationName(query);
+  if (name === null || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return null;
+  const file = path.join(here, "fixtures", "library", `${name}.json`);
+  if (!fs.existsSync(file)) return null;
+  const body = JSON.parse(fs.readFileSync(file, "utf8"));
+  delete body._note;
+  return body;
+}
+
 function route(method, host, urlPath, body) {
   const p = urlPath.split("?")[0];
   // alexa-cookie2 token refresh (what every alexactl start does with a stored session).
@@ -145,9 +159,12 @@ function route(method, host, urlPath, body) {
 
   if (method === "POST" && p === "/nexus/v1/graphql") {
     const query = graphqlQuery(body);
-    if (/^\s*mutation\b/.test(query)) {
+    // Fail closed: a mutation, a subscription or text that does not parse is never a read.
+    if (classifyDocument(query) !== "read") {
       return { kind: "write", res: json({ data: {} }) };
     }
+    const libraryBody = libraryFixture(query);
+    if (libraryBody !== null) return { kind: "read", res: json(libraryBody) };
     if (query.includes("listDeviceGroups")) {
       return { kind: "read", res: json(fixture("groups")) };
     }

@@ -42,7 +42,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["**/*.{js,mjs,cjs}"],
+    files: ["**/*.{js,mjs,cjs}", "**/*.d.mts"],
     ...tseslint.configs.disableTypeChecked,
   },
   {

@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect } from "@jest/globals";
+import { classifyDocument } from "./graphqlDocument.mjs";
 import { SECRET_STRINGS, seedSession } from "./secrets.js";
 
 const repoRoot = process.cwd();
@@ -43,13 +44,17 @@ export interface Sandbox {
     extraEnv?: Record<string, string | undefined>,
     stdin?: string,
   ): Promise<CliRun>;
+  // Runs an ES module script (`node --input-type=module -e script`) under the same mocked network
+  // preload and request log as `run`, for tests of the mock itself and of the checks below.
+  runNode(script: string): Promise<CliRun>;
   // Like run, but the parent closes its read end of stdout before the CLI writes, as
   // `alexactl ... | head -1` does once head is done. Resolves with the exit code and stderr.
   runWithClosedStdout(args: string[]): Promise<{ code: number | null; stderr: string }>;
   // Asserts the run never tripped the network guard, hit an unmocked path, or printed a secret.
   expectClean(run: CliRun): void;
   // Asserts the run sent nothing that could change an account: only GETs, the alexa-cookie2 token
-  // refresh, and GraphQL POSTs that are queries (the read routes use POST for GraphQL).
+  // refresh, and GraphQL POSTs whose parsed operations are all queries (the read routes use POST
+  // for GraphQL). A mutation, a subscription or an unparseable document fails.
   expectReadOnly(run: CliRun): void;
   // Decrypts session.enc through the built FileSecretStore and returns the stored session.
   readSession(): Promise<Record<string, unknown>>;
@@ -157,6 +162,15 @@ export async function withSandbox(
       const result = await exec(process.execPath, [cliEntry, ...args], { env, cwd: dir }, stdin);
       return { ...result, requests: readLog(log) };
     },
+    async runNode(script) {
+      const log = path.join(dir, `network-${++counter}.jsonl`);
+      const env = childEnv(dir, { ALEXACTL_CONFIG_DIR: configDir, ALEXACTL_E2E_LOG: log });
+      const result = await exec(process.execPath, ["--input-type=module", "-e", script], {
+        env,
+        cwd: dir,
+      });
+      return { ...result, requests: readLog(log) };
+    },
     runWithClosedStdout(args) {
       const env = childEnv(dir, {
         ALEXACTL_CONFIG_DIR: configDir,
@@ -210,7 +224,9 @@ export async function withSandbox(
         if (r.kind === "auth" || r.method === "GET") continue;
         expect(r.method).toBe("POST");
         expect(r.path).toBe("/nexus/v1/graphql");
-        expect(JSON.parse(r.body ?? "{}").query).not.toMatch(/mutation/);
+        expect(classifyDocument((JSON.parse(r.body ?? "{}") as { query?: unknown }).query)).toBe(
+          "read",
+        );
       }
     },
   };
