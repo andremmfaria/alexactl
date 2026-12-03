@@ -1,0 +1,9 @@
+# What the spec covers. Minimal until the import tasks fill it (D3 item 2: the committed index
+# holds only what alexactl calls or has an approved reason to add).
+schemaVersion: 1
+families: []
+graphqlOperations: []
+restOperations: []
+excludedCounts:
+  graphql: 0
+  rest: 0
