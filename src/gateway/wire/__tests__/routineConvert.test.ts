@@ -29,7 +29,7 @@ test("a read routine converts to the alexactl shape with decoded payloads", () =
   expect(routine.name).toBe("Good evening");
   expect(routine.status).toBe("ENABLED");
   expect(routine.triggers).toHaveLength(1);
-  expect(routine.triggers[0]!.payload).toMatchObject({ utterance: "good evening" });
+  expect(routine.triggers[0].payload).toMatchObject({ utterance: "good evening" });
   expect(routine.sequence.kind).toBe("serial");
   expect(routine.sequence.kind === "serial" && routine.sequence.nodes.map((n) => n.kind)).toEqual([
     "action",
@@ -97,7 +97,7 @@ test("a string trigger payload from the read shape is decoded and re-encoded onc
     ],
   };
   const routine = portable(raw);
-  expect(routine.triggers[0]!.payload).toEqual({ utterance: "x" });
+  expect(routine.triggers[0].payload).toEqual({ utterance: "x" });
   const trigger = JSON.parse(routineToWriteBody(routine)["triggerJson"] as string);
   expect(JSON.parse(trigger.payload)).toEqual({ utterance: "x" });
 });
@@ -156,7 +156,7 @@ test("recorded routines: all 12 convert and round trip through the export file a
   const reread = routinesExportSchema.parse(JSON.parse(JSON.stringify(doc)));
   for (const [i, entry] of reread.routines.entries()) {
     expect(entry).toEqual(entries[i]);
-    const routine = portables[i]!;
+    const routine = portables[i];
     expect(routineFromWriteBody(JSON.parse(JSON.stringify(routineToWriteBody(routine))))).toEqual(
       routine,
     );
@@ -169,12 +169,12 @@ test("recorded routines: parallel nodes survive as parallel and statuses are kep
     n.kind === "action" ? [] : [n.kind, ...n.nodes.flatMap(kinds)];
   expect(portables.filter((r) => kinds(r.sequence).includes("parallel"))).toHaveLength(8);
   expect(portables.filter((r) => r.status === "DISABLED")).toHaveLength(3);
-  const body = routineToWriteBody(portables[0]!);
+  const body = routineToWriteBody(portables[0]);
   expect(body["sequenceJson"]).toContain("com.amazon.alexa.behaviors.model.ParallelNode");
 });
 
 test("the real top level fields are validated or dropped, never written", () => {
-  const base = recordedRaw[1]!;
+  const base = recordedRaw[1];
   const routine = portable(base);
   expect(Object.keys(routine).sort()).toEqual(["name", "sequence", "status", "triggers"]);
   const body = JSON.stringify(routineToWriteBody(routine));
@@ -191,7 +191,7 @@ test("the real top level fields are validated or dropped, never written", () => 
 });
 
 test("an unknown automation @type or type, a foreign owner or a trigger field with a value is refused", () => {
-  const base = recordedRaw[0]!;
+  const base = recordedRaw[0];
   const reason = (raw: unknown) => {
     const result = routineFromRead(raw);
     return result.ok ? "ok" : result.reason;

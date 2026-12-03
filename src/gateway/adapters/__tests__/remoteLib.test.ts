@@ -197,7 +197,7 @@ test("group writes go through GraphQL only: no phoenix route and no replay", asy
   expect(deleteSmarthomeGroup).not.toHaveBeenCalled();
   expect(seen.map((s) => s.path)).toEqual(["/nexus/v1/graphql", "/nexus/v1/graphql"]);
   expect(seen.every((s) => s.flags["isRetry"] === true && s.flags["method"] === "POST")).toBe(true);
-  expect(JSON.parse(seen[0]!.flags["data"] as string).variables.in).toEqual({
+  expect(JSON.parse(seen[0].flags["data"] as string).variables.in).toEqual({
     friendlyName: "Office",
     memberDeviceIds: [FORGOTTEN_ID],
   });
@@ -214,7 +214,7 @@ test("setGroupMembers reads the live group through the GraphQL list first", asyn
   });
   const [first] = parseGraphqlGroups(graphqlGroupsFixture, "x");
   const added = "amzn1.alexa.endpoint.00000000-0000-0000-0000-000000000009";
-  await new RemoteLibAdapter(remote).setGroupMembers(first!.id, {
+  await new RemoteLibAdapter(remote).setGroupMembers(first.id, {
     operation: "ADD",
     members: [added],
   });
@@ -242,7 +242,7 @@ test("saveRoutine validates each action then POSTs without id and PUTs with id o
     ["PUT", "/api/behaviors/automations/amzn1.alexa.automation.x"],
   ]);
   expect(writes.every((w) => w.flags["isRetry"] === true)).toBe(true);
-  expect(writes[0]!.flags["headers"]).toMatchObject({ "Routines-Version": "3.0.264101" });
+  expect(writes[0].flags["headers"]).toMatchObject({ "Routines-Version": "3.0.264101" });
 });
 
 test("plan describes experimental requests and nothing for plain writes", () => {
@@ -272,9 +272,9 @@ test("forgetEndpoint goes through the GraphQL transport, never the phoenix delet
   expect(outcome).toEqual({ applied: true, result: undefined });
   expect(deleteSmarthomeDevice).not.toHaveBeenCalled();
   expect(seen).toHaveLength(1);
-  expect(seen[0]!.path).toBe("/nexus/v1/graphql");
-  expect(seen[0]!.flags).toMatchObject({ method: "POST", timeout: 30000, isRetry: true });
-  expect(JSON.parse(seen[0]!.flags["data"] as string).variables).toEqual({
+  expect(seen[0].path).toBe("/nexus/v1/graphql");
+  expect(seen[0].flags).toMatchObject({ method: "POST", timeout: 30000, isRetry: true });
+  expect(JSON.parse(seen[0].flags["data"] as string).variables).toEqual({
     input: { endpointId: FORGOTTEN_ID },
   });
 });
@@ -306,9 +306,9 @@ test("deregisterDevice sends the deleteDevice request with the given type code, 
     result: undefined,
   });
   expect(seen).toHaveLength(1);
-  expect(seen[0]!.path).toBe("/api/devices/device/S%201?deviceType=A3S5BH2HU6VAYF");
-  expect(seen[0]!.flags).toMatchObject({ method: "DELETE", isRetry: true });
-  expect(JSON.parse(seen[0]!.flags["data"] as string)).toEqual({ deviceType: "A3S5BH2HU6VAYF" });
+  expect(seen[0].path).toBe("/api/devices/device/S%201?deviceType=A3S5BH2HU6VAYF");
+  expect(seen[0].flags).toMatchObject({ method: "DELETE", isRetry: true });
+  expect(JSON.parse(seen[0].flags["data"] as string)).toEqual({ deviceType: "A3S5BH2HU6VAYF" });
   expect(adapter.plan("deregisterDevice", ["S 1", "A3S5BH2HU6VAYF"])).toEqual([
     {
       method: "DELETE",
@@ -328,12 +328,8 @@ test("speak maps announce to the announcement sequence command", async () => {
   const adapter = new RemoteLibAdapter(fakeRemote({ sendSequenceCommand }));
   await adapter.speak("S1", "hi", "announce");
   await adapter.setDoNotDisturb("S1", true);
-  expect(sendSequenceCommand.mock.calls[0]!.slice(0, 3)).toEqual(["S1", "announcement", "hi"]);
-  expect(sendSequenceCommand.mock.calls[1]!.slice(0, 3)).toEqual([
-    "S1",
-    "deviceDoNotDisturb",
-    true,
-  ]);
+  expect(sendSequenceCommand.mock.calls[0].slice(0, 3)).toEqual(["S1", "announcement", "hi"]);
+  expect(sendSequenceCommand.mock.calls[1].slice(0, 3)).toEqual(["S1", "deviceDoNotDisturb", true]);
 });
 
 test("triggerRoutine resolves the raw routine and executes it on the device", async () => {
@@ -343,7 +339,7 @@ test("triggerRoutine resolves the raw routine and executes it on the device", as
     executeAutomationRoutine: execute,
   });
   await new RemoteLibAdapter(remote).triggerRoutine("r1", "S1");
-  expect(execute.mock.calls[0]!.slice(0, 2)).toEqual([
+  expect(execute.mock.calls[0].slice(0, 2)).toEqual([
     "S1",
     { automationId: "r1", name: "Good Morning" },
   ]);
@@ -366,7 +362,7 @@ test("createNotification builds synchronously then persists; unknown device is a
     applied: true,
     result: { ok: true },
   });
-  expect((setNotification.mock.calls[0]![0] as { type: string }).type).toBe("Alarm");
+  expect((setNotification.mock.calls[0][0] as { type: string }).type).toBe("Alarm");
 
   const ghost = new RemoteLibAdapter(fakeRemote({ createNotificationObject: () => null }));
   await expect(ghost.createNotification({ ...draft, deviceSerialOrName: "ghost" })).rejects.toThrow(
@@ -382,7 +378,7 @@ test("deleteNotification finds by id, deletes the raw object, and errors when mi
   });
   const adapter = new RemoteLibAdapter(remote);
   await adapter.deleteNotification("n1");
-  expect((del.mock.calls[0]![0] as { id: string }).id).toBe("n1");
+  expect((del.mock.calls[0][0] as { id: string }).id).toBe("n1");
   await expect(adapter.deleteNotification("zzz")).rejects.toThrow(/No alarm\/timer\/reminder/);
 });
 
@@ -475,7 +471,7 @@ test("connect: init error is AuthExpiredError and a cookie refresh is persisted"
   listener!("c", "s", macDmsArg);
   expect(await adapter.flushSessionSaves()).toEqual([]);
   expect(saved).toHaveLength(1);
-  expect(JSON.parse(saved[0]!).refreshToken).toBe("new");
+  expect(JSON.parse(saved[0]).refreshToken).toBe("new");
 
   class Bad {
     init(_c: unknown, cb: (e?: unknown) => void) {
@@ -550,7 +546,7 @@ test("connect accepts a matching region and carries it into refreshed sessions",
   );
   state.listener!("c", "s", macDmsArg);
   expect(await adapter.flushSessionSaves()).toEqual([]);
-  expect(JSON.parse(saved[0]!)).toMatchObject({ refreshToken: "new", region: "amazon.co.uk" });
+  expect(JSON.parse(saved[0])).toMatchObject({ refreshToken: "new", region: "amazon.co.uk" });
 });
 
 test("a cookie refresh saves cookieData (not the emitted macDms) once per burst of emits", async () => {
@@ -571,7 +567,7 @@ test("a cookie refresh saves cookieData (not the emitted macDms) once per burst 
   state.listener!("c", "csrf", macDmsArg);
   expect(await adapter.flushSessionSaves()).toEqual([]);
   expect(saved).toHaveLength(1);
-  const session = JSON.parse(saved[0]!) as Record<string, unknown>;
+  const session = JSON.parse(saved[0]) as Record<string, unknown>;
   expect(session).toMatchObject({
     localCookie: "new-cookie",
     refreshToken: "new",
@@ -760,7 +756,7 @@ test("a real-shape session renewed by the library is persisted whole, with every
   expect(await adapter.flushSessionSaves()).toEqual([]);
   expect(warn).not.toHaveBeenCalled();
   expect(saved).toHaveLength(1);
-  const persisted = JSON.parse(saved[0]!) as Record<string, unknown>;
+  const persisted = JSON.parse(saved[0]) as Record<string, unknown>;
   expect(Object.keys(persisted).sort()).toEqual(Object.keys(realShapeSession()).sort());
   expect(persisted["localCookie"]).toBe("local-cookie-2");
   expect(persisted["refreshToken"]).toBe("refresh-token-1");

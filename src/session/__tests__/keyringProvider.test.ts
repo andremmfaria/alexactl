@@ -119,16 +119,16 @@ test("concurrent getOrCreateKey calls create the key once", async () => {
   const p = keyringProvider({ load: async () => f.mod });
   const keys = await Promise.all([p.getOrCreateKey(), p.getOrCreateKey(), p.getOrCreateKey()]);
   expect(f.sets).toHaveLength(1);
-  expect(keys[1]!.equals(keys[0]!)).toBe(true);
-  expect(keys[2]!.equals(keys[0]!)).toBe(true);
+  expect(keys[1].equals(keys[0])).toBe(true);
+  expect(keys[2].equals(keys[0])).toBe(true);
 });
 
 test("returned buffers are independent copies", async () => {
   const f = fakeKeyring();
   const p = keyringProvider({ load: async () => f.mod });
   const [a, b] = await Promise.all([p.getOrCreateKey(), p.getOrCreateKey()]);
-  a!.fill(0);
-  expect(b!.every((x) => x === 0)).toBe(false);
+  a.fill(0);
+  expect(b.every((x) => x === 0)).toBe(false);
 });
 
 test("the linux secret-service pin is passed on every platform", async () => {
@@ -146,7 +146,7 @@ test("the linux secret-service pin is passed on every platform", async () => {
 test("a custom account is used", async () => {
   const f = fakeKeyring();
   await keyringProvider({ load: async () => f.mod, account: "session-key:abc" }).getKey();
-  expect(f.seen[0]!.account).toBe("session-key:abc");
+  expect(f.seen[0].account).toBe("session-key:abc");
 });
 
 test("keyringAccountFor derives a suffix only when a config dir is given", () => {
@@ -215,7 +215,7 @@ test("probe does a round trip on a throwaway account and deletes it", async () =
   const f = fakeKeyring();
   const probe = await keyringProvider({ load: async () => f.mod }).probe();
   expect(probe.available).toBe(true);
-  expect(f.seen[0]!.account).toMatch(/^session-key-probe-[0-9a-f]+$/);
+  expect(f.seen[0].account).toMatch(/^session-key-probe-[0-9a-f]+$/);
   expect(f.store.size).toBe(0);
 });
 

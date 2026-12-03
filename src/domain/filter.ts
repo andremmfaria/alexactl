@@ -97,7 +97,7 @@ function splitOutsideBraces(text: string, separator: string): string[] {
   let depth = 0;
   let current = "";
   for (let i = 0; i < text.length; i += 1) {
-    const ch = text[i]!;
+    const ch = text[i];
     if (ch === "\\") {
       current += ch + (text[i + 1] ?? "");
       i += 1;
@@ -125,8 +125,8 @@ function parseTerm(raw: string): Term {
   if (text === "") throw usage("empty term (check for a stray | or &).");
   const named = /^([A-Za-z]+):([\s\S]*)$/.exec(text);
   if (named) {
-    const field = named[1]!.toLowerCase();
-    const value = named[2]!.trim();
+    const field = named[1].toLowerCase();
+    const value = named[2].trim();
     if (!(FILTER_FIELDS as readonly string[]).includes(field)) {
       throw usage(
         `unknown field "${named[1]}". Fields: ${FILTER_FIELDS.join(", ")}. ` +

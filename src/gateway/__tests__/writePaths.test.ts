@@ -183,7 +183,7 @@ test("--yes without the exact --confirm id sends nothing, for device, group and 
 test("group: ADD one id per call is verified, a no-op answer is caught", async () => {
   const ok = setup("applies", { yes: true });
   await ok.gateway.setGroupMembers(G1, { operation: "ADD", members: [E2] });
-  expect(ok.sim.groups[0]!.members).toEqual([E1, E2]);
+  expect(ok.sim.groups[0].members).toEqual([E1, E2]);
   expect(ok.snapshots()).toHaveLength(1);
   const noop = setup("noop", { yes: true });
   await expect(

@@ -22,6 +22,8 @@ export interface PipeGuardDeps {
 // stream error is rethrown so it stays as loud as it was without the listener.
 export function installPipeGuard(deps: PipeGuardDeps = {}): void {
   const streams = deps.streams ?? [process.stdout, process.stderr];
+  // process.exit does not use `this`, so passing it unbound is safe.
+  // eslint-disable-next-line @typescript-eslint/unbound-method
   const exit = deps.exit ?? process.exit;
   const exitCode = deps.exitCode ?? (() => process.exitCode);
   for (const stream of streams) {

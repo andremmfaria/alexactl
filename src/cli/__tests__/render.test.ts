@@ -17,7 +17,7 @@ const ROWS: Row[] = [
 ];
 
 test("formatTable aligns a header row and rows, with - for empty cells and no trailing spaces", () => {
-  const id = ROWS[0]!.id;
+  const id = ROWS[0].id;
   const line = (a: string, b: string, c: string) =>
     `${a.padEnd(id.length)}  ${b.padEnd("Kitchen light".length)}  ${c}`;
   expect(formatTable(COLUMNS, ROWS)).toBe(

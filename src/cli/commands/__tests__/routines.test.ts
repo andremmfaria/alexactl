@@ -112,7 +112,7 @@ test("editRoutine checks the target exists then saves with its id", async () => 
   await routines.editRoutine(c, "r9", file);
   fs.unlinkSync(file);
   expect(gateway.calls.map(([op]) => op)).toEqual(["getRoutine", "saveRoutine"]);
-  expect((gateway.calls[1]![1][0] as { id: string }).id).toBe("r9");
+  expect((gateway.calls[1][1][0] as { id: string }).id).toBe("r9");
 });
 
 test("triggerRoutine finds the routine by name and triggers it by id on the device", async () => {

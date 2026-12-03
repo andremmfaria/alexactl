@@ -42,9 +42,9 @@ test("forgetEndpoint snapshots the device and the groups it belongs to before de
 
   expect(fake.calls.map(([op]) => op)).toEqual(["listDevices", "listGroups", "forgetEndpoint"]);
   expect(seen).toHaveLength(1);
-  expectPrivateMode(seen[0]!, "file");
+  expectPrivateMode(seen[0], "file");
   expectPrivateMode(dir, "dir");
-  const doc = JSON.parse(fs.readFileSync(seen[0]!, "utf8"));
+  const doc = JSON.parse(fs.readFileSync(seen[0], "utf8"));
   expect(doc).toMatchObject({
     format: "alexactl-snapshot",
     version: 1,
@@ -72,7 +72,7 @@ test("the group snapshot also catches groups that reference the applianceId", as
   await withSnapshot(fake, { dir: tmp(), onSnapshot: (f) => void seen.push(f) }).forgetEndpoint(
     "amzn1.alexa.endpoint.1",
   );
-  expect(JSON.parse(fs.readFileSync(seen[0]!, "utf8")).groups).toHaveLength(1);
+  expect(JSON.parse(fs.readFileSync(seen[0], "utf8")).groups).toHaveLength(1);
 });
 
 test("setGroupMembers is snapshotted before the change and an unknown group aborts it", async () => {
@@ -81,7 +81,7 @@ test("setGroupMembers is snapshotted before the change and an unknown group abor
   const gateway = withSnapshot(fake, { dir: tmp(), onSnapshot: (f) => void seen.push(f) });
   await gateway.setGroupMembers("g1", { operation: "ADD", members: ["x"] });
   expect(fake.calls.map(([op]) => op)).toEqual(["listGroups", "setGroupMembers"]);
-  const doc = JSON.parse(fs.readFileSync(seen[0]!, "utf8"));
+  const doc = JSON.parse(fs.readFileSync(seen[0], "utf8"));
   expect(doc).toMatchObject({ operation: "setGroupMembers", target: { id: "g1" } });
   expect(doc.args[1]).toEqual({ operation: "ADD", members: ["x"] });
   await expect(
@@ -102,7 +102,7 @@ test("deleteRoutine snapshots the full routine definition", async () => {
   await withSnapshot(fake, { dir: tmp(), onSnapshot: (f) => void seen.push(f) }).deleteRoutine(
     "r1",
   );
-  expect(JSON.parse(fs.readFileSync(seen[0]!, "utf8")).target.raw).toEqual({
+  expect(JSON.parse(fs.readFileSync(seen[0], "utf8")).target.raw).toEqual({
     automationId: "r1",
     a: 1,
   });
@@ -212,7 +212,7 @@ test("deregisterDevice snapshots the Echo record and its groups before deleting"
   const gateway = withSnapshot(fake, { dir: tmp(), onSnapshot: (f) => void seen.push(f) });
   await gateway.deregisterDevice("S1", "A3S5BH2HU6VAYF");
   expect(fake.calls.map(([op]) => op)).toEqual(["listDevices", "listGroups", "deregisterDevice"]);
-  const doc = JSON.parse(fs.readFileSync(seen[0]!, "utf8"));
+  const doc = JSON.parse(fs.readFileSync(seen[0], "utf8"));
   expect(doc).toMatchObject({
     operation: "deregisterDevice",
     args: ["S1", "A3S5BH2HU6VAYF"],

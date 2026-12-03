@@ -45,6 +45,7 @@ export function envKeyProvider(env: NodeJS.ProcessEnv = process.env): KeyProvide
   const source = ENV_KEY_VAR;
   return {
     id: "env",
+    // eslint-disable-next-line @typescript-eslint/require-await -- KeyProvider is async; a parse error must stay a rejection, not a sync throw
     async probe() {
       try {
         parseKey(raw, source);
@@ -53,9 +54,11 @@ export function envKeyProvider(env: NodeJS.ProcessEnv = process.env): KeyProvide
         return { available: false, detail: `${source} is set but is not a valid key` };
       }
     },
+    // eslint-disable-next-line @typescript-eslint/require-await -- KeyProvider is async; a parse error must stay a rejection, not a sync throw
     async getKey() {
       return parseKey(raw, source);
     },
+    // eslint-disable-next-line @typescript-eslint/require-await -- KeyProvider is async; a parse error must stay a rejection, not a sync throw
     async getOrCreateKey() {
       return parseKey(raw, source);
     },
@@ -143,7 +146,7 @@ export interface KeyringProviderOptions {
 }
 
 async function defaultLoad(): Promise<KeyringModule> {
-  return (await import("@napi-rs/keyring")) as KeyringModule;
+  return await import("@napi-rs/keyring");
 }
 
 export function keyringProvider(opts: KeyringProviderOptions = {}): KeyProvider {

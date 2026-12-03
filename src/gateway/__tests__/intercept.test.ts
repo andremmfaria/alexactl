@@ -10,7 +10,7 @@ test("intercepts every registered operation exactly once", async () => {
     return next();
   });
   for (const op of Object.keys(OPERATIONS)) {
-    await (gateway as unknown as Record<string, () => Promise<unknown>>)[op]!();
+    await (gateway as unknown as Record<string, () => Promise<unknown>>)[op]();
   }
   expect(seen).toEqual(Object.keys(OPERATIONS));
 });

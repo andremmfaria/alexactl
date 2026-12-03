@@ -203,6 +203,7 @@ export async function startLoginProxy(
         resolve(result);
         return;
       }
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- err is an Error or a string from alexa-cookie2; only matched against a regex
       if (err && /captcha/i.test(String(err))) {
         settled = true;
         clearTimeout(deadline);
@@ -218,6 +219,7 @@ export async function startLoginProxy(
       }
       // alexa-cookie2 calls back with "could not be initialized" when listen() failed (it
       // received a null server); without this the promise would wait forever.
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- err is an Error or a string from alexa-cookie2; only matched against a regex
       if (err && /could not be initialized/i.test(String(err))) {
         settled = true;
         clearTimeout(deadline);

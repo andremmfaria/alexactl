@@ -77,5 +77,5 @@ test("an Echo with no matching endpoint falls back to a direct member id match",
 test("attachGroups does not mutate its input", () => {
   const devices = [lamp(1)];
   attachGroups(devices, [group("g1", "Office", [E(1)])]);
-  expect(devices[0]!.groups).toEqual([]);
+  expect(devices[0].groups).toEqual([]);
 });

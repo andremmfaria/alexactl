@@ -57,15 +57,15 @@ test("create: validate per action (payload as a JSON string), then one POST with
     ["POST", "/api/behaviors/operation/validate"],
     ["POST", "/api/behaviors/automations"],
   ]);
-  expect(JSON.parse(sent[0]!.body!)).toEqual({
+  expect(JSON.parse(sent[0].body!)).toEqual({
     type: "Alexa.Speak",
     operationPayload: JSON.stringify({ textToSpeak: "hi" }),
   });
-  expect(sent[2]!.headers).toMatchObject({
+  expect(sent[2].headers).toMatchObject({
     "Content-Type": "application/json",
     "Routines-Version": "3.0.264101",
   });
-  const body = JSON.parse(sent[2]!.body!);
+  const body = JSON.parse(sent[2].body!);
   expect(body.behaviorId).toBeUndefined();
   const back = routineFromWriteBody(body);
   expect(back.sequence.kind === "serial" && back.sequence.nodes[0]).toMatchObject({

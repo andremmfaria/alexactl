@@ -141,9 +141,11 @@ export function routineFromRead(raw: unknown): ConvertResult {
   if (!parsed.success) return { ok: false, reason: "not the expected routine read shape" };
   const r = parsed.data;
   if (r["@type"] !== undefined && r["@type"] !== AUTOMATION) {
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- value is only used in a diagnostic reason
     return { ok: false, reason: `unsupported automation @type ${String(r["@type"])}` };
   }
   if (r["type"] !== undefined && r["type"] !== "ROUTINE") {
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- value is only used in a diagnostic reason
     return { ok: false, reason: `unsupported automation type ${String(r["type"])}` };
   }
   const ownerType = (r["owner"] as { ownerType?: unknown } | null | undefined)?.ownerType;

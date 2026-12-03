@@ -140,7 +140,7 @@ export function checkGroups(
     };
   });
 
-  const rows = everyRow.filter((_, i) => keep(groups[i]!));
+  const rows = everyRow.filter((_, i) => keep(groups[i]));
   const shownLabels = new Set(groups.filter(keep).map(labelOf));
   const shared: SharedDevice[] = [...holders.entries()]
     .filter(([, h]) => h.groups.size > 1 && [...h.groups].some((g) => shownLabels.has(g)))

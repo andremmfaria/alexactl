@@ -87,7 +87,8 @@ const COLLECTORS: Partial<Record<OperationName, Collector>> = {
 // The first argument is an id, or a draft object whose id is the target.
 const targetLabel = (arg: unknown): string =>
   typeof arg === "object" && arg !== null
-    ? String((arg as { id?: unknown }).id ?? "new")
+    ? // eslint-disable-next-line @typescript-eslint/no-base-to-string -- the id is a string or number; objects fall through to the label as before
+      String((arg as { id?: unknown }).id ?? "new")
     : String(arg);
 
 const safe = (text: string) => text.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 80);

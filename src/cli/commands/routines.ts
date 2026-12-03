@@ -133,7 +133,7 @@ function readRoutineFile(filePath: string, selector: string | undefined): Portab
         : `${filePath} holds ${chosen.length} routines; choose one with --routine <name or id>: ${names}`,
     );
   }
-  const entry = chosen[0]!;
+  const entry = chosen[0];
   if (!entry.convertible) {
     throw new UsageError(`Routine ${entry.sourceId} cannot be imported: ${entry.reason}`);
   }

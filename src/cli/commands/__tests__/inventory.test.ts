@@ -24,14 +24,14 @@ test("listInventory splits echo and smart home devices and counts group members"
     render: createRenderer({ json: false, write: (t) => void out.push(t) }),
   });
   expect(result.echoDevices).toHaveLength(1);
-  expect(result.smarthomeDevices[0]!.id).toBe("a1");
+  expect(result.smarthomeDevices[0].id).toBe("a1");
   expect(result.groups).toEqual([{ id: "g1", name: "Kitchen", members: 2 }]);
   const text = out.join("");
   expect(text).toContain("Echo devices: 1");
   expect(text).toMatch(/id\s+name\s+type\s+manufacturer\s+model\s+status\s+groups/);
   expect(text).toMatch(/S1\s+Echo\s+ECHO\s+online\s+-/);
   expect(text).toMatch(/a1\s+Lamp\s+LIGHT\s+-\s+-\s+offline\s+Kitchen/);
-  expect(result.smarthomeDevices[0]!.groups).toEqual(["Kitchen"]);
+  expect(result.smarthomeDevices[0].groups).toEqual(["Kitchen"]);
   expect(text).toMatch(/id\s+name\s+members\s+g1\s+Kitchen\s+2/);
 });
 
@@ -78,7 +78,7 @@ test("staleReport only reads, prints a heuristic report, and supports JSON", asy
     render: createRenderer({ json: false, write: (t) => void out.push(t) }),
   });
   expect(gateway.calls.map(([op]) => op)).toEqual(["listDevices"]);
-  expect(report.findings[0]!.confidence).toBe("likely");
+  expect(report.findings[0].confidence).toBe("likely");
   expect(out.join("")).toMatch(/confidence\s+id\s+name\s+source/);
   expect(out.join("")).toMatch(/likely\s+a\s+Lamp/);
   expect(out.join("")).toContain("nothing here is a deletion list");

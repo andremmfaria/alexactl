@@ -172,6 +172,7 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<Confi
   const overrides = stripUndefined(options.overrides ?? {});
 
   const region = String(
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- config values are strings; validated after this
     overrides["region"] ??
       envConfig["region"] ??
       fileConfig["region"] ??
