@@ -1,0 +1,16 @@
+# @provenance spec-6.3 CONFIRMED-static
+# Seeded once from research R-010 section 6.3 (minimal selection set). Hand maintained from here on.
+mutation SettingsEndpointEnablement($input: SetEndpointEnablementInput!) {
+  setEndpointEnablement(input: $input) {
+    endpoint {
+      id
+      enablement
+    }
+    error {
+      __typename
+      ... on Error {
+        message
+      }
+    }
+  }
+}

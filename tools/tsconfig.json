@@ -9,5 +9,5 @@
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["redact"]
+  "include": ["redact", "seed-graphql"]
 }

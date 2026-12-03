@@ -1,4 +1,327 @@
-# One record per operation. Empty until the import tasks (T2.2 onward) add records.
+# One record per operation. GraphQL records are seeded by npm run spec:seed-graphql (T2.5); later tasks add the rest.
 # Schema: spec/schema/operations.schema.json. Every record needs evidence and all four fact labels.
 schemaVersion: 1
-operations: []
+operations:
+  - id: CustomerSmartHome
+    family: endpoints
+    kind: query
+    safety: read
+    evidence:
+      - id: R-010-6.1
+        source: spec-section
+        ref: R-010#6.1
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: none"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: listEndpoints
+    family: endpoints
+    kind: query
+    safety: read
+    evidence:
+      - id: R-010-6.1
+        source: spec-section
+        ref: R-010#6.1
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: none"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: getEndpointsBySerialNumber
+    family: endpoints
+    kind: query
+    safety: read
+    evidence:
+      - id: R-010-6.1
+        source: spec-section
+        ref: R-010#6.1
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($dsn: String!)"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: listDeviceGroups
+    family: device-groups
+    kind: query
+    safety: read
+    evidence:
+      - id: R-010-6.2
+        source: spec-section
+        ref: R-010#6.2
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($input: ListDeviceGroupsInput!); Appendix B first signature: none"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: createDeviceGroup
+    family: device-groups
+    kind: mutation
+    safety: write
+    evidence:
+      - id: R-010-6.2
+        source: spec-section
+        ref: R-010#6.2
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($friendlyName: String!, $memberDeviceIds: [String!], $childDeviceGroupIds: [String!], $homeIds: [HomeId!]); Appendix B first signature: ($friendlyName: String!)"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: updateDeviceGroup
+    family: device-groups
+    kind: mutation
+    safety: write
+    evidence:
+      - id: R-010-6.2
+        source: spec-section
+        ref: R-010#6.2
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($deviceGroupId: String!, $memberDeviceIds: [String!], $memberDeviceIdsUpdateOperation: CollectionOperationOptions!); Appendix B first signature: ($deviceGroupId: String!, $childDeviceGroupIds: [String!])"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: deleteDeviceGroup
+    family: device-groups
+    kind: mutation
+    safety: destructive
+    evidence:
+      - id: R-010-6.2
+        source: spec-section
+        ref: R-010#6.2
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($deviceGroupId: String!)"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: forgetEndpoint
+    family: endpoint-management
+    kind: mutation
+    safety: destructive
+    evidence:
+      - id: R-010-6.3
+        source: spec-section
+        ref: R-010#6.3
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($endpointId: EndpointId!, $allowDmsBackedEndpoint: Boolean); Appendix B first signature: ($endpointId: EndpointId!)"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: deregisterEndpoint
+    family: endpoint-management
+    kind: mutation
+    safety: destructive
+    evidence:
+      - id: R-010-6.3
+        source: spec-section
+        ref: R-010#6.3
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($endpointId: EndpointId!, $deregistrationReason: String); Appendix B first signature: ($deregisterEndpointInput: DeregisterEndpointInput!)"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: SettingsEndpointEnablement
+    family: endpoint-management
+    kind: mutation
+    safety: write
+    evidence:
+      - id: R-010-6.3
+        source: spec-section
+        ref: R-010#6.3
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($input: SetEndpointEnablementInput!)"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: setEndpointFriendlyName
+    family: endpoint-management
+    kind: mutation
+    safety: write
+    evidence:
+      - id: R-010-6.3
+        source: spec-section
+        ref: R-010#6.3
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($endpointId: EndpointId!, $friendlyName: String!)"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: SetEndpointPrimaryDisplayCategory
+    family: endpoint-management
+    kind: mutation
+    safety: write
+    evidence:
+      - id: R-010-6.3
+        source: spec-section
+        ref: R-010#6.3
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($input: SetEndpointPrimaryDisplayCategoryInput!)"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: DevicesChannelGetEndpointState
+    family: endpoint-state
+    kind: query
+    safety: read
+    evidence:
+      - id: R-010-6.4
+        source: spec-section
+        ref: R-010#6.4
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($endpointId: String!, $latencyTolerance: LatencyToleranceValue); no Appendix B row under this name"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: SetEndpointFeatures
+    family: endpoint-control
+    kind: mutation
+    safety: write
+    evidence:
+      - id: R-010-6.5
+        source: spec-section
+        ref: R-010#6.5
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($input: SetEndpointFeaturesInput!)"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: setFeatureForEndpoint
+    family: endpoint-control
+    kind: mutation
+    safety: write
+    evidence:
+      - id: R-010-6.5
+        source: spec-section
+        ref: R-010#6.5
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($endpointId: String, $featureName: FeatureName!, $featureOperationName: FeatureOperationName!)"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: setEndpointFeaturesV2
+    family: endpoint-control
+    kind: mutation
+    safety: write
+    evidence:
+      - id: R-010-6.5
+        source: spec-section
+        ref: R-010#6.5
+    labels:
+      existence:
+        label: CONFIRMED-static
+      request:
+        label: CONFIRMED-static
+        note: "variables: ($input: SetGenericEndpointFeaturesInput!)"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []
+  - id: automations
+    family: automations
+    kind: query
+    safety: read
+    evidence:
+      - id: R-010-6.6
+        source: spec-section
+        ref: R-010#6.6
+    labels:
+      existence:
+        label: INFERRED
+      request:
+        label: INFERRED
+        note: "variables: ($nextToken: String); no Appendix B row under this name"
+      response:
+        label: UNKNOWN
+      semantics:
+        label: UNKNOWN
+    requiredPaths: []

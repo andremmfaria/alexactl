@@ -1,0 +1,95 @@
+# @provenance spec-6.1 CONFIRMED-static
+# Seeded once from research R-010 section 6.1 (minimal selection set). Hand maintained from here on.
+query CustomerSmartHome {
+  endpoints(endpointsQueryParams: { paginationParams: { disablePagination: true } }) {
+    items {
+      endpointId
+      id
+      friendlyName
+      associatedUnits {
+        id
+      }
+      displayCategories {
+        all {
+          value
+        }
+        primary {
+          value
+        }
+      }
+      description {
+        type
+        value {
+          text
+        }
+      }
+      friendlyNameObject {
+        value {
+          text
+        }
+      }
+      legacyIdentifiers {
+        chrsIdentifier {
+          entityId
+        }
+        dmsIdentifier {
+          deviceType {
+            type
+            value {
+              text
+            }
+          }
+          deviceSerialNumber {
+            type
+            value {
+              text
+            }
+          }
+        }
+      }
+      isEnabled
+      serialNumber {
+        type
+        value {
+          text
+        }
+      }
+      softwareVersion {
+        type
+        value {
+          text
+        }
+      }
+      legacyAppliance {
+        applianceId
+        applianceTypes
+        endpointTypeId
+        friendlyName
+        friendlyDescription
+        manufacturerName
+        connectedVia
+        modelName
+        entityId
+        actions
+        mergedApplianceIds
+        capabilities
+        applianceNetworkState
+        version
+        isEnabled
+        customerDefinedDeviceType
+        customerPreference
+        alexaDeviceIdentifierList
+        aliases
+        driverIdentity
+        additionalApplianceDetails
+        isConsentRequired
+        applianceKey
+        appliancePairs
+        deduplicatedPairs
+        entityPairs
+        deduplicatedAliasesByEntityId
+        relations
+      }
+    }
+  }
+}

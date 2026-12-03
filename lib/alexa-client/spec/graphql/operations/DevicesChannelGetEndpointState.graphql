@@ -1,0 +1,87 @@
+# @provenance spec-6.4 CONFIRMED-static
+# Seeded once from research R-010 section 6.4 (minimal selection set). Hand maintained from here on.
+query DevicesChannelGetEndpointState(
+  $endpointId: String!
+  $latencyTolerance: LatencyToleranceValue
+) {
+  endpoint(id: $endpointId) {
+    id
+    enablement
+    features(latencyToleranceValue: $latencyTolerance) {
+      name
+      instance
+      properties {
+        type
+        name
+        ... on TemperatureSensor {
+          value {
+            value
+            scale
+          }
+          accuracy
+        }
+        ... on ThermostatMode {
+          thermostatModeValue
+          accuracy
+        }
+        ... on Setpoint {
+          deviceNativeScaleValue
+          value {
+            value
+            scale
+          }
+          accuracy
+        }
+        ... on Lock {
+          lockState
+          accuracy
+        }
+        ... on Power {
+          powerStateValue
+          accuracy
+        }
+        ... on Reachability {
+          reachabilityStatusValue
+          accuracy
+        }
+      }
+    }
+    friendlyNameObject {
+      value {
+        text
+      }
+    }
+    legacyIdentifiers {
+      dmsIdentifier {
+        deviceType {
+          value {
+            text
+          }
+        }
+        deviceSerialNumber {
+          value {
+            text
+          }
+        }
+      }
+    }
+    displayCategories {
+      all {
+        value
+      }
+      primary {
+        value
+      }
+    }
+    endpointReports {
+      reporter {
+        id
+        namespace
+      }
+      skillStatus {
+        status
+        skillName
+      }
+    }
+  }
+}

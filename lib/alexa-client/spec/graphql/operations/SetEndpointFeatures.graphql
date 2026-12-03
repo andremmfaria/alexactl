@@ -1,0 +1,22 @@
+# @provenance spec-6.5 CONFIRMED-static
+# Seeded once from research R-010 section 6.5 (minimal selection set). Hand maintained from here on.
+mutation SetEndpointFeatures($input: SetEndpointFeaturesInput!) {
+  setEndpointFeatures(setEndpointFeaturesInput: $input) {
+    featureControlResponses {
+      endpointId
+      featureName
+      instance
+      featureOperationName
+      payload
+      code
+    }
+    errors {
+      endpointId
+      featureName
+      instance
+      featureOperationName
+      code
+      message
+    }
+  }
+}

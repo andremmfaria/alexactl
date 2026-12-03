@@ -1,0 +1,7 @@
+# @provenance spec-6.2 CONFIRMED-static
+# Seeded once from research R-010 section 6.2 (minimal selection set). Hand maintained from here on.
+mutation deleteDeviceGroup($deviceGroupId: String!) {
+  deleteDeviceGroup(deleteDeviceGroupInput: { deviceGroupId: $deviceGroupId }) {
+    deviceGroupId
+  }
+}

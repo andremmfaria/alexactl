@@ -1,0 +1,13 @@
+# @provenance spec-6.6 INFERRED
+# Seeded once from research R-010 section 6.6 (minimal selection set). Hand maintained from here on.
+query automations($nextToken: String) {
+  automations(input: { filter: { types: [ROUTINE] }, nextToken: $nextToken }) {
+    items {
+      id
+      ... on Routine {
+        tags
+      }
+    }
+    nextToken
+  }
+}

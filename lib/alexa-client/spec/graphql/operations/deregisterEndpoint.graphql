@@ -1,0 +1,16 @@
+# @provenance spec-6.3 CONFIRMED-static
+# Seeded once from research R-010 section 6.3 (minimal selection set). Hand maintained from here on.
+mutation deregisterEndpoint($endpointId: EndpointId!, $deregistrationReason: String) {
+  deregisterEndpoint(
+    deregisterEndpointInput: {
+      endpointId: $endpointId
+      deregistrationReason: $deregistrationReason
+    }
+  ) {
+    endpointId
+    error {
+      code
+      message
+    }
+  }
+}
