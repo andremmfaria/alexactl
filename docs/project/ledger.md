@@ -1,6 +1,6 @@
 # Feature ledger
 
-Updated: 2026-12-03 (UTC). States: proven live, built unproven, broken, stub, gated, removed. A `proven live` row needs a dated evidence link and a proof window of 30 days (the first window ends 2026-12-30 for the 2026-11-30 runs); past the window, or after a change to a related component, it drops to `built unproven`. Audited read-only against branch `lib/alexa-client-skeleton` at 58ec5f3 and `gh run list` results. This is a CLI with no runtime service, so the Monitoring column names the CI job or test that exercises the feature and live proof is a dated owner run.
+Updated: 2026-12-03 (UTC), rows added after the second wave. States: proven live, built unproven, broken, stub, gated, removed. A `proven live` row needs a dated evidence link and a proof window of 30 days (the first window ends 2026-12-30 for the 2026-11-30 runs); past the window, or after a change to a related component, it drops to `built unproven`. Audited read-only against branch `lib/alexa-client-skeleton` at 58ec5f3 and `gh run list` results. This is a CLI with no runtime service, so the Monitoring column names the CI job or test that exercises the feature and live proof is a dated owner run.
 
 Row counts are computed in the handover [2026-12-03-0939](handovers/2026-12-03-0939.md).
 
@@ -63,6 +63,9 @@ Row counts are computed in the handover [2026-12-03-0939](handovers/2026-12-03-0
 | gated: client library identity ladder and live control writes | gated |  | handover 2026-12-01, safety.md ladder paragraph, todo Gates table (OG-LADDER, OG-W1 to W6, OG-LEGAL open) | six CI cells | P-001-T5.1, P-001-T8.3, P-001-T10.3 | Not code; planned work behind owner gates. |
 | removed: hyphenated commands rename-device, delete-smarthome-device | removed |  | [legacy todo](archive/todo-legacy-2026-12-03.md) Done CLI restructure; asserted in program.test.ts and e2e devices.test.ts; program.ts registers only noun-first commands | six CI cells |  | Breaking change in 0.3.0, no aliases. |
 | removed: empty room field on devices | removed |  | commits 67ca132, 0128689, 67c51e3; replaced by groups | six CI cells |  | --filter room: is an unknown field. |
+| typed ESLint (recommendedTypeChecked) | built unproven | | commit f1d215f; lint, typecheck, 615 unit and 73 e2e tests pass on devel; zero floating or misused promise findings | local gates | D-032 | none |
+| Node 26 support | built unproven | | 2026-12-03 test on Node 26.13.1: 611 unit, 73 e2e, packed tarball install, see node report in handover; ubuntu CI cell added, not yet run | CI Node 26 cell (allowed to fail) | D-033 | push the branch to run the cell |
+| gen:check CI step | stub | | commit c88210b, prints that the generator is not built | CI ubuntu Node 24 | P-001-T1.3 | P-001-T2.7 |
 
 ## Claims that did not hold (found during the audit)
 

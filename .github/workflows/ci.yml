@@ -25,6 +25,12 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         node: [22, 24]
+        include:
+          # Node 26 is a supported target (D-033); one ubuntu cell, informational until it has history.
+          - os: ubuntu-latest
+            node: 26
+            experimental: true
+    continue-on-error: ${{ matrix.experimental == true }}
     steps:
       - uses: actions/checkout@v5
 

@@ -4,6 +4,7 @@ One file per working session, named `YYYY-MM-DD-HHMM.md` (UTC time of the last c
 
 Newest first listing:
 
+- [2026-12-03-1000](2026-12-03-1000.md): owner answers applied, CI tarball fix, typed ESLint, tools typecheck and allowlist caps, Node 26 pass, R-013.
 - [2026-12-03-0939](2026-12-03-0939.md): migration to the project-docs-workflow layout, baseline of open work and ledger, finding that the skeleton branch is pushed and CI red.
 - [2026-12-02-1659](2026-12-02-1659.md): Phase 0 spikes and Phase 1 skeleton done locally, unpushed commits and branch, finding that the research documents are already public.
 - [2026-12-01-2345](2026-12-01-2345.md): research of the Alexa app API, plan for the generated client `lib/alexa-client`, owner answers, doc edits.

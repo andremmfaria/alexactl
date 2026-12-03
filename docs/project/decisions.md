@@ -281,3 +281,53 @@ Decision: T8.3, T9.2 and T10.3 depend on T0.9; the signing certificate already m
 Why: Writes rest on a medium-high trust spec.
 
 Revisit when: owner records in writing that medium-high trust is enough.
+
+## D-029 Per run read cap stays at 60 requests, 600 ms spacing
+
+Date: 2026-12-03. Decided by: owner. Source: Q-010.
+
+Decision: The initial per run read cap of 60 requests at 600 ms spacing in `reference/ops/safety.md` is kept.
+
+Why: It is a planning figure, not an Amazon limit, but the owner accepts it as a conservative start.
+
+Revisit when: Amazon throttles a run or the live harness (P-001-T5.0) shows the cap blocks real work.
+
+## D-030 Reviewer passes T12.7 and T12.8 are not waived
+
+Date: 2026-12-03. Decided by: owner. Source: Q-011.
+
+Decision: Both advisory reviewer passes run: P-001-T12.7 before the first live write (P-001-T8.3) and P-001-T12.8 before the control writes (P-001-T10.3).
+
+Why: Waiving was the alternative; the owner prefers an independent read of the write path.
+
+Revisit when: never.
+
+## D-031 Keep cosmiconfig as the config loader
+
+Date: 2026-12-03. Decided by: owner. Source: Q-014, P-002-T9.
+
+Decision: cosmiconfig stays; no hand rolled loader.
+
+Why: The weight was the only argument against it.
+
+Revisit when: cosmiconfig breaks on a supported Node version.
+
+## D-032 ESLint uses typed linting (recommendedTypeChecked)
+
+Date: 2026-12-03. Decided by: owner. Source: Q-015, P-002-T10.
+
+Decision: Typed linting is on, so floating and misused promises are lint errors.
+
+Why: A dropped await on a write path can silently skip or apply a call. Cost: slower lint.
+
+Revisit when: lint time becomes a problem in CI.
+
+## D-033 Node 26 is a supported target
+
+Date: 2026-12-03. Decided by: owner. Source: Q-016, P-002-T8.
+
+Decision: Node 26 is supported. `engines` (`>=22.18`) already admits it, so it is unchanged; a Node 26 ubuntu cell (allowed to fail until it has history) is added to the CI matrix. The 2026-12-03 test on Node 26.13.1 passed: 611 unit and 73 e2e tests, packed tarball install works.
+
+Why: The alternative was an allowed to fail CI cell; the owner chose to support it.
+
+Revisit when: Node 26 test fails and blocks the widening.
