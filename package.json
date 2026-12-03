@@ -106,7 +106,8 @@
     "moduleNameMapper": {
       "^(\\.{1,2}/.*)\\.js$": "$1",
       "^@andremmfaria/alexa-client$": "<rootDir>/lib/alexa-client/src/index.ts",
-      "^@andremmfaria/alexa-client/spec$": "<rootDir>/lib/alexa-client/src/spec.ts"
+      "^@andremmfaria/alexa-client/spec$": "<rootDir>/lib/alexa-client/src/spec.ts",
+      "^@andremmfaria/alexa-client/identity$": "<rootDir>/lib/alexa-client/src/identity/index.ts"
     },
     "testMatch": [
       "**/__tests__/**/*.test.ts"
