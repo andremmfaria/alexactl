@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/andremmfaria/alexactl/lib/alexa-client/spec/schema/operations.schema.json",
+  "title": "operations.yaml sidecar",
+  "description": "Documented contract for spec/operations.yaml. The zod validator in src/spec/model.ts is the runtime check; a test keeps both in agreement. All string fields are data and are never evaluated.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "operations"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "operations": { "type": "array", "items": { "$ref": "#/definitions/operation" } }
+  },
+  "definitions": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+    "confidence": {
+      "enum": ["CONFIRMED-static", "INFERRED", "VERIFIED-live", "REFUTED", "UNKNOWN"]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "ref"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "source": { "enum": ["spec-section", "callsite", "bundle", "fixture", "owner"] },
+        "ref": { "type": "string", "pattern": "^[A-Za-z0-9._:#/-]{1,200}$" }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "label": { "$ref": "#/definitions/confidence" },
+        "fixtureId": { "$ref": "#/definitions/id" },
+        "refutation": { "$ref": "#/definitions/id" },
+        "note": { "type": "string", "maxLength": 500, "pattern": "^[^\\u0000-\\u001f\\u007f]*$" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "label": { "const": "VERIFIED-live" } }, "required": ["label"] },
+          "then": { "required": ["fixtureId"] }
+        },
+        {
+          "if": { "properties": { "label": { "const": "REFUTED" } }, "required": ["label"] },
+          "then": { "required": ["refutation"] }
+        }
+      ]
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "family", "kind", "safety", "evidence", "labels"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "family": { "$ref": "#/definitions/id" },
+        "kind": { "enum": ["query", "mutation", "rest"] },
+        "safety": { "enum": ["read", "write", "destructive"] },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/evidence" }
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["existence", "request", "response", "semantics"],
+          "properties": {
+            "existence": { "$ref": "#/definitions/fact" },
+            "request": { "$ref": "#/definitions/fact" },
+            "response": { "$ref": "#/definitions/fact" },
+            "semantics": { "$ref": "#/definitions/fact" }
+          }
+        },
+        "requiredPaths": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9_.\\[\\]]{1,200}$" }
+        }
+      }
+    }
+  }
+}

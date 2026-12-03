@@ -1,0 +1,4 @@
+# One record per operation. Empty until the import tasks (T2.2 onward) add records.
+# Schema: spec/schema/operations.schema.json. Every record needs evidence and all four fact labels.
+schemaVersion: 1
+operations: []

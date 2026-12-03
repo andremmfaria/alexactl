@@ -1,0 +1,18 @@
+{
+  "specVersion": "0.0.0",
+  "source": {
+    "apkVersionName": null,
+    "apkVersionCode": null,
+    "apkSha256": null,
+    "bundleVersion": null,
+    "extractionDate": null,
+    "provenanceVerdict": null
+  },
+  "generators": {
+    "typespec": null,
+    "codegen": null,
+    "openapiTypescript": null,
+    "emitter": null
+  },
+  "contentHash": null
+}
