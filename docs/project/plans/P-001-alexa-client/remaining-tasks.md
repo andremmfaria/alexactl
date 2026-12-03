@@ -27,7 +27,7 @@ Live task list for the legacy plan. The original plan is `implementation.md` in 
 | P-001-T2.5 | T2.5 | GraphQL seeding | M | T2.1 | C | none | done, verified | 876f01f: 17 documents seeded (16 plus automations), idempotent, graphql-js parses all |
 | P-001-T2.6 | T2.6 | SDL reconstruction tool | M | T2.5 | C | none | done, verified | 5af8da2: tools/infer-sdl, 152 types and 314 fields inferred, all 17 documents validate, RECONSTRUCTED header, --check passes |
 | P-001-T2.7 | T2.7 | Real gen:check | S | T2.4, T2.6, T1.3 | C | none | done, verified | 0e5c0d4: gen:check chains extract, identity, gen-rest, infer-sdl and codegen-rest checks; fails on a hand edit, about 6 s |
-| P-001-T3.1 | T3.1 | GraphQL codegen | M | T2.6, T2.7, T0.6 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
+| P-001-T3.1 | T3.1 | GraphQL codegen | M | T2.6, T2.7, T0.6 | C | none | done, verified | 9ea1d30: client-preset string mode, 17 operations, scalars mapped to unknown, no runtime graphql import (test greps dist), codegen-graphql --check in gen:check |
 | P-001-T3.2 | T3.2 | REST codegen | M | T2.4, T0.6 | C | none | done, verified | 4c62d37: openapi-typescript types plus 90 row operation table, deprecated GetState and SetState excluded from the runtime surface, drift check |
 | P-001-T3.3 | T3.3 | tools/emit-zod and generated validators | L | T3.1, T3.2 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
 | P-001-T3.4 | T3.4 | Runtime core | M | T3.3 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
