@@ -30,7 +30,7 @@ Live task list for the legacy plan. The original plan is `implementation.md` in 
 | P-001-T3.1 | T3.1 | GraphQL codegen | M | T2.6, T2.7, T0.6 | C | none | done, verified | 9ea1d30: client-preset string mode, 17 operations, scalars mapped to unknown, no runtime graphql import (test greps dist), codegen-graphql --check in gen:check |
 | P-001-T3.2 | T3.2 | REST codegen | M | T2.4, T0.6 | C | none | done, verified | 4c62d37: openapi-typescript types plus 90 row operation table, deprecated GetState and SetState excluded from the runtime surface, drift check |
 | P-001-T3.3 | T3.3 | tools/emit-zod and generated validators | L | T3.1, T3.2 | C | none | done, verified | cad4aef: tools/emit-zod (278 lines), 107 validators (17 GraphQL, 90 REST), tolerant policy tests, gen:check covers it |
-| P-001-T3.4 | T3.4 | Runtime core | M | T3.3 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
+| P-001-T3.4 | T3.4 | Runtime core | M | T3.3 | C | none | done, verified | 0d69aaf: HttpTransport, Credentials, GraphqlClient, RestClient, header provider hook, 20 tests; Cookie and csrf are transport owned (D5) |
 | P-001-T3.5 | T3.5 | classifyResponse and golden table | M | T3.4 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
 | P-001-T3.6 | T3.6 | Identity module (D6) | M | T3.4, T2.3 | C | OG-LADDER, OG-ID for live use | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
 | P-001-T3.7 | T3.7 | Typed read wrappers | S | T3.4, T3.3 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
