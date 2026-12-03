@@ -101,7 +101,9 @@ describe("generator", () => {
       );
       const res = await run(tmp, true);
       expect(res.ok).toBe(false);
-      expect(res.message).toContain("stale: lib/alexa-client/src/generated/rest/operations.ts");
+      expect(res.message.replaceAll("\\", "/")).toContain(
+        "stale: lib/alexa-client/src/generated/rest/operations.ts",
+      );
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
