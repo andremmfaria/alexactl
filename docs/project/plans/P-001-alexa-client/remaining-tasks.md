@@ -20,11 +20,11 @@ Live task list for the legacy plan. The original plan is `implementation.md` in 
 | P-001-T1.3 | T1.3 | CI six cells plus gen:check stub | M | T1.1, T0.2 | C | none | done, verified | c88210b, step ran green on ubuntu Node 24 in run 47082577317 |
 | P-001-T1.4 | T1.4 | Test layout and scripts | S | T1.1 | C | none | done, verified | 24335cd: package.json test:live:write -> tests/live-write/run.mjs (prints nothing to do, exit 0); test:live glob is **/tests/live/**; tests/live/alexa-client dir does not exist yet; npm test excludes live |
 | P-001-T1.5 | T1.5 | Packaging spike and fix | M | T1.1 | C | none | done, verified | CI run 47082577317 on 96d840d: all 7 gate cells (incl. Node 26), Package amd64 and arm64, Bundle x4, Smoke x4 and Homebrew formula green |
-| P-001-T2.1 | T2.1 | Spec data model | M | T1.1, T1.2, T1.4, T1.5, T0.7, T12.9 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
-| P-001-T2.2 | T2.2 | Extractor for call-site rows and Appendix B | M | T2.1 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
+| P-001-T2.1 | T2.1 | Spec data model | M | T1.1, T1.2, T1.4, T1.5, T0.7, T12.9 | C | none | done, verified | f8cb8d8: spec data model, validator and JSON schema, 19 tests; specVersion 0.0.0 until first import |
+| P-001-T2.2 | T2.2 | Extractor for call-site rows and Appendix B | M | T2.1 | C | none | done, verified | 2a7854a: tools/extract, counts verified 615 = 606 emitted + 8 collapsed + 1 rejected, 357 names; full lists gitignored |
 | P-001-T2.3 | T2.3 | Identity facts and hosts | S | T2.2 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
 | P-001-T2.4 | T2.4 | REST catalog and modeled tier | M | T2.2, T0.5 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
-| P-001-T2.5 | T2.5 | GraphQL seeding | M | T2.1 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
+| P-001-T2.5 | T2.5 | GraphQL seeding | M | T2.1 | C | none | done, verified | 876f01f: 17 documents seeded (16 plus automations), idempotent, graphql-js parses all |
 | P-001-T2.6 | T2.6 | SDL reconstruction tool | M | T2.5 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
 | P-001-T2.7 | T2.7 | Real gen:check | S | T2.4, T2.6, T1.3 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
 | P-001-T3.1 | T3.1 | GraphQL codegen | M | T2.6, T2.7, T0.6 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |

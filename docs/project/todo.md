@@ -6,18 +6,14 @@ Functional means: the CLI reads the real account reliably on all six CI cells, w
 
 ## Now (max 5, in order)
 
+- [ ] P-001-T2.3 Identity facts and hosts. [agent]
+- [ ] P-001-T2.4 REST catalog and modeled tier. [agent]
+- [ ] P-001-T2.6 SDL reconstruction tool. [agent]
 - [ ] P-001-T0.3 Live baseline on vermelho: `login check`, `doctor --online`, `groups check`; expect 17 Echo, 96 smart home, 7 groups, 12 routines. [owner-gate] [none]
 - [ ] P-001-T12.6 Accept the coverage map in [R-013](research/R-013-open-items-coverage-map.md) and the Q9 comparison it proposes is done (D-034). [owner-gate]
 
 ## Next (ordered)
 
-- [ ] P-001-T12.9 Re-record the spike verdicts in the plan Answers section and copy the spike evidence into the repo. [agent]
-- [ ] P-001-T2.1 Spec data model. [blocked by P-001-T12.9]
-- [ ] P-001-T2.2 Extractor for call-site rows and Appendix B. [blocked by P-001-T2.1]
-- [ ] P-001-T2.3 Identity facts and hosts. [blocked by P-001-T2.2]
-- [ ] P-001-T2.5 GraphQL seeding. [blocked by P-001-T2.1]
-- [ ] P-001-T2.4 REST catalog and modeled tier. [blocked by P-001-T2.2]
-- [ ] P-001-T2.6 SDL reconstruction tool. [blocked by P-001-T2.5]
 - [ ] P-001-T2.7 Real gen:check. [blocked by P-001-T2.4, P-001-T2.6, P-001-T1.3]
 - [ ] P-001-T3.1 Phase 3 start: GraphQL codegen, then T3.2 to T3.9 per remaining-tasks. [blocked by P-001-T2.7]
 - [ ] P-001-T4.1 remoteLibTransport and errorMap. [blocked by P-001-T3.5]
