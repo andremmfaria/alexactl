@@ -1,10 +1,10 @@
-import fs from "node:fs";
 import path from "node:path";
 import {
+  FileIdentityStore,
   remoteCredentials,
   RemoteLibTransport,
   type RemoteHttpLike,
-} from "../../../src/gateway/client/remoteLibTransport.js";
+} from "../../../src/gateway/client/index.js";
 import { RemoteLibAdapter } from "../../../src/gateway/adapters/remoteLib.js";
 import { selectSessionStore } from "../../../src/session/selectStore.js";
 import { loadConfig } from "../../../src/utils/config.js";
@@ -15,25 +15,6 @@ import type { CliIo, LiveWiring } from "./cli.js";
 
 // The only file of the harness that opens a real session. It runs only from `--send` with the
 // opt in gates passed (cli.ts), and is never imported by a test.
-
-/** The live-halt marker in the config directory (D12 rule c): the owner's kill switch. */
-class HaltFileStore extends MemoryIdentityStore {
-  constructor(private readonly haltFile: string) {
-    super();
-  }
-  override isHalted(): Promise<boolean> {
-    try {
-      fs.lstatSync(this.haltFile);
-      return Promise.resolve(true);
-    } catch {
-      return Promise.resolve(false);
-    }
-  }
-}
-
-export function haltFileFor(configDir: string): string {
-  return path.join(configDir, "live-halt");
-}
 
 export async function connectReal(): Promise<LiveWiring> {
   const paths = resolvePaths();
@@ -51,7 +32,9 @@ export async function connectReal(): Promise<LiveWiring> {
     transport: new RemoteLibTransport(remote, credentials),
     credentials,
     host,
-    store: new HaltFileStore(haltFileFor(paths.configDir)),
+    // File backed: live-halt (the owner's kill switch, D12 rule c), approvals, attempt log and
+    // verdicts all live in the config directory.
+    store: new FileIdentityStore(paths),
     scratchDir: path.join(paths.configDir, "live-scratch"),
   };
 }

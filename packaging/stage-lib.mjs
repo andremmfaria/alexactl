@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { excludeIdentity } from "./stage-filter.mjs";
 
 const NAME = "@andremmfaria/alexa-client";
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -39,7 +40,8 @@ if (mode === "prepare") {
   rmSync(installed, { recursive: true, force: true });
   mkdirSync(installed, { recursive: true });
   cpSync(path.join(lib, "package.json"), path.join(installed, "package.json"));
-  cpSync(path.join(lib, "dist"), path.join(installed, "dist"), { recursive: true });
+  const dist = path.join(lib, "dist");
+  cpSync(dist, path.join(installed, "dist"), { recursive: true, filter: excludeIdentity(dist) });
   rmSync(path.join(stage, "lib"), { recursive: true, force: true });
   if (lstatSync(installed).isSymbolicLink()) {
     fail(`${installed} is still a link`);

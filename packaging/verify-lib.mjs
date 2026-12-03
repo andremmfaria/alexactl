@@ -1,6 +1,7 @@
 // Proves that @andremmfaria/alexa-client resolves and loads from inside an installed or staged
 // alexactl tree, i.e. from the bundled copy and not from a registry (D8, T1.5).
 //   node packaging/verify-lib.mjs <dir holding alexactl's package.json>
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
@@ -21,3 +22,14 @@ for (const specifier of ["@andremmfaria/alexa-client", "@andremmfaria/alexa-clie
   const mod = await import(pathToFileURL(file).href);
   process.stdout.write(`${specifier} loads: ${Object.keys(mod).join(", ")}\n`);
 }
+// D-026: the identity ladder must not ship in any packaged tree.
+// The main specifier resolves to <pkg>/dist/index.js.
+const identityDir = path.join(
+  path.dirname(require.resolve("@andremmfaria/alexa-client")),
+  "identity",
+);
+if (existsSync(identityDir)) {
+  process.stderr.write(`${identityDir} must not be packaged (D-026)\n`);
+  process.exit(1);
+}
+process.stdout.write("no dist/identity in the packaged library\n");

@@ -9,6 +9,7 @@ import {
   remoteCredentials,
   type RemoteHttpLike,
 } from "../../../../src/gateway/client/remoteLibTransport.js";
+import { FileIdentityStore } from "../../../../src/gateway/client/index.js";
 import { expectPrivateMode } from "../../../../src/testing/fsAssert.js";
 import { runHarness, type HarnessOptions } from "../harness.js";
 import { MemoryIdentityStore, type MemoryStoreOptions } from "../memoryIdentityStore.js";
@@ -130,7 +131,9 @@ describe("send", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test("a group readable scratch directory is refused", async () => {
+  // win32 does not enforce POSIX mode bits (the guard skips the check there too).
+  const posixTest = process.platform === "win32" ? test.skip : test;
+  posixTest("a group readable scratch directory is refused", async () => {
     const { remote, calls } = fakeRemote([{ result: { data: {} } }]);
     const scratch = path.join(dir, "loose");
     fs.mkdirSync(scratch, { mode: 0o755 });
@@ -231,6 +234,19 @@ describe("identity probe mode", () => {
   test("the ladder honours the halt marker", async () => {
     const { remote, calls } = fakeRemote([forbidden]);
     const store = new MemoryIdentityStore({ halted: true, acknowledged: true, confirmed: true });
+    const result = await runHarness({ ...options(remote), identityProbe: true, store });
+    expect(result.refusal).toBe("halted");
+    expect(calls).toHaveLength(0);
+  });
+
+  test("the file backed store (real wiring) honours live-halt in a temp config dir", async () => {
+    const configDir = path.join(dir, "config");
+    const store = new FileIdentityStore({ configDir });
+    expect(await store.isHalted()).toBe(false);
+    fs.mkdirSync(configDir, { recursive: true });
+    fs.writeFileSync(path.join(configDir, "live-halt"), "");
+    expect(await store.isHalted()).toBe(true);
+    const { remote, calls } = fakeRemote([forbidden]);
     const result = await runHarness({ ...options(remote), identityProbe: true, store });
     expect(result.refusal).toBe("halted");
     expect(calls).toHaveLength(0);

@@ -5,9 +5,8 @@ import type {
   Verdict,
 } from "../../../lib/alexa-client/src/identity/index.js";
 
-// TODO(P-001-T4.2): replace this stub with the file backed IdentityStore from
-// src/gateway/client/identityStore.ts (0600 log, 0700 directory, live-halt and 24 hour marker
-// checks) once T4.2 lands. Until then nothing is persisted and the ladder fails closed: it is
+// In memory IdentityStore for unit tests with fakes and the dry run. Real runs use the file
+// backed FileIdentityStore (real.ts). Nothing is persisted and the ladder fails closed: it is
 // never acknowledged and no earlier run is ever confirmed, unless a test says otherwise.
 export interface MemoryStoreOptions {
   readonly halted?: boolean;
