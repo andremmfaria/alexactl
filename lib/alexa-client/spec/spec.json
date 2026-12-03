@@ -14,5 +14,108 @@
     "openapiTypescript": null,
     "emitter": null
   },
-  "contentHash": null
+  "contentHash": null,
+  "hosts": [
+    {
+      "host": "alexa.amazon.com",
+      "marketplaces": ["US"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.co.uk",
+      "marketplaces": ["GB"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static",
+      "inferredMarketplaces": ["IE"]
+    },
+    {
+      "host": "alexa.amazon.de",
+      "marketplaces": ["DE"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.fr",
+      "marketplaces": ["FR"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.it",
+      "marketplaces": ["IT"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.es",
+      "marketplaces": ["ES"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.nl",
+      "marketplaces": ["NL"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.in",
+      "marketplaces": ["IN"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.co.jp",
+      "marketplaces": ["JP"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.ca",
+      "marketplaces": ["CA"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.com.au",
+      "marketplaces": ["AU"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.com.br",
+      "marketplaces": ["BR"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.com.mx",
+      "marketplaces": ["MX"],
+      "allowedSet": true,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.cn",
+      "marketplaces": ["CN"],
+      "allowedSet": false,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.id",
+      "marketplaces": ["ID"],
+      "allowedSet": false,
+      "label": "CONFIRMED-static"
+    },
+    {
+      "host": "alexa.amazon.ru",
+      "marketplaces": ["RU"],
+      "allowedSet": false,
+      "label": "CONFIRMED-static"
+    }
+  ],
+  "profiles": {
+    "file": "profiles.yaml",
+    "ids": ["P0-current", "P1-ios-bridge", "P2-ios-webview", "P3-android-bridge"]
+  }
 }

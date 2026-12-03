@@ -7,6 +7,7 @@ import {
   type Scope,
   type SpecJson,
 } from "./model.js";
+import { profilesDocSchema, type ProfilesDoc } from "./profiles.js";
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; errors: string[] };
 
@@ -28,3 +29,5 @@ export const validateOperations = (input: unknown): ValidationResult<OperationsD
 export const validateScope = (input: unknown): ValidationResult<Scope> => run(scopeSchema, input);
 export const validateSpecJson = (input: unknown): ValidationResult<SpecJson> =>
   run(specJsonSchema, input);
+export const validateProfiles = (input: unknown): ValidationResult<ProfilesDoc> =>
+  run(profilesDocSchema, input);

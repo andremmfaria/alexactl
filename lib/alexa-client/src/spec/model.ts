@@ -94,6 +94,18 @@ export const scopeSchema = z.strictObject({
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const nullableText = z.string().max(200).refine(hasNoControlChars).nullable();
 
+// Web API host table (R-010 section 3, D-006 identity data). Host strings are public app
+// constants. Optional so a spec.json written before T2.3 still validates.
+export const HOST_PATTERN = /^[a-z0-9]([a-z0-9.-]{0,98}[a-z0-9])?$/;
+export const hostSchema = z.strictObject({
+  host: z.string().regex(HOST_PATTERN),
+  marketplaces: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1),
+  inferredMarketplaces: z.array(z.string().regex(/^[A-Z]{2}$/)).optional(),
+  // false for hosts present in BuildConfig only (CN, ID, RU).
+  allowedSet: z.boolean(),
+  label: z.enum(CONFIDENCE_LABELS),
+});
+
 export const specJsonSchema = z.strictObject({
   specVersion: z.string().regex(SEMVER),
   // Filled by the import (T2.2 and later); null until then.
@@ -121,10 +133,18 @@ export const specJsonSchema = z.strictObject({
     .string()
     .regex(/^[0-9a-f]{64}$/)
     .nullable(),
+  hosts: z.array(hostSchema).optional(),
+  profiles: z
+    .strictObject({
+      file: z.literal("profiles.yaml"),
+      ids: z.array(id),
+    })
+    .optional(),
 });
 
 export type Fact = z.infer<typeof factSchema>;
 export type OperationRecord = z.infer<typeof operationSchema>;
 export type OperationsDoc = z.infer<typeof operationsDocSchema>;
 export type Scope = z.infer<typeof scopeSchema>;
+export type HostRecord = z.infer<typeof hostSchema>;
 export type SpecJson = z.infer<typeof specJsonSchema>;

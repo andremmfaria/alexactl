@@ -42,6 +42,7 @@
     "test:live": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testMatch \"**/tests/live/**/*.test.ts\" --testTimeout 180000",
     "test:live:write": "node tests/live-write/run.mjs",
     "spec:extract": "tsc -p tools/tsconfig.build.json && node build/tools/extract/cli.js",
+    "spec:extract-identity": "tsc -p tools/tsconfig.build.json && node build/tools/extract/identityCli.js",
     "spec:seed-graphql": "tsc -p tools/tsconfig.build.json && node build/tools/seed-graphql/cli.js",
     "gen:check": "node -e \"console.log('gen:check: the generator is not built yet, nothing to check')\"",
     "scan:hygiene": "tsc -p tools/tsconfig.build.json && node build/tools/redact/cli.js check",
