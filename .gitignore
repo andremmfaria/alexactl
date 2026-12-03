@@ -4,3 +4,4 @@ spike.log
 *.log
 build/
 rev/
+lib/alexa-client/spec/extracted/.local/

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "source": "R-010 Appendix B",
+  "counts": {
+    "names": 357,
+    "scoped": 0,
+    "excluded": 357,
+    "kinds": {
+      "mutation": 122,
+      "query": 235
+    }
+  },
+  "sortedNamesSha256": "88619f987fe53ec80f9cae3470e3230a28d1777072979031973fa20047405112",
+  "operations": []
+}

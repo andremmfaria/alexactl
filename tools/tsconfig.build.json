@@ -5,6 +5,6 @@
     "rootDir": ".",
     "outDir": "../build/tools"
   },
-  "include": ["redact"],
-  "exclude": ["redact/**/__tests__/**"]
+  "include": ["redact", "extract"],
+  "exclude": ["redact/**/__tests__/**", "extract/**/__tests__/**"]
 }

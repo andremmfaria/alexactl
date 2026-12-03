@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "rejected": [
+    {
+      "row": 1,
+      "label": "GetKidProfile",
+      "fn": "269066",
+      "reason": "empty-uri"
+    }
+  ]
+}

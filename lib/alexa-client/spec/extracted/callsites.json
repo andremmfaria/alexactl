@@ -1,0 +1,1479 @@
+{
+  "schemaVersion": 1,
+  "source": "R-011 Appendix A",
+  "counts": {
+    "rows": 615,
+    "emitted": 606,
+    "collapsed": 8,
+    "rejected": 1,
+    "scoped": 75,
+    "outOfScope": 531,
+    "verbs": {
+      "DELETE": 28,
+      "GET": 337,
+      "POST": 189,
+      "PUT": 61
+    }
+  },
+  "emittedSha256": "fef6a7216afcad178f0dcb2bfc0f2e7b5a1692e3376343798786ca99509bfb84",
+  "scopedFamilies": [
+    "devices",
+    "behaviors",
+    "routines",
+    "phoenix",
+    "np",
+    "notifications",
+    "dnd",
+    "household",
+    "namedLists",
+    "todos",
+    "activities",
+    "cards",
+    "bootstrap",
+    "smarthome"
+  ],
+  "operations": [
+    {
+      "operationId": "ThumbsUpDownActivity",
+      "method": "POST",
+      "pathTemplate": "/api/activities/thumbs-down/{activityId}",
+      "queryParams": [],
+      "family": "activities",
+      "labels": [
+        "ThumbsUpDownActivity"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32542",
+        "rows": [
+          3
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DeleteActivity",
+      "method": "DELETE",
+      "pathTemplate": "/api/activities/{activityId}",
+      "queryParams": [],
+      "family": "activities",
+      "labels": [
+        "DeleteActivity"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32542",
+        "rows": [
+          4
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetActivity",
+      "method": "GET",
+      "pathTemplate": "/api/activities/{activityId}",
+      "queryParams": [],
+      "family": "activities",
+      "labels": [
+        "GetActivity"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32542",
+        "rows": [
+          5
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetActivities",
+      "method": "GET",
+      "pathTemplate": "/api/activities",
+      "queryParams": [
+        "startTime",
+        "endTime",
+        "size",
+        "offset"
+      ],
+      "family": "activities",
+      "labels": [
+        "GetActivities"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32542",
+        "rows": [
+          6
+        ]
+      },
+      "notes": [
+        "semicolon-joiner-rewritten"
+      ]
+    },
+    {
+      "operationId": "GetBehaviorsActionDefinitions",
+      "method": "GET",
+      "pathTemplate": "/api/behaviors/actionDefinitions",
+      "queryParams": [
+        "skillId"
+      ],
+      "family": "behaviors",
+      "labels": [
+        "GetBehaviorsActionDefinitions"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          45
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "CreateBehavior",
+      "method": "POST",
+      "pathTemplate": "/api/behaviors/automations",
+      "queryParams": [],
+      "family": "behaviors",
+      "labels": [
+        "CreateBehavior"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          46
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetBehavior",
+      "method": "GET",
+      "pathTemplate": "/api/behaviors/automations/{automationId}",
+      "queryParams": [],
+      "family": "behaviors",
+      "labels": [
+        "GetBehavior"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          47
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DeleteBehavior",
+      "method": "DELETE",
+      "pathTemplate": "/api/behaviors/automations/{behaviorId}",
+      "queryParams": [],
+      "family": "behaviors",
+      "labels": [
+        "DeleteBehavior"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          48
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "UpdateBehavior",
+      "method": "PUT",
+      "pathTemplate": "/api/behaviors/automations/{behaviorId}",
+      "queryParams": [],
+      "family": "behaviors",
+      "labels": [
+        "UpdateBehavior"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          49
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetBehaviors",
+      "method": "GET",
+      "pathTemplate": "/api/behaviors/automations",
+      "queryParams": [
+        "limit",
+        "nextToken"
+      ],
+      "family": "behaviors",
+      "labels": [
+        "GetBehaviors"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          50
+        ]
+      },
+      "notes": [
+        "semicolon-joiner-rewritten"
+      ]
+    },
+    {
+      "operationId": "GetBlacklistedUtterances",
+      "method": "GET",
+      "pathTemplate": "/api/behaviors/blacklist",
+      "queryParams": [],
+      "family": "behaviors",
+      "labels": [
+        "GetBlacklistedUtterances"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          51
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetBehaviorsDevices",
+      "method": "GET",
+      "pathTemplate": "/api/behaviors/devices",
+      "queryParams": [],
+      "family": "behaviors",
+      "labels": [
+        "GetBehaviorsDevices"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          52
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetBehaviorsEntities",
+      "method": "GET",
+      "pathTemplate": "/api/behaviors/entities",
+      "queryParams": [
+        "skillId"
+      ],
+      "family": "behaviors",
+      "labels": [
+        "GetBehaviorsEntities"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          53
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "BehaviorsValidateOperation",
+      "method": "POST",
+      "pathTemplate": "/api/behaviors/operation/validate",
+      "queryParams": [],
+      "family": "behaviors",
+      "labels": [
+        "BehaviorsValidateOperation"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          54
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "PreviewBehavior",
+      "method": "POST",
+      "pathTemplate": "/api/behaviors/preview",
+      "queryParams": [],
+      "family": "behaviors",
+      "labels": [
+        "PreviewBehavior"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          55
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetBehaviorsSkills",
+      "method": "GET",
+      "pathTemplate": "/api/behaviors/skills",
+      "queryParams": [],
+      "family": "behaviors",
+      "labels": [
+        "GetBehaviorsSkills"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          56
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetBehaviorsTriggers",
+      "method": "GET",
+      "pathTemplate": "/api/behaviors/triggers",
+      "queryParams": [
+        "skillId"
+      ],
+      "family": "behaviors",
+      "labels": [
+        "GetBehaviorsTriggers"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          57
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetBehaviorsSkillsV2",
+      "method": "GET",
+      "pathTemplate": "/api/behaviors/v2/skills",
+      "queryParams": [],
+      "family": "behaviors",
+      "labels": [
+        "GetBehaviorsSkillsV2"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32531",
+        "rows": [
+          58
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "BootstrapApp",
+      "method": "GET",
+      "pathTemplate": "/api/bootstrap",
+      "queryParams": [],
+      "family": "bootstrap",
+      "labels": [
+        "BootstrapApp"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32532",
+        "rows": [
+          83
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DeleteCard",
+      "method": "DELETE",
+      "pathTemplate": "/api/cards/{cardId}",
+      "queryParams": [],
+      "family": "cards",
+      "labels": [
+        "DeleteCard"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32543",
+        "rows": [
+          92
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetCard",
+      "method": "GET",
+      "pathTemplate": "/api/cards/{cardId}",
+      "queryParams": [],
+      "family": "cards",
+      "labels": [
+        "GetCard"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32543",
+        "rows": [
+          93
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetCards",
+      "method": "GET",
+      "pathTemplate": "/api/cards",
+      "queryParams": [
+        "beforeCreationTime",
+        "limit"
+      ],
+      "family": "cards",
+      "labels": [
+        "GetCards"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32543",
+        "rows": [
+          94
+        ]
+      },
+      "notes": [
+        "semicolon-joiner-rewritten"
+      ]
+    },
+    {
+      "operationId": "RegisterApp",
+      "method": "POST",
+      "pathTemplate": "/api/devices/app",
+      "queryParams": [],
+      "family": "devices",
+      "labels": [
+        "RegisterApp"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32549",
+        "rows": [
+          194
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "RegisterDevice",
+      "method": "POST",
+      "pathTemplate": "/api/devices/device",
+      "queryParams": [],
+      "family": "devices",
+      "labels": [
+        "RegisterDevice"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32549",
+        "rows": [
+          195
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DeregisterDevice_delete1",
+      "method": "DELETE",
+      "pathTemplate": "/api/devices/device/{serialNumber}",
+      "queryParams": [
+        "deviceType"
+      ],
+      "family": "devices",
+      "labels": [
+        "DeregisterDevice"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32549",
+        "rows": [
+          196
+        ]
+      },
+      "notes": [
+        "label-suffixed"
+      ]
+    },
+    {
+      "operationId": "UpdateDevice",
+      "method": "PUT",
+      "pathTemplate": "/api/devices/{deviceTypeGroup}/{serialNumber}",
+      "queryParams": [],
+      "family": "devices",
+      "labels": [
+        "UpdateDevice"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32549",
+        "rows": [
+          197
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DeregisterDevice_delete2",
+      "method": "DELETE",
+      "pathTemplate": "/api/devices/{deviceTypeGroup}/{serialNumber}",
+      "queryParams": [
+        "deviceType"
+      ],
+      "family": "devices",
+      "labels": [
+        "DeregisterDevice"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32549",
+        "rows": [
+          198
+        ]
+      },
+      "notes": [
+        "label-suffixed"
+      ]
+    },
+    {
+      "operationId": "GetDevices",
+      "method": "GET",
+      "pathTemplate": "/api/devices/{deviceTypeGroup}",
+      "queryParams": [
+        "cached"
+      ],
+      "family": "devices",
+      "labels": [
+        "GetDevices"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32549",
+        "rows": [
+          199
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DoNotDisturbGetDeviceStatusList",
+      "method": "GET",
+      "pathTemplate": "/api/dnd/device-status-list",
+      "queryParams": [],
+      "family": "dnd",
+      "labels": [
+        "DoNotDisturbGetDeviceStatusList"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32553",
+        "rows": [
+          200
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DoNotDisturbPutSchedule",
+      "method": "PUT",
+      "pathTemplate": "/api/dnd/schedule",
+      "queryParams": [],
+      "family": "dnd",
+      "labels": [
+        "DoNotDisturbPutSchedule"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32553",
+        "rows": [
+          201
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DoNotDisturbGetSchedule",
+      "method": "GET",
+      "pathTemplate": "/api/dnd/schedule",
+      "queryParams": [
+        "deviceType",
+        "deviceSerialNumber"
+      ],
+      "family": "dnd",
+      "labels": [
+        "DoNotDisturbGetSchedule"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32553",
+        "rows": [
+          202
+        ]
+      },
+      "notes": [
+        "semicolon-joiner-rewritten"
+      ]
+    },
+    {
+      "operationId": "DoNotDisturbPutStatus",
+      "method": "PUT",
+      "pathTemplate": "/api/dnd/status",
+      "queryParams": [],
+      "family": "dnd",
+      "labels": [
+        "DoNotDisturbPutStatus"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32553",
+        "rows": [
+          203
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DoNotDisturbGetStatus",
+      "method": "GET",
+      "pathTemplate": "/api/dnd/status",
+      "queryParams": [
+        "deviceType",
+        "deviceSerialNumber"
+      ],
+      "family": "dnd",
+      "labels": [
+        "DoNotDisturbGetStatus"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32553",
+        "rows": [
+          204
+        ]
+      },
+      "notes": [
+        "semicolon-joiner-rewritten"
+      ]
+    },
+    {
+      "operationId": "GetHouseholdCustomerData",
+      "method": "GET",
+      "pathTemplate": "/api/household",
+      "queryParams": [],
+      "family": "household",
+      "labels": [
+        "GetHouseholdCustomerData"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32570",
+        "rows": [
+          269
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetCSRFToken",
+      "method": "GET",
+      "pathTemplate": "/api/household/CSRFToken",
+      "queryParams": [
+        "householdOperationName",
+        "sessionId",
+        "directedId"
+      ],
+      "family": "household",
+      "labels": [
+        "GetCSRFToken"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32570",
+        "rows": [
+          270
+        ]
+      },
+      "notes": [
+        "semicolon-joiner-rewritten"
+      ]
+    },
+    {
+      "operationId": "RemoveUserFromHousehold",
+      "method": "POST",
+      "pathTemplate": "/api/household/removeUser",
+      "queryParams": [],
+      "family": "household",
+      "labels": [
+        "RemoveUserFromHousehold"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32570",
+        "rows": [
+          271
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "CreateNamedList",
+      "method": "POST",
+      "pathTemplate": "/api/namedLists",
+      "queryParams": [],
+      "family": "namedLists",
+      "labels": [
+        "CreateNamedList"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32538",
+        "rows": [
+          357
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetNamedListItems",
+      "method": "GET",
+      "pathTemplate": "/api/namedLists/{listIds}/items",
+      "queryParams": [
+        "startTime",
+        "endTime",
+        "completed",
+        "queryUpdateTime"
+      ],
+      "family": "namedLists",
+      "labels": [
+        "GetNamedListItems"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32538",
+        "rows": [
+          358
+        ]
+      },
+      "notes": [
+        "semicolon-joiner-rewritten"
+      ]
+    },
+    {
+      "operationId": "DeleteNamedList",
+      "method": "DELETE",
+      "pathTemplate": "/api/namedLists/{listId}",
+      "queryParams": [],
+      "family": "namedLists",
+      "labels": [
+        "DeleteNamedList"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32538",
+        "rows": [
+          359
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetNamedList",
+      "method": "GET",
+      "pathTemplate": "/api/namedLists/{listId}",
+      "queryParams": [],
+      "family": "namedLists",
+      "labels": [
+        "GetNamedList"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32538",
+        "rows": [
+          360
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "UpdateNamedList",
+      "method": "PUT",
+      "pathTemplate": "/api/namedLists/{listId}",
+      "queryParams": [],
+      "family": "namedLists",
+      "labels": [
+        "UpdateNamedList"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32538",
+        "rows": [
+          361
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "CreateNamedListItem",
+      "method": "POST",
+      "pathTemplate": "/api/namedLists/{listId}/item",
+      "queryParams": [],
+      "family": "namedLists",
+      "labels": [
+        "CreateNamedListItem"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32538",
+        "rows": [
+          362
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DeleteNamedListItem",
+      "method": "DELETE",
+      "pathTemplate": "/api/namedLists/{listId}/item/{itemId}",
+      "queryParams": [],
+      "family": "namedLists",
+      "labels": [
+        "DeleteNamedListItem"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32538",
+        "rows": [
+          363
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetNamedListItem",
+      "method": "GET",
+      "pathTemplate": "/api/namedLists/{listId}/item/{itemId}",
+      "queryParams": [],
+      "family": "namedLists",
+      "labels": [
+        "GetNamedListItem"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32538",
+        "rows": [
+          364
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "UpdateNamedListItem",
+      "method": "PUT",
+      "pathTemplate": "/api/namedLists/{listId}/item/{itemId}",
+      "queryParams": [],
+      "family": "namedLists",
+      "labels": [
+        "UpdateNamedListItem"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32538",
+        "rows": [
+          365
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetNamedLists",
+      "method": "GET",
+      "pathTemplate": "/api/namedLists",
+      "queryParams": [
+        "archived"
+      ],
+      "family": "namedLists",
+      "labels": [
+        "GetNamedLists"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32538",
+        "rows": [
+          366
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DeleteNotification",
+      "method": "DELETE",
+      "pathTemplate": "/api/notifications/{notificationId}",
+      "queryParams": [],
+      "family": "notifications",
+      "labels": [
+        "DeleteNotification"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32548",
+        "rows": [
+          373
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetNotification",
+      "method": "GET",
+      "pathTemplate": "/api/notifications/{notificationId}",
+      "queryParams": [],
+      "family": "notifications",
+      "labels": [
+        "GetNotification"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32548",
+        "rows": [
+          374
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "UpdateNotification",
+      "method": "PUT",
+      "pathTemplate": "/api/notifications/{notificationId}",
+      "queryParams": [],
+      "family": "notifications",
+      "labels": [
+        "UpdateNotification"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32548",
+        "rows": [
+          375
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetNotifications",
+      "method": "GET",
+      "pathTemplate": "/api/notifications",
+      "queryParams": [
+        "cached"
+      ],
+      "family": "notifications",
+      "labels": [
+        "GetNotifications"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32548",
+        "rows": [
+          376
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "NPExecuteCommand",
+      "method": "POST",
+      "pathTemplate": "/api/np/command",
+      "queryParams": [
+        "deviceSerialNumber",
+        "deviceType"
+      ],
+      "family": "np",
+      "labels": [
+        "NPExecuteCommand"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32620",
+        "rows": [
+          377
+        ]
+      },
+      "notes": [
+        "semicolon-joiner-rewritten"
+      ]
+    },
+    {
+      "operationId": "NPGetPlayerInfo",
+      "method": "GET",
+      "pathTemplate": "/api/np/player",
+      "queryParams": [
+        "deviceSerialNumber",
+        "deviceType",
+        "screenWidth",
+        "lemurId",
+        "lemurDeviceType"
+      ],
+      "family": "np",
+      "labels": [
+        "NPGetPlayerInfo"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32620",
+        "rows": [
+          378
+        ]
+      },
+      "notes": [
+        "semicolon-joiner-rewritten"
+      ]
+    },
+    {
+      "operationId": "NPGetPlayQueue",
+      "method": "GET",
+      "pathTemplate": "/api/np/queue",
+      "queryParams": [
+        "deviceSerialNumber",
+        "deviceType",
+        "lemurId",
+        "lemurDeviceType",
+        "offset",
+        "size",
+        "pagingToken"
+      ],
+      "family": "np",
+      "labels": [
+        "NPGetPlayQueue"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32620",
+        "rows": [
+          379
+        ]
+      },
+      "notes": [
+        "semicolon-joiner-rewritten"
+      ]
+    },
+    {
+      "operationId": "DeleteNetworkDetail",
+      "method": "DELETE",
+      "pathTemplate": "/api/phoenix/",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "DeleteNetworkDetail"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          394
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "ListNetworkDetail",
+      "method": "GET",
+      "pathTemplate": "/api/phoenix/",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "ListNetworkDetail"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          395
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "CreateAlias",
+      "method": "POST",
+      "pathTemplate": "/api/phoenix/alias/",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "CreateAlias"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          396
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DeleteAlias",
+      "method": "DELETE",
+      "pathTemplate": "/api/phoenix/alias/{aliasId}",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "DeleteAlias"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          397
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "UpdateAlias",
+      "method": "PUT",
+      "pathTemplate": "/api/phoenix/alias/{aliasId}",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "UpdateAlias"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          398
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DeleteAppliance",
+      "method": "DELETE",
+      "pathTemplate": "/api/phoenix/appliance/{applianceId}",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "DeleteAppliance"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          399
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "SetApplianceEnablement",
+      "method": "PUT",
+      "pathTemplate": "/api/phoenix/appliance/{applianceId}/enablement",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "SetApplianceEnablement"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          400
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "UpdateApplianceCustomerPreference",
+      "method": "PUT",
+      "pathTemplate": "/api/phoenix/appliance/{targetEntityId}/preference",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "UpdateApplianceCustomerPreference"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          401
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "SetCustomApplianceType",
+      "method": "PUT",
+      "pathTemplate": "/api/phoenix/appliances/type",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "SetCustomApplianceType"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          402
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "StartApplianceDiscovery",
+      "method": "POST",
+      "pathTemplate": "/api/phoenix/discovery",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "StartApplianceDiscovery"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          403
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "ListApplianceGroups",
+      "method": "GET",
+      "pathTemplate": "/api/phoenix/group/",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "ListApplianceGroups"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          404
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "CreateApplianceGroup",
+      "method": "POST",
+      "pathTemplate": "/api/phoenix/group/",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "CreateApplianceGroup"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          405
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "DeleteApplianceGroup",
+      "method": "DELETE",
+      "pathTemplate": "/api/phoenix/group/{groupId}",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "DeleteApplianceGroup"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          406
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "UpdateApplianceGroup",
+      "method": "PUT",
+      "pathTemplate": "/api/phoenix/group/{groupId}",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "UpdateApplianceGroup"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          407
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "PhilipsReset",
+      "method": "POST",
+      "pathTemplate": "/api/phoenix/reset",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "PhilipsReset"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          408
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "GetState",
+      "method": "POST",
+      "pathTemplate": "/api/phoenix/state",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "GetState"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          409
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "SetState",
+      "method": "PUT",
+      "pathTemplate": "/api/phoenix/state",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "SetState"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          410
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "SetApplianceEnablementV2",
+      "method": "PUT",
+      "pathTemplate": "/api/phoenix/v2/appliance/{applianceId}/enablement",
+      "queryParams": [],
+      "family": "phoenix",
+      "labels": [
+        "SetApplianceEnablementV2"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32536",
+        "rows": [
+          411
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "CreateToDoEntry",
+      "method": "POST",
+      "pathTemplate": "/api/todos",
+      "queryParams": [],
+      "family": "todos",
+      "labels": [
+        "CreateToDoEntry"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32541",
+        "rows": [
+          529
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "FetchToDoById",
+      "method": "GET",
+      "pathTemplate": "/api/todos/{toDoItemId}",
+      "queryParams": [],
+      "family": "todos",
+      "labels": [
+        "FetchToDoById"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32541",
+        "rows": [
+          530
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "UpdateToDoEntry",
+      "method": "PUT",
+      "pathTemplate": "/api/todos/{toDoItemId}",
+      "queryParams": [],
+      "family": "todos",
+      "labels": [
+        "UpdateToDoEntry"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32541",
+        "rows": [
+          531
+        ]
+      },
+      "notes": []
+    },
+    {
+      "operationId": "FetchTodos",
+      "method": "GET",
+      "pathTemplate": "/api/todos",
+      "queryParams": [
+        "startTime",
+        "endTime",
+        "size",
+        "type",
+        "completed",
+        "offset"
+      ],
+      "family": "todos",
+      "labels": [
+        "FetchTodos"
+      ],
+      "evidence": {
+        "source": "R-011-appendix-a",
+        "fn": "32541",
+        "rows": [
+          532
+        ]
+      },
+      "notes": [
+        "semicolon-joiner-rewritten"
+      ]
+    }
+  ]
+}
