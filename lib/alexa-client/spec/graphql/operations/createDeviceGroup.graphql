@@ -1,0 +1,34 @@
+# @provenance spec-6.2 CONFIRMED-static
+# Seeded once from research R-010 section 6.2 (minimal selection set). Hand maintained from here on.
+mutation createDeviceGroup(
+  $friendlyName: String!
+  $memberDeviceIds: [String!]
+  $childDeviceGroupIds: [String!]
+  $homeIds: [HomeId!]
+) {
+  createDeviceGroup(
+    createDeviceGroupInput: {
+      friendlyName: $friendlyName
+      memberDeviceIds: $memberDeviceIds
+      childDeviceGroupIds: $childDeviceGroupIds
+      homeIds: $homeIds
+    }
+  ) {
+    deviceGroup {
+      id
+      friendlyName {
+        value {
+          text
+        }
+      }
+      memberDevices {
+        items {
+          id
+        }
+      }
+      childDeviceGroups {
+        id
+      }
+    }
+  }
+}

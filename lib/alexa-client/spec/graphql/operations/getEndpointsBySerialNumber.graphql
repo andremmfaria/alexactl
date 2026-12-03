@@ -1,0 +1,29 @@
+# @provenance spec-6.1 CONFIRMED-static
+# Seeded once from research R-010 section 6.1 (minimal selection set). Hand maintained from here on.
+query getEndpointsBySerialNumber($dsn: String!) {
+  listEndpoints(
+    listEndpointsInput: {
+      filterExpressions: [{ filterKey: "serialNumber.value.text", filterValue: $dsn }]
+      enablement: ENABLED
+      includeHouseholdDevices: true
+    }
+  ) {
+    endpoints {
+      id
+      legacyIdentifiers {
+        dmsIdentifier {
+          deviceSerialNumber {
+            value {
+              text
+            }
+          }
+          deviceType {
+            value {
+              text
+            }
+          }
+        }
+      }
+    }
+  }
+}

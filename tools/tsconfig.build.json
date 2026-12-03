@@ -5,6 +5,6 @@
     "rootDir": ".",
     "outDir": "../build/tools"
   },
-  "include": ["redact", "extract"],
-  "exclude": ["redact/**/__tests__/**", "extract/**/__tests__/**"]
+  "include": ["redact", "extract", "seed-graphql"],
+  "exclude": ["redact/**/__tests__/**", "extract/**/__tests__/**", "seed-graphql/**/__tests__/**"]
 }

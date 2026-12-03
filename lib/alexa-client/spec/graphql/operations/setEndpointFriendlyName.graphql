@@ -1,0 +1,14 @@
+# @provenance spec-6.3 CONFIRMED-static
+# Seeded once from research R-010 section 6.3 (minimal selection set). Hand maintained from here on.
+mutation setEndpointFriendlyName($endpointId: EndpointId!, $friendlyName: String!) {
+  setEndpointFriendlyName(input: { endpointId: $endpointId, friendlyName: $friendlyName }) {
+    endpoint {
+      id
+      friendlyNameObject {
+        value {
+          text
+        }
+      }
+    }
+  }
+}

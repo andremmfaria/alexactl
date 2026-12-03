@@ -1,0 +1,60 @@
+# @provenance spec-6.1 CONFIRMED-static
+# Seeded once from research R-010 section 6.1 (minimal selection set). Hand maintained from here on.
+query listEndpoints {
+  listEndpoints(listEndpointsInput: {}) {
+    endpoints {
+      id
+      displayCategories {
+        all {
+          value
+        }
+        primary {
+          value
+        }
+      }
+      friendlyNameObject {
+        value {
+          text
+        }
+      }
+      model {
+        value {
+          text
+        }
+      }
+      enablement
+      legacyIdentifiers {
+        dmsIdentifier {
+          deviceSerialNumber {
+            value {
+              text
+            }
+          }
+          deviceType {
+            value {
+              text
+            }
+          }
+        }
+        chrsIdentifier {
+          entityId
+        }
+      }
+      alexaEnabledMetadata {
+        isVisible
+        category
+      }
+      serialNumber {
+        value {
+          text
+        }
+      }
+      endpointReports {
+        reporter {
+          id
+          namespace
+        }
+      }
+    }
+  }
+}

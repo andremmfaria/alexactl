@@ -1,0 +1,12 @@
+# @provenance spec-6.3 CONFIRMED-static
+# Seeded once from research R-010 section 6.3 (minimal selection set). Hand maintained from here on.
+mutation forgetEndpoint($endpointId: EndpointId!, $allowDmsBackedEndpoint: Boolean) {
+  forgetEndpoint(
+    forgetEndpointInput: {
+      endpointId: $endpointId
+      allowDmsBackedEndpoint: $allowDmsBackedEndpoint
+    }
+  ) {
+    endpointId
+  }
+}

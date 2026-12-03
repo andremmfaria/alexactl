@@ -1,0 +1,17 @@
+# @provenance spec-6.3 CONFIRMED-static
+# Seeded once from research R-010 section 6.3 (minimal selection set). Hand maintained from here on.
+mutation SetEndpointPrimaryDisplayCategory($input: SetEndpointPrimaryDisplayCategoryInput!) {
+  setEndpointPrimaryDisplayCategory(input: $input) {
+    endpoint {
+      id
+      displayCategories {
+        primary {
+          value
+        }
+        all {
+          value
+        }
+      }
+    }
+  }
+}
