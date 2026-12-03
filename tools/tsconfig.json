@@ -16,6 +16,7 @@
     "gen-rest",
     "infer-sdl",
     "gen-check",
-    "codegen-rest"
+    "codegen-rest",
+    "codegen-graphql"
   ]
 }

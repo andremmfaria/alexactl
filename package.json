@@ -47,6 +47,7 @@
     "spec:gen-rest": "tsc -p tools/tsconfig.build.json && node build/tools/gen-rest/cli.js",
     "spec:infer-sdl": "tsc -p tools/tsconfig.build.json && node build/tools/infer-sdl/cli.js",
     "spec:codegen-rest": "tsc -p tools/tsconfig.build.json && node build/tools/codegen-rest/cli.js",
+    "spec:codegen-graphql": "tsc -p tools/tsconfig.build.json && node build/tools/codegen-graphql/cli.js",
     "gen:check": "tsc -p tools/tsconfig.build.json && node build/tools/gen-check/cli.js",
     "scan:hygiene": "tsc -p tools/tsconfig.build.json && node build/tools/redact/cli.js check",
     "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build"
@@ -76,6 +77,8 @@
   ],
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@graphql-codegen/cli": "8.0.0",
+    "@graphql-codegen/client-preset": "7.0.1",
     "@jest/globals": "^30.5.2",
     "@swc/core": "^1.16.22",
     "@swc/jest": "^0.2.39",
