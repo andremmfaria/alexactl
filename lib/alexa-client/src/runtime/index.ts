@@ -1,5 +1,6 @@
 export * from "./types.js";
-export { defaultClassify } from "./classify.js";
+export { classifyResponse } from "./classify.js";
+export type { ClassifyInput } from "./classify.js";
 export { applyTransportHeaders, createHeaderProvider, sanitizeHeaders } from "./headers.js";
 export type { HeaderContext, HeaderProvider, HeaderRule, HeaderValueKind } from "./headers.js";
 export { P0_HEADER_RULES, p0HeaderProvider } from "./p0.js";

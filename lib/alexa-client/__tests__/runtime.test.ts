@@ -128,7 +128,7 @@ describe("GraphqlClient", () => {
   });
 
   test("missing data, array body, text body and failed validation are shape errors", async () => {
-    for (const body of [{}, { data: null }, [], "<html>", { data: { endpoints: 5 } }]) {
+    for (const body of [{}, { data: null }, [], "plain text", { data: { endpoints: 5 } }]) {
       const r = await new GraphqlClient(deps(new FakeTransport({ status: 200, body }))).run(
         CustomerSmartHomeDocument,
       );
@@ -167,7 +167,8 @@ describe("GraphqlClient", () => {
       [{ status: 401, body: {} }, "auth"],
       [{ status: 429, body: {} }, "rateLimited"],
       [{ status: 503, body: {} }, "transport"],
-      [{ body: "<html>" }, "shape"],
+      [{ body: "plain text" }, "shape"],
+      [{ body: "<html>" }, "ambiguousForbidden"],
     ];
     for (const [res, kind] of kinds) {
       const r = await new GraphqlClient(deps(new FakeTransport(res))).run(

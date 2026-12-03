@@ -1,6 +1,6 @@
 import { sanitizeHeaders, type HeaderContext, type HeaderProvider } from "./headers.js";
 import { p0HeaderProvider } from "./p0.js";
-import { defaultClassify } from "./classify.js";
+import { classifyResponse } from "./classify.js";
 import {
   fail,
   type ApiResult,
@@ -18,7 +18,7 @@ export interface RuntimeDeps {
   readonly credentials: Credentials;
   /** Defaults to the P0 headers. */
   readonly headerProvider?: HeaderProvider;
-  /** Defaults to a minimal stub; T3.5 supplies classifyResponse. */
+  /** Defaults to classifyResponse (D7). */
   readonly classify?: ClassifyFn;
   readonly newRequestId?: () => string;
   readonly timeoutMs?: number;
@@ -34,7 +34,7 @@ export interface Sent {
 export class Runtime {
   readonly classify: ClassifyFn;
   constructor(private readonly deps: RuntimeDeps) {
-    this.classify = deps.classify ?? defaultClassify;
+    this.classify = deps.classify ?? classifyResponse;
   }
 
   async send(args: {
