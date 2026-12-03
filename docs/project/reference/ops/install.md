@@ -8,7 +8,7 @@ alexactl is published to GitHub Packages as `@andremmfaria/alexactl`. You can in
 - Network access to Amazon from the machine that runs alexactl. Login also needs a browser, and the login proxy listens on port 3350 by default (on this machine only unless you pass `--lan`, see [login.md](login.md)).
 - A place for the session key: the OS keyring (Windows Credential Manager, macOS Keychain, or a Secret Service such as GNOME Keyring or KWallet on Linux), or a key you supply yourself. See "Where the session is stored" below.
 
-Native Windows and macOS support is new and has not yet been run on real machines. The steps that depend on it are tracked as manual checks M1 to M18 in [todo.md](todo.md). Windows users who prefer a Linux environment can still use WSL2 and follow the Linux steps there, with or without `pass`, but it is an option and not a requirement.
+Native Windows and macOS support is new and has not yet been run on real machines. The steps that depend on it are tracked as manual checks M1 to M18 in [todo.md](../../todo.md). Windows users who prefer a Linux environment can still use WSL2 and follow the Linux steps there, with or without `pass`, but it is an option and not a requirement.
 
 Check Node first with `node --version`. If it is below 22.18, install a current release from nodejs.org, your package manager, or a version manager such as nvm. Distribution repositories often ship an older Node.
 
@@ -43,7 +43,7 @@ None of this has been run on a real Windows machine yet (manual checks M1, M13 a
 
 ## Install from a .deb or .rpm
 
-Each GitHub Release (for example `0.3.0`) carries `alexactl_<version>_<arch>.deb` and `alexactl-<version>-1.<arch>.rpm` for amd64 (`x86_64`) and arm64 (`aarch64`), plus `sha256sums.txt`. The packages are unsigned and there is no apt or yum repository yet, so you download and install the file by hand. The repository is public (verified with `gh` on 2026-12-01), so the assets can be downloaded without a token, and the legal gate in `docs/legal.md` (OG-LEGAL) applies to every release. The GitHub CLI is used below:
+Each GitHub Release (for example `0.3.0`) carries `alexactl_<version>_<arch>.deb` and `alexactl-<version>-1.<arch>.rpm` for amd64 (`x86_64`) and arm64 (`aarch64`), plus `sha256sums.txt`. The packages are unsigned and there is no apt or yum repository yet, so you download and install the file by hand. The repository is public (verified with `gh` on 2026-12-01), so the assets can be downloaded without a token, and the legal gate in `docs/project/research/R-012-legal.md` (OG-LEGAL) applies to every release. The GitHub CLI is used below:
 
 ```
 gh release download 0.3.0 -R andremmfaria/alexactl -p 'alexactl_*_amd64.deb' -p sha256sums.txt
@@ -61,7 +61,7 @@ Files installed:
 |---|---|
 | `/usr/bin/alexactl` | Shell wrapper that runs `node /usr/lib/alexactl/dist/index.js` |
 | `/usr/lib/alexactl/` | `dist/`, production `node_modules/` (including the native keyring module for the package's architecture) and `package.json` |
-| `/usr/share/doc/alexactl/` | `LICENSE`, `README.md` and the `docs/*.md` pages |
+| `/usr/share/doc/alexactl/` | `LICENSE`, `README.md` and the reference pages (flat, under `docs/`) |
 | `/etc/alexactl/config.json` | System default config, `{"secretBackend": "pass"}`. A conffile (deb) and `%config(noreplace)` (rpm): your edits are kept on upgrade |
 
 > **Notice: the deb and rpm default to the `pass` backend.** Unlike an npm or source install, the packages depend on `pass` and `gnupg` and ship `/etc/alexactl/config.json` containing `{"secretBackend": "pass"}`, so the session is kept in a GPG encrypted `pass` entry (`alexactl/session`) and not in `session.enc`. Before `alexactl login` you must have a GPG key and an initialised store. On a headless host: `gpg --quick-generate-key "you@example.com" default default never` (use a passphrase when the key will guard a real account), find the id with `gpg --list-secret-keys --keyid-format long`, run `pass init <key id or email>`, and check that `pass ls` prints `Password Store`. The steps are the same as in "Legacy: pass and GPG" below.
@@ -73,7 +73,7 @@ Upgrade by installing the newer file the same way. Uninstall with `sudo apt remo
 
 ## Install on Windows and macOS from a release
 
-Each release also carries unsigned desktop builds that bundle the Node runtime, so no Node install is needed: `alexactl-<version>-win32-x64-setup.exe` (Inno Setup installer, per-user and without admin rights, installs to `%LOCALAPPDATA%\Programs\alexactl` and adds its `bin` folder to your user PATH; open a new terminal afterwards), `alexactl-<version>-win32-x64.zip` and `alexactl-<version>-win32-arm64.zip`, `alexactl-<version>-darwin-arm64.pkg` and `alexactl-<version>-darwin-x64.pkg` (install to `/usr/local/lib/alexactl` with a link at `/usr/local/bin/alexactl`), and `alexactl-<version>-darwin-<arch>.tar.gz`. There is no MSI or dmg. Because the builds are unsigned, Windows SmartScreen and macOS Gatekeeper warn on first run. The repository is public (OG-LEGAL in `docs/legal.md` applies to every release). Download with `gh release download <tag> -R andremmfaria/alexactl -p '<asset>' -p sha256sums.txt` and check with `sha256sum --ignore-missing -c sha256sums.txt` (`shasum -a 256 -c` on macOS).
+Each release also carries unsigned desktop builds that bundle the Node runtime, so no Node install is needed: `alexactl-<version>-win32-x64-setup.exe` (Inno Setup installer, per-user and without admin rights, installs to `%LOCALAPPDATA%\Programs\alexactl` and adds its `bin` folder to your user PATH; open a new terminal afterwards), `alexactl-<version>-win32-x64.zip` and `alexactl-<version>-win32-arm64.zip`, `alexactl-<version>-darwin-arm64.pkg` and `alexactl-<version>-darwin-x64.pkg` (install to `/usr/local/lib/alexactl` with a link at `/usr/local/bin/alexactl`), and `alexactl-<version>-darwin-<arch>.tar.gz`. There is no MSI or dmg. Because the builds are unsigned, Windows SmartScreen and macOS Gatekeeper warn on first run. The repository is public (OG-LEGAL in `docs/project/research/R-012-legal.md` applies to every release). Download with `gh release download <tag> -R andremmfaria/alexactl -p '<asset>' -p sha256sums.txt` and check with `sha256sum --ignore-missing -c sha256sums.txt` (`shasum -a 256 -c` on macOS).
 
 Homebrew: the release also carries the formula as `alexactl.rb` (the same file is committed as `Formula/alexactl.rb`). Tap the repository by URL. The formula as written downloads the npm tarball through the GitHub API and reads a token, so export one: `export HOMEBREW_GITHUB_API_TOKEN=$(gh auth token)`, `brew tap andremmfaria/alexactl https://github.com/andremmfaria/alexactl`, `brew install andremmfaria/alexactl/alexactl`. The formula reads the token from `HOMEBREW_GITHUB_API_TOKEN` (or `GH_TOKEN`) and fails with a message naming the variable when neither is set. It installs the npm tarball with Homebrew's own `node`, which the formula depends on, so this route does not bundle Node. The formula in `main` is updated by the release workflow after the assets are uploaded, so it points at the newest release. UNVERIFIED: whether your Homebrew version asks you to run `brew trust --formula andremmfaria/alexactl/alexactl` for a tap added by URL (CI needs that step for its local test tap), and no Homebrew install from this tap has been run on a real machine since the repository became public, so whether the token is still needed is also UNVERIFIED.
 
@@ -87,7 +87,7 @@ npm run build
 node dist/index.js --version
 ```
 
-`node dist/index.js <command>` runs the CLI. To get an `alexactl` command on your PATH, run `npm link` in the clone. Rebuild with `npm run build` after any source change, because `dist/` is what runs. For tests, linting and the rest of the toolchain, see [development.md](development.md).
+`node dist/index.js <command>` runs the CLI. To get an `alexactl` command on your PATH, run `npm link` in the clone. Rebuild with `npm run build` after any source change, because `dist/` is what runs. For tests, linting and the rest of the toolchain, see [development.md](../dev/development.md).
 
 ## Where the session is stored
 

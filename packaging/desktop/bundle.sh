@@ -97,7 +97,7 @@ rm -rf build/desktop/node-extract
 
 cp LICENSE README.md "$stage/"
 mkdir -p "$stage/docs"
-cp docs/*.md "$stage/docs/"
+cp docs/project/reference/*/*.md "$stage/docs/"
 
 # The tree must carry exactly the keyring prebuild of this target, and it must load under the
 # bundled Node, not the Node that ran npm.

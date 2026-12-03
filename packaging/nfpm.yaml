@@ -52,5 +52,5 @@ contents:
     dst: /usr/share/doc/alexactl/LICENSE
   - src: README.md
     dst: /usr/share/doc/alexactl/README.md
-  - src: docs/*.md
+  - src: docs/project/reference/*/*.md
     dst: /usr/share/doc/alexactl/docs/

@@ -1,6 +1,6 @@
 # Routine recordings: what they say about the keyword list and the Routines-Version header
 
-Source: the 12 redacted routines in `tests/support/fixtures/recorded/routines.json`, recorded 2026-11-30 from one amazon.co.uk account with alexa-remote2 8.1.1. Redaction replaced ids, names and all free text with placeholders, so this is evidence about structure only. Conversion decisions are in [../decisions/routine-read-fields.md](../decisions/routine-read-fields.md).
+Source: the 12 redacted routines in `tests/support/fixtures/recorded/routines.json`, recorded 2026-11-30 from one amazon.co.uk account with alexa-remote2 8.1.1. Redaction replaced ids, names and all free text with placeholders, so this is evidence about structure only. Conversion decisions are in [../archive/decisions-legacy/routine-read-fields.md](../archive/decisions-legacy/routine-read-fields.md).
 
 ## What the recordings contain
 
@@ -28,7 +28,7 @@ Not verifiable offline, and now known gaps:
 - The header is sent only by the write adapter (`src/gateway/adapters/behaviors.ts`: validate, create, edit). Routine reads go through alexa-remote2 `getAutomationRoutines`, which sends no `Routines-Version` header, and the live read on 2026-11-30 returned all 12 routines. So reads do not need it.
 - The value `3.0.264101` matches the constant in alexa-remote2 8.1.1 (`alexa-remote.js`, five places) and alexa-mcp. That is one lineage, not independent confirmation.
 - The recordings hold response bodies only, no request or response headers, so nothing in them can confirm or refute the value, and no response field reports a routines version.
-- Unverified: whether Amazon still accepts `3.0.264101` on a write. The only symptom of a stale value would be HTTP 200 with `Input failed to validate` on the first validate or create call, which cannot be reproduced offline. Verifying needs one write against a secondary account (see [../safety.md](../safety.md), safe order for live tests).
+- Unverified: whether Amazon still accepts `3.0.264101` on a write. The only symptom of a stale value would be HTTP 200 with `Input failed to validate` on the first validate or create call, which cannot be reproduced offline. Verifying needs one write against a secondary account (see [../reference/ops/safety.md](../reference/ops/safety.md), safe order for live tests).
 
 ## Also unverified after this work
 

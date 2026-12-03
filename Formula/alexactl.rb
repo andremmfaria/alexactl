@@ -1,6 +1,6 @@
 # The url, version and sha256 below are placeholders. packaging/homebrew/update-formula.sh rewrites
 # them for each release. The repository is private, so the asset is fetched through the GitHub API
-# with a token read from HOMEBREW_GITHUB_API_TOKEN or GH_TOKEN (see docs/install.md).
+# with a token read from HOMEBREW_GITHUB_API_TOKEN or GH_TOKEN (see docs/project/reference/ops/install.md).
 require "download_strategy"
 
 class GitHubPrivateReleaseAssetDownloadStrategy < CurlDownloadStrategy

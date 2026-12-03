@@ -4,7 +4,7 @@ alexactl is published as `@andremmfaria/alexactl` to GitHub Packages (`https://n
 
 ## CI (`ci.yml`)
 
-Runs on every push and pull request, and when another workflow calls it (`workflow_call`). It is a matrix of three operating systems (`ubuntu-latest`, `macos-latest`, `windows-latest`) times Node 22 and Node 24, six cells. Each job is named `Gates (<os>, Node <version>)`, for example `Gates (ubuntu-latest, Node 22)`. Every cell runs `npm ci`, `npm test`, `npm run build`, `node dist/index.js --version` as a smoke test, `npm run test:e2e` (the built CLI against a mocked Amazon, see [development.md](development.md)), and a pack and global install of the tarball followed by `alexactl --version`. Only the ubuntu cells also run `npm run typecheck`, `npm run lint` and `npm run format:check`. `npm test` does not typecheck, which is why typecheck is its own step. Steps use bash on every OS. Permissions are `contents: read`. A newer push to the same ref cancels the older run.
+Runs on every push and pull request, and when another workflow calls it (`workflow_call`). It is a matrix of three operating systems (`ubuntu-latest`, `macos-latest`, `windows-latest`) times Node 22 and Node 24, six cells. Each job is named `Gates (<os>, Node <version>)`, for example `Gates (ubuntu-latest, Node 22)`. Every cell runs `npm ci`, `npm test`, `npm run build`, `node dist/index.js --version` as a smoke test, `npm run test:e2e` (the built CLI against a mocked Amazon, see [development.md](../dev/development.md)), and a pack and global install of the tarball followed by `alexactl --version`. Only the ubuntu cells also run `npm run typecheck`, `npm run lint` and `npm run format:check`. `npm test` does not typecheck, which is why typecheck is its own step. Steps use bash on every OS. Permissions are `contents: read`. A newer push to the same ref cancels the older run.
 
 All six cells block: there is no `continue-on-error`, so a red macOS or Windows cell fails the run, and because `release.yml` calls this workflow on `main`, it also holds back the tag and the publish. The opt-in live tests (`npm run test:live`, real account, read only) are never part of CI. If you add a branch protection rule, require the two ubuntu names, `Gates (ubuntu-latest, Node 22)` and `Gates (ubuntu-latest, Node 24)`. The old names `Gates (Node 22)` and `Gates (Node 24)` no longer report, so a rule that requires them must be updated first.
 
@@ -91,11 +91,11 @@ node dist/index.js --version
 npm pack --dry-run
 ```
 
-`npm pack --dry-run` lists what the tarball would contain: `dist/`, `README.md`, `LICENSE`, `docs/*.md` and `package.json` (the `files` list in `package.json`). Tests, fixtures and `src/` are not shipped.
+`npm pack --dry-run` lists what the tarball would contain: `dist/`, `README.md`, `LICENSE`, `docs/project/reference/**/*.md` and `package.json` (the `files` list in `package.json`). Tests, fixtures and `src/` are not shipped.
 
 ## Not verified
 
 - Action versions (`actions/checkout@v5`, `actions/setup-node@v5`, `actions/download-artifact@v8`, `actions/upload-artifact@v7`) are pinned to a major and were not checked against the current releases from here.
 - The default branch is assumed to be `main`. Publishing is wired to that name.
 - UNVERIFIED: whether branch protection on `main` would reject the formula commit pushed by the workflow. The workflow only warns in that case, and the formula attached to the release stays correct.
-- Windows and macOS installers are exercised only by the CI smoke jobs, not on real user machines (manual checks in [todo.md](todo.md)).
+- Windows and macOS installers are exercised only by the CI smoke jobs, not on real user machines (manual checks in [todo.md](../../todo.md)).

@@ -146,7 +146,7 @@ const filterOf = (flags: CommandFlags): string | undefined =>
 function addFilterOption(cmd: Command): Command {
   return cmd.option(
     "--filter <expression>",
-    "keep only matching rows: field:value, field:{regex}, | for OR, & for AND (see docs/usage.md)",
+    "keep only matching rows: field:value, field:{regex}, | for OR, & for AND (see docs/project/reference/ops/usage.md)",
   );
 }
 

@@ -24,7 +24,7 @@ export const ROUTINES_VERSION = "3.0.264101";
 
 // Top level read fields that are bookkeeping and safe to leave out of a write. `@type` and `type`
 // are validated first, `owner` is checked to be the customer, `clientAlias` and `tags` are dropped
-// (see docs/decisions/routine-read-fields.md).
+// (see docs/project/archive/decisions-legacy/routine-read-fields.md).
 const IGNORED_READ_KEYS = new Set([
   "automationId",
   "name",

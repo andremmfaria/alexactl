@@ -2,7 +2,7 @@ import { deviceTypeLabel } from "./appDevices.js";
 import { UsageError } from "../utils/errors.js";
 import type { Device } from "../utils/types.js";
 
-// Filter expressions for the list commands. Grammar (also in docs/usage.md):
+// Filter expressions for the list commands. Grammar (also in docs/project/reference/ops/usage.md):
 //   expression = and-group { "|" and-group }      "|" is OR
 //   and-group  = term { "&" term }                "&" is AND and binds tighter than "|"
 //   term       = field ":" value | field ":{" regex "}" | bare
