@@ -1,0 +1,12 @@
+# Synthetic fixture: the only place required paths come from.
+schemaVersion: 1
+operations:
+  - id: listWidgets
+    requiredPaths:
+      - widgets.items[].id
+  - id: getDevice
+    requiredPaths: []
+  - id: GetThing
+    requiredPaths:
+      - id
+      - owner.name

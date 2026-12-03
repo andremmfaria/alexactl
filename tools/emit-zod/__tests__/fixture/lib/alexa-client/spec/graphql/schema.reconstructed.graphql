@@ -1,0 +1,39 @@
+# Synthetic fixture for the emit-zod tests, not Amazon data.
+scalar Unverified
+
+enum Kind {
+  LAMP
+  PLUG
+}
+
+type Query {
+  widgets(filter: String): Widgets
+  device(id: String): Device
+}
+
+type Widgets {
+  items: [Widget]
+  total: Int
+}
+
+interface Widget {
+  id: String
+  kind: Kind
+}
+
+type Lamp implements Widget {
+  id: String
+  kind: Kind
+  brightness: Int
+}
+
+type Plug implements Widget {
+  id: String
+  kind: Kind
+  watts: Float
+}
+
+type Device {
+  id: String
+  name: Unverified
+}

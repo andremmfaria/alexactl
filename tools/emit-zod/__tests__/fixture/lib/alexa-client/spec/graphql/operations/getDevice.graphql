@@ -1,0 +1,6 @@
+query getDevice {
+  device(id: "d") {
+    id
+    name
+  }
+}

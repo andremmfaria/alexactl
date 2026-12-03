@@ -1,0 +1,15 @@
+query listWidgets {
+  widgets(filter: "x") {
+    total
+    items {
+      id
+      kind
+      ... on Lamp {
+        brightness
+      }
+      ... on Plug {
+        watts
+      }
+    }
+  }
+}

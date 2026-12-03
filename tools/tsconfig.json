@@ -17,6 +17,7 @@
     "infer-sdl",
     "gen-check",
     "codegen-rest",
-    "codegen-graphql"
+    "codegen-graphql",
+    "emit-zod"
   ]
 }

@@ -13,7 +13,8 @@
     "infer-sdl",
     "gen-check",
     "codegen-rest",
-    "codegen-graphql"
+    "codegen-graphql",
+    "emit-zod"
   ],
   "exclude": [
     "redact/**/__tests__/**",
@@ -22,6 +23,7 @@
     "gen-rest/**/__tests__/**",
     "infer-sdl/**/__tests__/**",
     "codegen-rest/**/__tests__/**",
-    "codegen-graphql/**/__tests__/**"
+    "codegen-graphql/**/__tests__/**",
+    "emit-zod/**/__tests__/**"
   ]
 }

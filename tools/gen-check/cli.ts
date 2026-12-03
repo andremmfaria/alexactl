@@ -13,6 +13,7 @@ const CHECKS: readonly (readonly string[])[] = [
   ["infer-sdl/cli.js", "--check"],
   ["codegen-rest/cli.js", "--check"],
   ["codegen-graphql/cli.js", "--check"],
+  ["emit-zod/cli.js", "--check"],
 ];
 
 function main(): number {
