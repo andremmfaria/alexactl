@@ -23,10 +23,15 @@
     "./spec": {
       "types": "./dist/spec.d.ts",
       "default": "./dist/spec.js"
+    },
+    "./identity": {
+      "types": "./dist/identity/index.d.ts",
+      "default": "./dist/identity/index.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/identity"
   ],
   "engines": {
     "node": ">=22.18"

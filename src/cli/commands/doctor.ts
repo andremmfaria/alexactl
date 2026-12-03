@@ -11,6 +11,8 @@ import {
 import { isLazySessionStore } from "../../session/lazySessionStore.js";
 import { probeWithTimeout, type StoreSelectionInfo } from "../../session/selectStore.js";
 import { checkGroups } from "../../domain/groupCheck.js";
+import { summarizeVerdicts } from "../../gateway/client/identityStore.js";
+import { librarySelfCheck } from "../../gateway/client/selfCheck.js";
 import { resolvePaths, type Paths } from "../../utils/paths.js";
 import { configSources, type Config } from "../../utils/config.js";
 import {
@@ -420,6 +422,44 @@ async function sessionChecks(ctx: DoctorContext): Promise<Check[]> {
   return checks;
 }
 
+// Local self check of the linked client library: no network, no request. Shown only with
+// --online (plan T4.2). A missing verdict file is "none recorded"; an unreadable one only warns.
+function libraryCheck(ctx: DoctorContext): Check {
+  const name = "library";
+  if (!ctx.online) {
+    return {
+      name,
+      status: CheckStatus.Skipped,
+      detail: "pass --online to run the library self check",
+    };
+  }
+  const info = librarySelfCheck();
+  const base =
+    `spec ${info.specVersion}, ${info.operationCount} operations ` +
+    `(${info.restOperations} REST, ${info.graphqlOperations} GraphQL)`;
+  const { paths, error } = resolvePathsSafe(ctx);
+  if (!paths) {
+    return {
+      name,
+      status: CheckStatus.Warn,
+      detail: `${base}, identity verdict unknown: ${error ?? "no config dir"}`,
+    };
+  }
+  try {
+    return {
+      name,
+      status: CheckStatus.Ok,
+      detail: `${base}, identity verdict: ${summarizeVerdicts(paths)}`,
+    };
+  } catch (err) {
+    return {
+      name,
+      status: CheckStatus.Warn,
+      detail: `${base}, identity verdict file unreadable: ${errorMessage(err)}`,
+    };
+  }
+}
+
 async function onlineChecks(ctx: DoctorContext): Promise<Check[]> {
   if (!ctx.online) {
     return ["inventory", "groups", "routines"].map((name) => ({
@@ -515,6 +555,7 @@ export async function runDoctor(ctx: DoctorContext): Promise<DoctorReport> {
       "use request shapes never run against a live account",
   });
   checks.push(...(await sessionChecks(ctx)));
+  checks.push(libraryCheck(ctx));
   checks.push(...(await onlineChecks(ctx)));
 
   const report: DoctorReport = {

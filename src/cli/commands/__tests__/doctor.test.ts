@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { librarySelfCheck } from "../../../gateway/client/selfCheck.js";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, jest, test } from "@jest/globals";
@@ -77,6 +78,47 @@ test("a healthy offline run passes, reports age and skips the online probes", as
     "skipped",
   ]);
   expect(JSON.stringify(report)).not.toContain("SECRET");
+});
+
+test("the library check is skipped offline and reports version, count and verdict with --online", async () => {
+  const offline = await runDoctor(await ctx());
+  expect(offline.checks.find((c) => c.name === "library")).toMatchObject({ status: "skipped" });
+
+  const dir = mkdtempSync(path.join(os.tmpdir(), "alexactl-doctor-lib-"));
+  try {
+    const paths = resolvePaths({ env: { ALEXACTL_CONFIG_DIR: dir } });
+    const gateway = createFakeGateway();
+    const report = await runDoctor(await ctx({ online: true, gateway, paths }));
+    const check = report.checks.find((c) => c.name === "library")!;
+    const info = librarySelfCheck();
+    // A missing verdict file is not a failure.
+    expect(check.status).toBe("ok");
+    expect(check.detail).toBe(
+      `spec ${info.specVersion}, ${info.operationCount} operations ` +
+        `(${info.restOperations} REST, ${info.graphqlOperations} GraphQL), identity verdict: none recorded`,
+    );
+    expect(info.operationCount).toBeGreaterThan(0);
+
+    writeFileSync(
+      path.join(dir, "identity-verdicts.json"),
+      JSON.stringify({
+        verdicts: [
+          { host: "alexa.amazon.co.uk", family: "smarthome", profile: "P1-ios-bridge", at: 1 },
+        ],
+      }),
+    );
+    const withVerdict = await runDoctor(await ctx({ online: true, gateway, paths }));
+    expect(withVerdict.checks.find((c) => c.name === "library")!.detail).toContain(
+      "identity verdict: alexa.amazon.co.uk smarthome: P1-ios-bridge",
+    );
+
+    writeFileSync(path.join(dir, "identity-verdicts.json"), "{broken");
+    const broken = await runDoctor(await ctx({ online: true, gateway, paths }));
+    expect(broken.checks.find((c) => c.name === "library")).toMatchObject({ status: "warn" });
+    expect(broken.ok).toBe(true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("doctor lists the experimental commands and operations as a warning, not a failure", async () => {
