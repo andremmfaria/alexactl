@@ -1,0 +1,1 @@
+{"name":"t05-spike","private":true,"version":"0.0.0","type":"module","dependencies":{"@typespec/compiler":"1.18.0","@typespec/openapi3":"1.18.0"}}

@@ -1,0 +1,20 @@
+fragment EndpointBits on Endpoint {
+  id
+  friendlyName
+  reachable
+}
+
+query ListEndpoints($filter: DeviceFilter) {
+  endpoints(filter: $filter) {
+    ...EndpointBits
+    features {
+      name
+      ... on PowerFeature { on }
+      ... on BrightnessFeature { value }
+    }
+  }
+}
+
+query GetEndpoint($id: ID!) {
+  endpoint(id: $id) { ...EndpointBits meta }
+}

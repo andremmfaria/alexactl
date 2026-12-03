@@ -1,0 +1,24 @@
+"""RECONSTRUCTED, not verified (spike sample)"""
+scalar Unverified
+scalar JSON
+
+enum DeviceKind { LIGHT PLUG }
+
+input DeviceFilter { kind: DeviceKind, name: String }
+
+type Endpoint {
+  id: ID!
+  friendlyName: Unverified
+  reachable: Unverified
+  features: [Feature]
+  meta: JSON
+}
+
+interface Feature { name: Unverified }
+type PowerFeature implements Feature { name: Unverified, on: Unverified }
+type BrightnessFeature implements Feature { name: Unverified, value: Unverified }
+
+type Query {
+  endpoints(filter: DeviceFilter): [Endpoint]
+  endpoint(id: ID!): Endpoint
+}

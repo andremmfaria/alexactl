@@ -1,0 +1,59 @@
+openapi: 3.0.0
+info: { title: Spike, version: 0.0.0 }
+paths:
+  /api/devices/{serialNumber}:
+    get:
+      operationId: getDevice
+      parameters:
+        - { name: serialNumber, in: path, required: true, schema: { type: string } }
+        - { name: filter, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Device' }
+  /api/devices:
+    get:
+      operationId: listDevices
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  devices:
+                    type: array
+                    items: { $ref: '#/components/schemas/Device' }
+components:
+  schemas:
+    Kind: { type: string, enum: [LIGHT, PLUG] }
+    Feature:
+      oneOf:
+        - { $ref: '#/components/schemas/PowerFeature' }
+        - { $ref: '#/components/schemas/BrightnessFeature' }
+    PowerFeature:
+      type: object
+      required: [name]
+      properties: { name: { type: string }, on: { type: boolean } }
+    BrightnessFeature:
+      type: object
+      required: [name]
+      properties: { name: { type: string }, value: { type: integer } }
+    Base:
+      type: object
+      required: [id]
+      properties: { id: { type: string } }
+    Device:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - type: object
+          required: [kind]
+          properties:
+            kind: { $ref: '#/components/schemas/Kind' }
+            friendlyName: { type: string, nullable: true }
+            reachable: { type: boolean }
+            features: { type: array, items: { $ref: '#/components/schemas/Feature' } }
+            extra: { type: object, additionalProperties: true }

@@ -1,0 +1,1 @@
+{"extends":"@tsconfig/node26/tsconfig.json","compilerOptions":{"strict":true,"noEmit":true,"lib":["es2025","ESNext.Collection"]},"include":["out/**/*.ts","use.ts"]}

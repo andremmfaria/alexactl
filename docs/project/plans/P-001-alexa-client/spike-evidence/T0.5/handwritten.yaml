@@ -1,0 +1,102 @@
+openapi: 3.1.0
+info:
+  title: Spike API
+  version: 0.0.0
+servers:
+  - url: https://example.invalid
+    description: placeholder host
+paths:
+  /api/widgets:
+    get:
+      operationId: ListWidgets
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, format: int32 }
+        - name: cursor
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Widget' }
+                  nextCursor: { type: string }
+        '400': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+      x-provenance: { status: VERIFIED-live, evidence: fixture-001 }
+  /api/widgets/{id}:
+    delete:
+      operationId: DeleteWidget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: no content }
+        '400': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+      x-provenance: { status: VERIFIED-live, evidence: fixture-002 }
+  /api/rules:
+    post:
+      operationId: CreateRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RuleInput' }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rule' }
+        '400': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+      x-provenance: { status: INFERRED, evidence: fn-0003 }
+components:
+  responses:
+    Error:
+      description: error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+    Widget:
+      type: object
+      required: [id, name, enabled]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        enabled: { type: boolean }
+    RuleInput:
+      type: object
+      required: [name, widgetIds]
+      properties:
+        name: { type: string }
+        widgetIds:
+          type: array
+          items: { type: string }
+    Rule:
+      allOf:
+        - $ref: '#/components/schemas/RuleInput'
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string }
