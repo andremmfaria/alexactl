@@ -5,11 +5,12 @@
     "rootDir": ".",
     "outDir": "../build/tools"
   },
-  "include": ["redact", "extract", "seed-graphql", "gen-rest"],
+  "include": ["redact", "extract", "seed-graphql", "gen-rest", "infer-sdl"],
   "exclude": [
     "redact/**/__tests__/**",
     "extract/**/__tests__/**",
     "seed-graphql/**/__tests__/**",
-    "gen-rest/**/__tests__/**"
+    "gen-rest/**/__tests__/**",
+    "infer-sdl/**/__tests__/**"
   ]
 }
