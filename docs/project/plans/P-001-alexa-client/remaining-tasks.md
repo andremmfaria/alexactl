@@ -31,10 +31,10 @@ Live task list for the legacy plan. The original plan is `implementation.md` in 
 | P-001-T3.2 | T3.2 | REST codegen | M | T2.4, T0.6 | C | none | done, verified | 4c62d37: openapi-typescript types plus 90 row operation table, deprecated GetState and SetState excluded from the runtime surface, drift check |
 | P-001-T3.3 | T3.3 | tools/emit-zod and generated validators | L | T3.1, T3.2 | C | none | done, verified | cad4aef: tools/emit-zod (278 lines), 107 validators (17 GraphQL, 90 REST), tolerant policy tests, gen:check covers it |
 | P-001-T3.4 | T3.4 | Runtime core | M | T3.3 | C | none | done, verified | 0d69aaf: HttpTransport, Credentials, GraphqlClient, RestClient, header provider hook, 20 tests; Cookie and csrf are transport owned (D5) |
-| P-001-T3.5 | T3.5 | classifyResponse and golden table | M | T3.4 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
-| P-001-T3.6 | T3.6 | Identity module (D6) | M | T3.4, T2.3 | C | OG-LADDER, OG-ID for live use | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
-| P-001-T3.7 | T3.7 | Typed read wrappers | S | T3.4, T3.3 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
-| P-001-T3.8 | T3.8 | Typed setEndpointFeatures client (D11) | M | T3.4, T3.3 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
+| P-001-T3.5 | T3.5 | classifyResponse and golden table | M | T3.4 | C | none | done, verified | d3b15cf: classifyResponse, 28 row golden table shared with an alexactl test, 10 rows carry alexactl override notes |
+| P-001-T3.6 | T3.6 | Identity module (D6) | M | T3.4, T2.3 | C | OG-LADDER, OG-ID for live use | done, verified | 3f65fec: profiles P0 to P3, IdentityStore port, ladder state machine with all bounds, 28 tests; not exported from the barrel (D-026) |
+| P-001-T3.7 | T3.7 | Typed read wrappers | S | T3.4, T3.3 | C | none | done, verified | f11f53b: listEndpoints, endpointState, listDeviceGroups, customerSmartHome with ok or unknown results; listEndpoints filters ids client side (confirm live in T5.2) |
+| P-001-T3.8 | T3.8 | Typed setEndpointFeatures client (D11) | M | T3.4, T3.3 | C | none | done, verified | 94c39a9: setEndpointFeatures builder and parser, deny list, UnverifiedPayload brand, no consumer |
 | P-001-T3.9 | T3.9 | Library README, CHANGELOG, coverage report | S | T3.1 to T3.8 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
 | P-001-T4.1 | T4.1 | remoteLibTransport.ts and errorMap.ts | M | T3.4, T3.5, T0.8 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |
 | P-001-T4.2 | T4.2 | Barrel, identityStore.ts, doctor self check | S | T4.1 | C | none | open, verified | not started: no files in the repo for it (checked tree of 58ec5f3) |

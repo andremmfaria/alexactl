@@ -90,12 +90,19 @@ describe("listEndpoints", () => {
   });
 
   test("malformed envelope is unknown", async () => {
-    for (const body of ["<html>", [], { nope: 1 }, { data: null }]) {
+    // An HTML page where JSON is expected is classified as ambiguousForbidden (D7, T3.5).
+    const kinds: [unknown, string][] = [
+      ["<html>", "ambiguousForbidden"],
+      [[], "shape"],
+      [{ nope: 1 }, "shape"],
+      [{ data: null }, "shape"],
+    ];
+    for (const [body, kind] of kinds) {
       const { client } = setup(body);
       expect(await listEndpoints(client, ["a"])).toMatchObject({
         status: "unknown",
         reason: "error",
-        error: { kind: "shape" },
+        error: { kind },
       });
     }
   });
