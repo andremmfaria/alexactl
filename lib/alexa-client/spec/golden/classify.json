@@ -1,0 +1,193 @@
+{
+  "description": "Golden table for classifyResponse (plan D7). Shared by lib/alexa-client/__tests__/classify.test.ts and src/gateway/__tests__/classifyGolden.test.ts. input: status, contentType, body (text or parsed JSON) and message (the alexa-remote2 error text, used when no status is known). expected: kind (a LibError kind, or null for no failure) and optional status. alexactl: present only where today's alexactl classifier (classifyHttpFailure for rows with a status, classifyLibError for status-less rows) behaves differently or has no equivalent; outcome is what it does today (auth, retired, ambiguousForbidden, rateLimited or plain for a bare AlexaError) and the row says why. Remove each override when alexactl delegates to the library.",
+  "rows": [
+    {
+      "name": "http 401 json",
+      "input": { "status": 401, "contentType": "application/json" },
+      "expected": { "kind": "auth", "status": 401 }
+    },
+    {
+      "name": "http 429 without content type",
+      "input": { "status": 429 },
+      "expected": { "kind": "rateLimited", "status": 429 }
+    },
+    {
+      "name": "http 404 text/html",
+      "input": { "status": 404, "contentType": "text/html" },
+      "expected": { "kind": "retired", "status": 404 }
+    },
+    {
+      "name": "http 404 html body without content type",
+      "input": { "status": 404, "body": "<html></html>" },
+      "expected": { "kind": "retired", "status": 404 }
+    },
+    {
+      "name": "http 403 text/html with charset is ambiguous",
+      "input": { "status": 403, "contentType": "text/html; charset=utf-8" },
+      "expected": { "kind": "ambiguousForbidden", "status": 403 }
+    },
+    {
+      "name": "http 403 json body mentioning csrf is ambiguous",
+      "input": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": "{\"message\":\"Invalid CSRF\"}"
+      },
+      "expected": { "kind": "ambiguousForbidden", "status": 403 }
+    },
+    {
+      "name": "http 403 bare json body is not blamed on the session",
+      "input": { "status": 403, "contentType": "application/json", "body": "{}" },
+      "expected": { "kind": "transport", "status": 403 }
+    },
+    {
+      "name": "http 404 json is a plain failure",
+      "input": { "status": 404, "contentType": "application/json", "body": "{}" },
+      "expected": { "kind": "transport", "status": 404 }
+    },
+    {
+      "name": "http 500 is a plain failure",
+      "input": { "status": 500, "contentType": "application/json" },
+      "expected": { "kind": "transport", "status": 500 }
+    },
+    {
+      "name": "message 401 Unauthorized",
+      "input": { "message": "401 Unauthorized" },
+      "expected": { "kind": "auth" }
+    },
+    {
+      "name": "message 403 Forbidden is ambiguous, never auth",
+      "input": { "message": "403 Forbidden" },
+      "expected": { "kind": "ambiguousForbidden" }
+    },
+    {
+      "name": "message 429 Too Many Requests",
+      "input": { "message": "429 Too Many Requests" },
+      "expected": { "kind": "rateLimited" }
+    },
+    {
+      "name": "message too many requests without a status number",
+      "input": { "message": "Too Many Requests" },
+      "expected": { "kind": "rateLimited" }
+    },
+    {
+      "name": "text body too many requests behind a generic message",
+      "input": { "message": "request failed", "body": "Too many requests, slow down" },
+      "expected": { "kind": "rateLimited" }
+    },
+    {
+      "name": "no JSON with an html body is ambiguous",
+      "input": { "message": "no JSON", "body": "<html><body>Forbidden</body></html>" },
+      "expected": { "kind": "ambiguousForbidden" }
+    },
+    {
+      "name": "no JSON with a doctype body is ambiguous",
+      "input": { "message": "no JSON", "body": "<!DOCTYPE html><html></html>" },
+      "expected": { "kind": "ambiguousForbidden" }
+    },
+    {
+      "name": "no JSON with a non html text body is a shape failure",
+      "input": { "message": "no JSON", "body": "oops" },
+      "expected": { "kind": "shape" },
+      "alexactl": {
+        "outcome": "plain",
+        "reason": "bare AlexaError, shape and transport are not told apart yet"
+      }
+    },
+    {
+      "name": "unrecognised message is a transport failure",
+      "input": { "message": "network boom" },
+      "expected": { "kind": "transport" }
+    },
+    {
+      "name": "html where json was expected, status 200",
+      "input": {
+        "status": 200,
+        "contentType": "text/html",
+        "body": "<html><body>Sign in</body></html>"
+      },
+      "expected": { "kind": "ambiguousForbidden", "status": 200 },
+      "alexactl": {
+        "outcome": "plain",
+        "reason": "classifyHttpFailure is only called on failures and has no rule for a 2xx page"
+      }
+    },
+    {
+      "name": "graphql errors list with Too many requests",
+      "input": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": { "errors": [{ "message": "Too many requests" }], "data": null }
+      },
+      "expected": { "kind": "rateLimited", "status": 200 },
+      "alexactl": { "outcome": "plain", "reason": "no in-band GraphQL rule in alexactl" }
+    },
+    {
+      "name": "graphql errors list with another message is left to the client",
+      "input": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": { "errors": [{ "message": "boom" }], "data": null }
+      },
+      "expected": { "kind": null },
+      "alexactl": { "skip": true, "reason": "not an HTTP failure" }
+    },
+    {
+      "name": "captcha page, status 200",
+      "input": {
+        "status": 200,
+        "contentType": "text/html",
+        "body": "<html><body><form action=\"/errors/validateCaptcha\"><h4>Type the characters you see in this image</h4></form></body></html>"
+      },
+      "expected": { "kind": "captcha", "status": 200 },
+      "alexactl": { "outcome": "plain", "reason": "no captcha class; a 2xx page is not classified" }
+    },
+    {
+      "name": "captcha page, status 503",
+      "input": {
+        "status": 503,
+        "contentType": "text/html",
+        "body": "<html><body>Enter the characters you see below. Robot Check captcha</body></html>"
+      },
+      "expected": { "kind": "captcha", "status": 503 },
+      "alexactl": { "outcome": "plain", "reason": "no captcha class" }
+    },
+    {
+      "name": "captcha page behind no JSON",
+      "input": {
+        "message": "no JSON",
+        "body": "<html><body>Robot Check <img src=\"captcha.jpg\"></body></html>"
+      },
+      "expected": { "kind": "captcha" },
+      "alexactl": {
+        "outcome": "ambiguousForbidden",
+        "reason": "any html body is ambiguous; no captcha class"
+      }
+    },
+    {
+      "name": "captcha page with 403",
+      "input": {
+        "status": 403,
+        "contentType": "text/html",
+        "body": "<html><body>Robot Check captcha</body></html>"
+      },
+      "expected": { "kind": "captcha", "status": 403 },
+      "alexactl": {
+        "outcome": "ambiguousForbidden",
+        "reason": "any html 403 is ambiguous; no captcha class"
+      }
+    },
+    {
+      "name": "plain text body on a 200 is a shape failure",
+      "input": { "status": 200, "body": "plain text" },
+      "expected": { "kind": "shape", "status": 200 },
+      "alexactl": { "skip": true, "reason": "not an HTTP failure" }
+    },
+    {
+      "name": "healthy json response",
+      "input": { "status": 200, "contentType": "application/json", "body": { "data": {} } },
+      "expected": { "kind": null },
+      "alexactl": { "skip": true, "reason": "not a failure" }
+    }
+  ]
+}
