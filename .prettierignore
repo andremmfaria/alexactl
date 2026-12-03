@@ -6,3 +6,4 @@ build
 lib/alexa-client/src/generated
 
 lib/alexa-client/spec/extracted
+lib/alexa-client/spec/openapi

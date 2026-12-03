@@ -44,6 +44,7 @@
     "spec:extract": "tsc -p tools/tsconfig.build.json && node build/tools/extract/cli.js",
     "spec:extract-identity": "tsc -p tools/tsconfig.build.json && node build/tools/extract/identityCli.js",
     "spec:seed-graphql": "tsc -p tools/tsconfig.build.json && node build/tools/seed-graphql/cli.js",
+    "spec:gen-rest": "tsc -p tools/tsconfig.build.json && node build/tools/gen-rest/cli.js",
     "gen:check": "node -e \"console.log('gen:check: the generator is not built yet, nothing to check')\"",
     "scan:hygiene": "tsc -p tools/tsconfig.build.json && node build/tools/redact/cli.js check",
     "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build"

@@ -1,0 +1,2138 @@
+openapi: 3.1.0
+info:
+  title: Alexa app REST (alexa-client spec)
+  version: 0.0.0
+tags: []
+paths:
+  /api/activities:
+    get:
+      operationId: GetActivities
+      parameters:
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32542
+        labels:
+          - GetActivities
+        rows:
+          - 6
+        notes:
+          - semicolon-joiner-rewritten
+  /api/activities/thumbs-down/{activityId}:
+    post:
+      operationId: ThumbsUpDownActivity
+      parameters:
+        - name: activityId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32542
+        labels:
+          - ThumbsUpDownActivity
+        rows:
+          - 3
+  /api/activities/{activityId}:
+    delete:
+      operationId: DeleteActivity
+      parameters:
+        - name: activityId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32542
+        labels:
+          - DeleteActivity
+        rows:
+          - 4
+    get:
+      operationId: GetActivity
+      parameters:
+        - name: activityId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32542
+        labels:
+          - GetActivity
+        rows:
+          - 5
+  /api/behaviors/actionDefinitions:
+    get:
+      operationId: GetBehaviorsActionDefinitions
+      parameters:
+        - name: skillId
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32531
+        labels:
+          - GetBehaviorsActionDefinitions
+        rows:
+          - 45
+  /api/behaviors/automations:
+    get:
+      operationId: GetBehaviors
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: nextToken
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+    post:
+      operationId: CreateBehavior
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/behaviors/automations/{automationId}:
+    get:
+      operationId: GetBehavior
+      parameters:
+        - name: automationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+    put:
+      operationId: UpdateBehavior
+      parameters:
+        - name: automationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+    delete:
+      operationId: DeleteBehavior
+      parameters:
+        - name: automationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/behaviors/blacklist:
+    get:
+      operationId: GetBlacklistedUtterances
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32531
+        labels:
+          - GetBlacklistedUtterances
+        rows:
+          - 51
+  /api/behaviors/devices:
+    get:
+      operationId: GetBehaviorsDevices
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32531
+        labels:
+          - GetBehaviorsDevices
+        rows:
+          - 52
+  /api/behaviors/entities:
+    get:
+      operationId: GetBehaviorsEntities
+      parameters:
+        - name: skillId
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32531
+        labels:
+          - GetBehaviorsEntities
+        rows:
+          - 53
+  /api/behaviors/executeRoutine:
+    post:
+      operationId: ExecuteRoutine
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/behaviors/operation/validate:
+    post:
+      operationId: BehaviorsValidateOperation
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: body not traced
+  /api/behaviors/preview:
+    post:
+      operationId: PreviewBehavior
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5 fn32531
+        note: body not traced
+  /api/behaviors/skills:
+    get:
+      operationId: GetBehaviorsSkills
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32531
+        labels:
+          - GetBehaviorsSkills
+        rows:
+          - 56
+  /api/behaviors/triggers:
+    get:
+      operationId: GetBehaviorsTriggers
+      parameters:
+        - name: skillId
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32531
+        labels:
+          - GetBehaviorsTriggers
+        rows:
+          - 57
+  /api/behaviors/v2/automations:
+    get:
+      operationId: ListBehaviorsV2
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: method CONFIRMED, shape INFERRED
+  /api/behaviors/v2/skills:
+    get:
+      operationId: GetBehaviorsSkillsV2
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32531
+        labels:
+          - GetBehaviorsSkillsV2
+        rows:
+          - 58
+  /api/bootstrap:
+    get:
+      operationId: BootstrapApp
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/cards:
+    get:
+      operationId: GetCards
+      parameters:
+        - name: beforeCreationTime
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32543
+        labels:
+          - GetCards
+        rows:
+          - 94
+        notes:
+          - semicolon-joiner-rewritten
+  /api/cards/{cardId}:
+    delete:
+      operationId: DeleteCard
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32543
+        labels:
+          - DeleteCard
+        rows:
+          - 92
+    get:
+      operationId: GetCard
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32543
+        labels:
+          - GetCard
+        rows:
+          - 93
+  /api/devices-v2/device:
+    get:
+      operationId: ListDevices
+      parameters:
+        - name: cached
+          in: query
+          required: false
+          schema:
+            type: boolean
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/devices/app:
+    post:
+      operationId: RegisterApp
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32549
+        labels:
+          - RegisterApp
+        rows:
+          - 194
+  /api/devices/device:
+    post:
+      operationId: RegisterDevice
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: SoftAP register, body not decoded
+  /api/devices/device/{serialNumber}:
+    delete:
+      operationId: DeregisterDevice_delete1
+      parameters:
+        - name: serialNumber
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: method CONFIRMED, body INFERRED none
+  /api/devices/{deviceTypeGroup}:
+    get:
+      operationId: GetDevices
+      parameters:
+        - name: deviceTypeGroup
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: cached
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32549
+        labels:
+          - GetDevices
+        rows:
+          - 199
+  /api/devices/{deviceTypeGroup}/{serialNumber}:
+    put:
+      operationId: UpdateDevice
+      parameters:
+        - name: deviceTypeGroup
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: serialNumber
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32549
+        labels:
+          - UpdateDevice
+        rows:
+          - 197
+    delete:
+      operationId: DeregisterDevice_delete2
+      parameters:
+        - name: deviceTypeGroup
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: serialNumber
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: deviceType
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32549
+        labels:
+          - DeregisterDevice
+        rows:
+          - 198
+        notes:
+          - label-suffixed
+  /api/dnd/device-status-list:
+    get:
+      operationId: DoNotDisturbGetDeviceStatusList
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/dnd/schedule:
+    get:
+      operationId: DoNotDisturbGetSchedule
+      parameters:
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+        - name: deviceSerialNumber
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+    put:
+      operationId: DoNotDisturbPutSchedule
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: body not decoded
+  /api/dnd/status:
+    get:
+      operationId: DoNotDisturbGetStatus
+      parameters:
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+        - name: deviceSerialNumber
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+    put:
+      operationId: DoNotDisturbPutStatus
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: body not decoded
+  /api/household:
+    get:
+      operationId: GetHouseholdCustomerData
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32570
+        labels:
+          - GetHouseholdCustomerData
+        rows:
+          - 269
+  /api/household/CSRFToken:
+    get:
+      operationId: GetCSRFToken
+      parameters:
+        - name: householdOperationName
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: sessionId
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: directedId
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32570
+        labels:
+          - GetCSRFToken
+        rows:
+          - 270
+        notes:
+          - semicolon-joiner-rewritten
+  /api/household/removeUser:
+    post:
+      operationId: RemoveUserFromHousehold
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32570
+        labels:
+          - RemoveUserFromHousehold
+        rows:
+          - 271
+  /api/namedLists:
+    post:
+      operationId: CreateNamedList
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32538
+        labels:
+          - CreateNamedList
+        rows:
+          - 357
+    get:
+      operationId: GetNamedLists
+      parameters:
+        - name: archived
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32538
+        labels:
+          - GetNamedLists
+        rows:
+          - 366
+  /api/namedLists/{listIds}/items:
+    get:
+      operationId: GetNamedListItems
+      parameters:
+        - name: listIds
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: completed
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: queryUpdateTime
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32538
+        labels:
+          - GetNamedListItems
+        rows:
+          - 358
+        notes:
+          - semicolon-joiner-rewritten
+  /api/namedLists/{listId}:
+    delete:
+      operationId: DeleteNamedList
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32538
+        labels:
+          - DeleteNamedList
+        rows:
+          - 359
+    get:
+      operationId: GetNamedList
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32538
+        labels:
+          - GetNamedList
+        rows:
+          - 360
+    put:
+      operationId: UpdateNamedList
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32538
+        labels:
+          - UpdateNamedList
+        rows:
+          - 361
+  /api/namedLists/{listId}/item:
+    post:
+      operationId: CreateNamedListItem
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32538
+        labels:
+          - CreateNamedListItem
+        rows:
+          - 362
+  /api/namedLists/{listId}/item/{itemId}:
+    delete:
+      operationId: DeleteNamedListItem
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32538
+        labels:
+          - DeleteNamedListItem
+        rows:
+          - 363
+    get:
+      operationId: GetNamedListItem
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32538
+        labels:
+          - GetNamedListItem
+        rows:
+          - 364
+    put:
+      operationId: UpdateNamedListItem
+      parameters:
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32538
+        labels:
+          - UpdateNamedListItem
+        rows:
+          - 365
+  /api/notifications:
+    get:
+      operationId: GetNotifications
+      parameters:
+        - name: cached
+          in: query
+          required: false
+          schema:
+            type: boolean
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/notifications/{notificationId}:
+    get:
+      operationId: GetNotification
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+    put:
+      operationId: UpdateNotification
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: body not decoded
+    delete:
+      operationId: DeleteNotification
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/np/command:
+    post:
+      operationId: NPExecuteCommand
+      parameters:
+        - name: deviceSerialNumber
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: body not decoded
+  /api/np/list-media-sessions:
+    get:
+      operationId: NPListMediaSessions
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: query params via addParameterToURL, not decoded
+  /api/np/list-targets:
+    get:
+      operationId: NPListTargets
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: query params via addParameterToURL, not decoded
+  /api/np/media-session:
+    get:
+      operationId: NPGetMediaSession
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: query params via addParameterToURL, not decoded
+  /api/np/player:
+    get:
+      operationId: NPGetPlayerInfo
+      parameters:
+        - name: deviceSerialNumber
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+        - name: screenWidth
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: lemurId
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: lemurDeviceType
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/np/queue:
+    get:
+      operationId: NPGetPlayQueue
+      parameters:
+        - name: deviceSerialNumber
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+        - name: lemurId
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: lemurDeviceType
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: pagingToken
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/phoenix:
+    get:
+      operationId: GetNetworkDetail
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/phoenix/:
+    delete:
+      operationId: DeleteNetworkDetail
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32536
+        labels:
+          - DeleteNetworkDetail
+        rows:
+          - 394
+    get:
+      operationId: ListNetworkDetail
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32536
+        labels:
+          - ListNetworkDetail
+        rows:
+          - 395
+  /api/phoenix/alias/:
+    post:
+      operationId: CreateAlias
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32536
+        labels:
+          - CreateAlias
+        rows:
+          - 396
+  /api/phoenix/alias/{aliasId}:
+    delete:
+      operationId: DeleteAlias
+      parameters:
+        - name: aliasId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32536
+        labels:
+          - DeleteAlias
+        rows:
+          - 397
+    put:
+      operationId: UpdateAlias
+      parameters:
+        - name: aliasId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32536
+        labels:
+          - UpdateAlias
+        rows:
+          - 398
+  /api/phoenix/appliance/{applianceId}:
+    delete:
+      operationId: DeleteAppliance
+      parameters:
+        - name: applianceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/phoenix/appliance/{applianceId}/enablement:
+    put:
+      operationId: SetApplianceEnablement
+      parameters:
+        - name: applianceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32536
+        labels:
+          - SetApplianceEnablement
+        rows:
+          - 400
+  /api/phoenix/appliance/{targetEntityId}/preference:
+    put:
+      operationId: UpdateApplianceCustomerPreference
+      parameters:
+        - name: targetEntityId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32536
+        labels:
+          - UpdateApplianceCustomerPreference
+        rows:
+          - 401
+  /api/phoenix/appliances/type:
+    put:
+      operationId: SetCustomApplianceType
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32536
+        labels:
+          - SetCustomApplianceType
+        rows:
+          - 402
+  /api/phoenix/discovery:
+    post:
+      operationId: StartApplianceDiscovery
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32536
+        labels:
+          - StartApplianceDiscovery
+        rows:
+          - 403
+  /api/phoenix/group/:
+    get:
+      operationId: ListApplianceGroups
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+    post:
+      operationId: CreateApplianceGroup
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/phoenix/group/{groupId}:
+    put:
+      operationId: UpdateApplianceGroup
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+    delete:
+      operationId: DeleteApplianceGroup
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/phoenix/reset:
+    post:
+      operationId: PhilipsReset
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32536
+        labels:
+          - PhilipsReset
+        rows:
+          - 408
+  /api/phoenix/state:
+    post:
+      operationId: GetState
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: state read
+    put:
+      operationId: SetState
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: state write
+  /api/phoenix/v2/appliance/{applianceId}/enablement:
+    put:
+      operationId: SetApplianceEnablementV2
+      parameters:
+        - name: applianceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32536
+        labels:
+          - SetApplianceEnablementV2
+        rows:
+          - 411
+  /api/routines/group:
+    post:
+      operationId: CreateRoutineGroup
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/routines/group/{groupId}:
+    get:
+      operationId: GetRoutineGroup
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+    put:
+      operationId: UpdateRoutineGroup
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/routines/routine/{routineId}/status:
+    put:
+      operationId: SetRoutineStatus
+      parameters:
+        - name: routineId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/routines/routinesandgroups:
+    get:
+      operationId: GetRoutinesAndGroups
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/smarthome/v1/presentation/devices/control:
+    get:
+      operationId: GetBatchControlLayouts
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+  /api/smarthome/v2/endpoints:
+    post:
+      operationId: FindEndpoints
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: body not decoded
+  /api/todos:
+    post:
+      operationId: CreateToDoEntry
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32541
+        labels:
+          - CreateToDoEntry
+        rows:
+          - 529
+    get:
+      operationId: FetchTodos
+      parameters:
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: completed
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32541
+        labels:
+          - FetchTodos
+        rows:
+          - 532
+        notes:
+          - semicolon-joiner-rewritten
+  /api/todos/{toDoItemId}:
+    get:
+      operationId: FetchToDoById
+      parameters:
+        - name: toDoItemId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32541
+        labels:
+          - FetchToDoById
+        rows:
+          - 530
+    put:
+      operationId: UpdateToDoEntry
+      parameters:
+        - name: toDoItemId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: catalog
+        evidence: R-011-appendix-a#fn32541
+        labels:
+          - UpdateToDoEntry
+        rows:
+          - 531
+  /nexus/v1/graphql:
+    post:
+      operationId: PostGraphql
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      x-provenance:
+        status: CONFIRMED-static
+        tier: modeled
+        evidence: R-011#5
+        note: GraphQL transport; query text in the body, documents live in spec/graphql
+components: {}
+servers:
+  - url: https://alexa.amazon.com
+    description: Default marketplace host; the real host depends on the account
+    variables: {}

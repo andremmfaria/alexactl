@@ -4,6 +4,24 @@ schemaVersion: 1
 families: []
 graphqlOperations: []
 restOperations: []
+# REST catalog scope (D2, T2.4): alexactl families, matched against the first path segment after
+# /api. restCatalogCount is the asserted number of scoped catalog rows (an output of T2.4).
+restFamilies:
+  - devices
+  - behaviors
+  - routines
+  - phoenix
+  - np
+  - notifications
+  - dnd
+  - household
+  - namedLists
+  - todos
+  - activities
+  - cards
+  - bootstrap
+  - smarthome
+restCatalogCount: 75
 excludedCounts:
   graphql: 0
-  rest: 0
+  rest: 531

@@ -84,6 +84,11 @@ export const scopeSchema = z.strictObject({
   families: z.array(id),
   graphqlOperations: z.array(id),
   restOperations: z.array(id),
+  // REST catalog scope (D2): the first path segment after /api that the catalog covers, and the
+  // asserted size of the scoped catalog. The extractor and the REST generator both read these, so
+  // this file is the one source of truth for the family list.
+  restFamilies: z.array(id).min(1),
+  restCatalogCount: z.number().int().nonnegative(),
   // Recorded so the extractor count check is against the scoped figure plus the excluded count.
   excludedCounts: z.strictObject({
     graphql: z.number().int().nonnegative(),

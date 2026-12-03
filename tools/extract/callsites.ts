@@ -6,25 +6,6 @@ import { createHash } from "node:crypto";
 
 export const EXPECTED_ROWS = 615;
 
-// Alexactl families (plan D2). Matched against the first path segment after `api`. T2.4 moves this
-// to scope.yaml once the owner approved list is filled in there.
-export const SCOPED_FAMILIES: readonly string[] = [
-  "devices",
-  "behaviors",
-  "routines",
-  "phoenix",
-  "np",
-  "notifications",
-  "dnd",
-  "household",
-  "namedLists",
-  "todos",
-  "activities",
-  "cards",
-  "bootstrap",
-  "smarthome",
-];
-
 export type Verb = "GET" | "POST" | "PUT" | "DELETE";
 
 // verb, uri (may be empty), label, function id. The uri charset is closed on purpose.
@@ -192,8 +173,9 @@ export interface CallsiteOutputs {
   local: string; // gitignored: every emitted operation
 }
 
-export function renderCallsites(res: CallsiteResult): CallsiteOutputs {
-  const scoped = res.emitted.filter((o) => SCOPED_FAMILIES.includes(o.family));
+// `families` comes from scope.yaml restFamilies (the one source of truth, plan D2).
+export function renderCallsites(res: CallsiteResult, families: readonly string[]): CallsiteOutputs {
+  const scoped = res.emitted.filter((o) => families.includes(o.family));
   const localText = json(res.emitted);
   return {
     committed: json({
@@ -209,7 +191,7 @@ export function renderCallsites(res: CallsiteResult): CallsiteOutputs {
         verbs: Object.fromEntries(Object.entries(res.verbCounts).sort()),
       },
       emittedSha256: sha256(localText),
-      scopedFamilies: [...SCOPED_FAMILIES],
+      scopedFamilies: [...families],
       operations: scoped,
     }),
     rejected: json({ schemaVersion: 1, rejected: res.rejected }),

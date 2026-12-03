@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { loadScope } from "./scope.ts";
 import { extractAppendixB, renderAppendixB } from "./appendixB.ts";
 import { extractCallsites, renderCallsites } from "./callsites.ts";
 
@@ -17,9 +18,19 @@ function main(args: string[]): void {
     writeFileSync(file, text);
   };
 
+  const scope = loadScope(readFileSync(join(root, "lib/alexa-client/spec/scope.yaml"), "utf8"));
   const calls = renderCallsites(
     extractCallsites(readFileSync(join(research, "R-011-alexa-app-rest-callsites.md"), "utf8")),
+    scope.restFamilies,
   );
+  const counts = (JSON.parse(calls.committed) as { counts: { scoped: number; outOfScope: number } })
+    .counts;
+  if (counts.scoped !== scope.restCatalogCount || counts.outOfScope !== scope.excludedRest) {
+    throw new Error(
+      `scope: catalog has ${counts.scoped} scoped and ${counts.outOfScope} excluded rows, ` +
+        `scope.yaml asserts ${scope.restCatalogCount} and ${scope.excludedRest}`,
+    );
+  }
   write("callsites.json", calls.committed);
   write("rejected.json", calls.rejected);
   write(".local/callsites.full.json", calls.local);
