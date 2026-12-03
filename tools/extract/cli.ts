@@ -1,10 +1,12 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { loadScope } from "./scope.ts";
 import { extractAppendixB, renderAppendixB } from "./appendixB.ts";
 import { extractCallsites, renderCallsites } from "./callsites.ts";
 
-// usage: npm run spec:extract (node build/tools/extract/cli.js) [--root <repo>]
+// usage: npm run spec:extract (node build/tools/extract/cli.js) [--check] [--root <repo>]
+// With --check nothing is written: the committed outputs are compared with a fresh run and the
+// command exits 1 naming each file that differs. The gitignored .local files are never compared.
 // Reads the committed research markdown only. No network, no evaluation of the input.
 
 function main(args: string[]): void {
@@ -12,8 +14,19 @@ function main(args: string[]): void {
   const root = resolve(i >= 0 && args[i + 1] ? args[i + 1] : process.cwd());
   const research = join(root, "docs/project/research");
   const outDir = join(root, "lib/alexa-client/spec/extracted");
+  const check = args.includes("--check");
+  const stale: string[] = [];
   const write = (rel: string, text: string): void => {
     const file = join(outDir, rel);
+    if (check) {
+      if (
+        !rel.startsWith(".local/") &&
+        (!existsSync(file) || readFileSync(file, "utf8") !== text)
+      ) {
+        stale.push(file);
+      }
+      return;
+    }
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
   };
@@ -42,7 +55,12 @@ function main(args: string[]): void {
   );
   write("appendix-b-index.json", names.committed);
   write(".local/appendix-b-names.json", names.local);
-  console.log("spec:extract ok");
+  if (stale.length > 0) {
+    console.error(`spec:extract: out of date, run npm run spec:extract\n${stale.join("\n")}`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log(check ? "spec:extract: up to date" : "spec:extract ok");
 }
 
 try {

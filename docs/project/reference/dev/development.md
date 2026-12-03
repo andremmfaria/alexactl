@@ -18,7 +18,7 @@ The entry point is `src/index.ts`, which compiles to `dist/index.js` (the `bin` 
 |---|---|
 | `npm run build` | builds the library workspace (`npm run build -w @andremmfaria/alexa-client`), then `tsc -p tsconfig.build.json`, emits `dist/`; `postbuild` then runs chmod 755 on `dist/index.js` (planned form, final after plan T1.1) |
 | `npm run typecheck` | builds the library declarations, then `tsc --noEmit` over `src` and `tests`, unit tests included (planned form, final after plan T1.1) |
-| `npm run gen:check` | regenerates the library's spec derived artefacts and fails on any diff (runs on one ubuntu Node 24 cell in CI; planned) |
+| `npm run gen:check` | regenerates the library's spec derived artefacts and fails on any diff (runs on one ubuntu Node 24 cell in CI; see [Generated files check](#generated-files-check)) |
 | `npm run test:live:write` | approval gated live write scripts under `tests/live-write` (not Jest, never in CI, plan D12; planned) |
 | `npm run lint` | `eslint .` |
 | `npm run format` | `prettier --write .` |
@@ -29,6 +29,14 @@ The entry point is `src/index.ts`, which compiles to `dist/index.js` (the `bin` 
 | `npm run prepublishOnly` | `typecheck`, `lint`, `test` and `build` in a row (it does not run `format:check` or `test:e2e`) |
 
 `npm test` does not run the typecheck. Tests are transpiled by `@swc/jest`, which strips types without checking them, so run `npm run typecheck` as a separate gate. A passing test run proves nothing about type errors.
+
+## Generated files check
+
+`npm run gen:check` builds the tools with `tsc` and then runs each generator in its `--check` mode, which regenerates in memory or in a temp directory and compares with the committed files without writing anything. It runs every check even after a failure, names each stale file and exits 1 if any differ. It works on a clean checkout after `npm ci` and takes about six seconds. CI runs it on the ubuntu Node 24 cell only.
+
+The checks are `spec:extract` (`lib/alexa-client/spec/extracted/*.json`, the gitignored `.local` files are not compared), `spec:extract-identity` (`profiles.yaml` and the hosts in `spec.json`), `spec:gen-rest` (`catalog.generated.tsp` and `openapi/openapi.yaml`) and `spec:infer-sdl` (`schema.reconstructed.graphql` and `inferred-types.json`). The seeded GraphQL documents under `spec/graphql/operations` are hand maintained after seeding and are not regenerated or compared.
+
+To fix a reported file, run the matching `npm run spec:<name>` command without `--check` and commit the result. Never hand edit a generated file. To add a generator, give it a `--check` mode that exits 1 on drift and append one line to the `CHECKS` list in `tools/gen-check/cli.ts`.
 
 ## Toolchain notes
 

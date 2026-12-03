@@ -56,7 +56,7 @@ jobs:
       - name: Identifier hygiene scan
         run: npm run scan:hygiene
 
-      # Stub until the spec generator exists (P-001-T2.7); one cell is enough.
+      # Regenerates the spec derived files and diffs; one cell is enough.
       - name: Generated files check
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: npm run gen:check
