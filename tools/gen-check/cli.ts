@@ -11,6 +11,7 @@ const CHECKS: readonly (readonly string[])[] = [
   ["extract/identityCli.js", "--check"],
   ["gen-rest/cli.js", "--check"],
   ["infer-sdl/cli.js", "--check"],
+  ["codegen-rest/cli.js", "--check"],
 ];
 
 function main(): number {

@@ -46,9 +46,15 @@
     "spec:seed-graphql": "tsc -p tools/tsconfig.build.json && node build/tools/seed-graphql/cli.js",
     "spec:gen-rest": "tsc -p tools/tsconfig.build.json && node build/tools/gen-rest/cli.js",
     "spec:infer-sdl": "tsc -p tools/tsconfig.build.json && node build/tools/infer-sdl/cli.js",
+    "spec:codegen-rest": "tsc -p tools/tsconfig.build.json && node build/tools/codegen-rest/cli.js",
     "gen:check": "tsc -p tools/tsconfig.build.json && node build/tools/gen-check/cli.js",
     "scan:hygiene": "tsc -p tools/tsconfig.build.json && node build/tools/redact/cli.js check",
     "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   },
   "keywords": [],
   "author": "",
@@ -77,6 +83,7 @@
     "@types/node": "^22.19.0",
     "eslint": "^10.16.0",
     "jest": "^30.5.2",
+    "openapi-typescript": "7.13.0",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0"

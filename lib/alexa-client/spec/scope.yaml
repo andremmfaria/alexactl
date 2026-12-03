@@ -22,6 +22,12 @@ restFamilies:
   - bootstrap
   - smarthome
 restCatalogCount: 75
+# Deprecated by GraphQL (plan P-001 implementation.md finding 4, R-011 section 5 row
+# /api/phoenix/state): the phoenix state read (POST) and write (PUT). They stay in the generated
+# operation table, flagged, and are left out of the exported runtime surface.
+deprecatedOperations:
+  - GetState
+  - SetState
 excludedCounts:
   graphql: 0
   rest: 531

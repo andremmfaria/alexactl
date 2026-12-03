@@ -89,6 +89,8 @@ export const scopeSchema = z.strictObject({
   // this file is the one source of truth for the family list.
   restFamilies: z.array(id).min(1),
   restCatalogCount: z.number().int().nonnegative(),
+  // Operations kept in the REST table but left out of the exported runtime surface (T3.2).
+  deprecatedOperations: z.array(id).default([]),
   // Recorded so the extractor count check is against the scoped figure plus the excluded count.
   excludedCounts: z.strictObject({
     graphql: z.number().int().nonnegative(),

@@ -6,16 +6,13 @@ Functional means: the CLI reads the real account reliably on all six CI cells, w
 
 ## Now (max 5, in order)
 
-- [ ] P-001-T2.3 Identity facts and hosts. [agent]
-- [ ] P-001-T2.4 REST catalog and modeled tier. [agent]
-- [ ] P-001-T2.6 SDL reconstruction tool. [agent]
+- [ ] P-001-T3.1 GraphQL codegen (client-preset string mode). [agent]
 - [ ] P-001-T0.3 Live baseline on vermelho: `login check`, `doctor --online`, `groups check`; expect 17 Echo, 96 smart home, 7 groups, 12 routines. [owner-gate] [none]
 - [ ] P-001-T12.6 Accept the coverage map in [R-013](research/R-013-open-items-coverage-map.md) and the Q9 comparison it proposes is done (D-034). [owner-gate]
 
 ## Next (ordered)
 
-- [ ] P-001-T2.7 Real gen:check. [blocked by P-001-T2.4, P-001-T2.6, P-001-T1.3]
-- [ ] P-001-T3.1 Phase 3 start: GraphQL codegen, then T3.2 to T3.9 per remaining-tasks. [blocked by P-001-T2.7]
+- [ ] P-001-T3.3 Zod emitter and generated validators, then T3.4 to T3.9 per remaining-tasks. [blocked by P-001-T3.1]
 - [ ] P-001-T4.1 remoteLibTransport and errorMap. [blocked by P-001-T3.5]
 - [ ] P-001-T5.0 Live harness. [blocked by P-001-T4.1]
 - [ ] P-001-T5.1 Live reads on vermelho, introspection first. [owner-gate] [blocked by P-001-T5.0, P-001-T0.10]
