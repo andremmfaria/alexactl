@@ -14,7 +14,8 @@
     "gen-check",
     "codegen-rest",
     "codegen-graphql",
-    "emit-zod"
+    "emit-zod",
+    "coverage-report"
   ],
   "exclude": [
     "redact/**/__tests__/**",
@@ -24,6 +25,7 @@
     "infer-sdl/**/__tests__/**",
     "codegen-rest/**/__tests__/**",
     "codegen-graphql/**/__tests__/**",
-    "emit-zod/**/__tests__/**"
+    "emit-zod/**/__tests__/**",
+    "coverage-report/**/__tests__/**"
   ]
 }

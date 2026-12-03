@@ -18,6 +18,7 @@
     "gen-check",
     "codegen-rest",
     "codegen-graphql",
-    "emit-zod"
+    "emit-zod",
+    "coverage-report"
   ]
 }

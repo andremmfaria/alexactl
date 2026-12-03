@@ -49,6 +49,7 @@
     "spec:codegen-rest": "tsc -p tools/tsconfig.build.json && node build/tools/codegen-rest/cli.js",
     "spec:codegen-graphql": "tsc -p tools/tsconfig.build.json && node build/tools/codegen-graphql/cli.js",
     "spec:emit-zod": "tsc -p tools/tsconfig.build.json && node build/tools/emit-zod/cli.js",
+    "spec:coverage": "tsc -p tools/tsconfig.build.json && node build/tools/coverage-report/cli.js",
     "gen:check": "tsc -p tools/tsconfig.build.json && node build/tools/gen-check/cli.js",
     "scan:hygiene": "tsc -p tools/tsconfig.build.json && node build/tools/redact/cli.js check",
     "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build"
